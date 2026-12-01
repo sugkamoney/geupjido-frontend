@@ -3,13 +3,15 @@ import { Link, Route, Routes } from 'react-router';
 import { DesignSystemPage } from './design-system-page';
 import { ExplorationPage } from '../features/map-exploration/exploration-page';
 import { LiveExplorationPage } from '../features/map-exploration/live-page';
+import { MapStatusCard } from '../features/map-status/map-status-card';
 import { ShellPage } from './shell-page';
 
 export function App() {
+  const liveMap = <LiveExplorationPage mapStatusRenderer={MapStatusCard} />;
   return (
     <Routes>
-      <Route path="/" element={<LiveExplorationPage />} />
-      <Route path="/map-exploration" element={<LiveExplorationPage />} />
+      <Route path="/" element={liveMap} />
+      <Route path="/map-exploration" element={liveMap} />
       <Route path="/map-exploration/fixtures" element={<ExplorationPage />} />
       <Route path="/worldcup" element={<WorldcupReviewPage />} />
       <Route path="/app-shell" element={<ShellPage review />} />
