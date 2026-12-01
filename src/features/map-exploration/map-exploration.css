@@ -420,6 +420,7 @@
 .exploration-status-card-slot {
   position: absolute;
   z-index: 5;
+  pointer-events: none;
   width: max-content;
   max-width: var(--map-status-available-width);
   box-sizing: content-box;

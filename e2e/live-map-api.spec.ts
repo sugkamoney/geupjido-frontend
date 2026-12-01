@@ -59,6 +59,13 @@ test('live map status uses the design widths and supports dismissal', async ({
     await expect
       .poll(async () => (await summary.boundingBox())?.width)
       .toBe(256);
+    const transparentAreaHitsMap = await panel.evaluate((node) => {
+      const bounds = node.getBoundingClientRect();
+      return !!document
+        .elementFromPoint(bounds.left + 16, bounds.top - 24)
+        ?.closest('.exploration-map');
+    });
+    expect(transparentAreaHitsMap).toBe(true);
     await panel.focus();
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
