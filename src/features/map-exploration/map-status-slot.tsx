@@ -70,7 +70,14 @@ export function MapStatusSlot({
 
       slot.style.right = `${bounds.right - placement.right}px`;
       slot.style.top = `${placement.top - bounds.top}px`;
-      slot.style.maxWidth = `${placement.width}px`;
+      slot.style.setProperty(
+        '--map-status-available-width',
+        `${placement.width}px`,
+      );
+      slot.style.setProperty(
+        '--map-status-available-height',
+        `${placement.height}px`,
+      );
       slot.style.maxHeight = `${placement.height}px`;
       updateScrolling();
     };

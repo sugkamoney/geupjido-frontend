@@ -1,7 +1,12 @@
 .map-status {
+  --map-status-preferred-width: 256px;
   display: grid;
   justify-items: end;
-  inline-size: min(256px, 100%);
+  /* The live slot shrink-wraps the card, so use its measured width limit. */
+  inline-size: min(
+    var(--map-status-preferred-width),
+    var(--map-status-available-width, 100%)
+  );
   max-block-size: var(--map-status-available-height, calc(100dvh - 32px));
   color: var(--text-secondary);
   font: var(--type-body-13-medium);
@@ -10,9 +15,9 @@
 }
 
 .map-status:has(.map-status-panel:not([hidden])) {
+  --map-status-preferred-width: 440px;
   grid-template-rows: auto minmax(0, 1fr);
   gap: var(--space-8);
-  inline-size: min(440px, 100%);
 }
 
 .map-status-summary,

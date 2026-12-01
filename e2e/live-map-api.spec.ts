@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { mapStatusFixture } from '../src/features/map-status/map-status-card.fixture';
 import {
   cityRecord,
   zoneRecord,
@@ -25,9 +26,107 @@ test.beforeEach(async ({ page }) => {
             ? url.searchParams.get('q') === '없는검색'
               ? { cities: [], zones: [], complexes: [] }
               : searchRecord
-            : detailRecord;
+            : path.endsWith('/status')
+              ? mapStatusFixture
+              : detailRecord;
     await route.fulfill({ json: body });
   });
+});
+
+test('live map status uses the design widths and supports dismissal', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'The state card is desktop-only.');
+  const trigger = page.getByRole('button', { name: '초기 급지 지도 상태' });
+  const summary = page.locator('.map-status-summary');
+  const panel = page.getByRole('region', { name: '지금 지도 상태' });
+
+  for (const [path, width, height] of [
+    ['/', 1920, 1080],
+    ['/map-exploration', 1280, 720],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(path);
+    await expect(summary).toContainText('5 / 6곳');
+    await expect
+      .poll(async () => (await summary.boundingBox())?.width)
+      .toBe(256);
+
+    await trigger.press('Enter');
+    await expect(panel).toBeVisible();
+    await expect.poll(async () => (await panel.boundingBox())?.width).toBe(440);
+    await expect
+      .poll(async () => (await summary.boundingBox())?.width)
+      .toBe(256);
+    await panel.focus();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(trigger).toBeFocused();
+
+    await trigger.click();
+    await page.getByRole('combobox', { name: '지역 검색' }).click();
+    await expect(panel).toBeHidden();
+    await expect(
+      page.getByRole('combobox', { name: '지역 검색' }),
+    ).toBeFocused();
+  }
+});
+
+test('live map status retries independently of the map', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'The state card is desktop-only.');
+  let statusRequests = 0;
+  await page.route('**/api/v1/map/status', (route) => {
+    statusRequests += 1;
+    return statusRequests <= 2
+      ? route.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } })
+      : route.fulfill({ json: mapStatusFixture });
+  });
+  await page.goto('/');
+  const summary = page.locator('.map-status-summary');
+  await expect(summary).toContainText('지도 상태를 불러오지 못했어요');
+  expect(statusRequests).toBe(2);
+
+  await summary.getByRole('button', { name: '다시 불러오기' }).click();
+  await expect(summary).toContainText('5 / 6곳');
+  await expect(
+    summary.getByRole('button', { name: '초기 급지 지도 상태' }),
+  ).toBeFocused();
+  expect(statusRequests).toBe(3);
+});
+
+test('short desktop scrolls the popover and keeps the summary in place', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'The state card is desktop-only.');
+  await page.setViewportSize({ width: 1280, height: 225 });
+  await page.goto('/');
+  const summary = page.locator('.map-status-summary');
+  await expect(summary).toContainText('5 / 6곳');
+  const trigger = summary.getByRole('button', { name: '초기 급지 지도 상태' });
+  await trigger.click();
+  const panel = page.getByRole('region', { name: '지금 지도 상태' });
+  const summaryBounds = await summary.boundingBox();
+  await expect
+    .poll(() => panel.evaluate((node) => node.scrollHeight - node.clientHeight))
+    .toBeGreaterThan(0);
+
+  await panel.hover();
+  await page.mouse.wheel(0, 1000);
+  await expect
+    .poll(() =>
+      panel.evaluate(
+        (node) => node.scrollHeight - node.clientHeight - node.scrollTop,
+      ),
+    )
+    .toBeLessThanOrEqual(1);
+  expect(await summary.boundingBox()).toEqual(summaryBounds);
+  await panel.press('Escape');
+  await expect(trigger).toBeFocused();
 });
 
 test('map and viewport updates preserve manual list scrolling after selection', async ({
@@ -96,6 +195,12 @@ test('existing map uses server search, real detail and list selection on desktop
   page,
   isMobile,
 }) => {
+  let statusRequests = 0;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/v1/map/status') {
+      statusRequests += 1;
+    }
+  });
   await page.route('**/api/v1/map/zones/zone-a', (route) =>
     route.fulfill({
       json: {
@@ -159,6 +264,10 @@ test('existing map uses server search, real detail and list selection on desktop
   await expect(
     page.getByText("'없는검색'에 맞는 권역 · 구 · 단지가 없습니다"),
   ).toBeVisible();
+  if (isMobile) {
+    await expect(page.locator('.exploration-status-card-slot')).toHaveCount(0);
+    expect(statusRequests).toBe(0);
+  }
 });
 
 test('missing initial tier keeps a neutral detail card instead of the first tier gradient', async ({
