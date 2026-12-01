@@ -47,6 +47,21 @@ function mount(
 }
 describe('live exploration route', () => {
   it('passes the last good snapshot through refresh failure and retries only status', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        return this.classList.contains('shell-map-slot')
+          ? new DOMRect(64, 0, 1216, 720)
+          : new DOMRect();
+      },
+    );
     const status = {
       zoneCount: 6,
       initialTierZoneCount: 5,

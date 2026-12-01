@@ -129,6 +129,26 @@ test('short desktop scrolls the popover and keeps the summary in place', async (
   await expect(trigger).toBeFocused();
 });
 
+test('map status returns collapsed after the slot loses placement', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'The state card is desktop-only.');
+  await page.goto('/');
+  const trigger = page.getByRole('button', { name: '초기 급지 지도 상태' });
+  const panel = page.getByRole('region', { name: '지금 지도 상태' });
+  await trigger.click();
+  await panel.focus();
+  await expect(panel).toBeFocused();
+
+  await page.setViewportSize({ width: 1280, height: 140 });
+  await expect(trigger).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(trigger).toBeVisible();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(panel).toBeHidden();
+});
+
 test('map and viewport updates preserve manual list scrolling after selection', async ({
   page,
   isMobile,

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ComponentType } from 'react';
+import { useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { mapStatusQueryOptions } from '../map-status/query';
 import type { MapStatus } from '../map-status/validation';
@@ -35,6 +35,7 @@ export function MapStatusSlot({
   );
   const ref = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const [hasPlacement, setHasPlacement] = useState(false);
 
   useLayoutEffect(() => {
     const slot = ref.current;
@@ -64,8 +65,7 @@ export function MapStatusSlot({
         .filter((node) => node.getClientRects().length > 0)
         .map((node) => node.getBoundingClientRect());
       placement = placeMapStatus(bounds, boxes);
-      slot.hidden = !placement;
-      slot.inert = !placement;
+      setHasPlacement(!!placement);
       if (!placement) return;
 
       slot.style.right = `${bounds.right - placement.right}px`;
@@ -146,14 +146,21 @@ export function MapStatusSlot({
       : 'loading';
 
   return (
-    <div className="exploration-status-card-slot" ref={ref} hidden inert>
+    <div
+      className="exploration-status-card-slot"
+      ref={ref}
+      hidden={!hasPlacement}
+      inert={!hasPlacement}
+    >
       <div ref={contentRef}>
-        <Renderer
-          basis="initial"
-          data={data}
-          phase={phase}
-          onRetry={() => void refetch({ cancelRefetch: false })}
-        />
+        {hasPlacement && (
+          <Renderer
+            basis="initial"
+            data={data}
+            phase={phase}
+            onRetry={() => void refetch({ cancelRefetch: false })}
+          />
+        )}
       </div>
     </div>
   );
