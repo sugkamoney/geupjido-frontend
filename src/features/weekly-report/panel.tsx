@@ -1,0 +1,234 @@
+import { useId, useRef, useState } from 'react';
+import { Button } from '../../components/ui';
+import type { WeeklyReportList } from './contracts';
+import { useWeeklyReportDetail, useWeeklyReportList } from './query';
+import { CollectingZones, ReportSections, ReportStats } from './report-content';
+import { ReportIcon } from './report-icon';
+import './panel.css';
+
+export type WeeklyReportPanelProps = {
+  onSelectZone?: (zoneId: string) => void;
+  onSelectCity?: (cityId: string) => void;
+  onCompare?: () => void;
+};
+
+const statusMessages = {
+  COLLECTING: '첫 리포트를 위해 표를 모으고 있어요.',
+  PREPARING: '이번 리포트를 준비하고 있어요.',
+  DELAYED: '이번 리포트 공개가 지연되고 있어요.',
+} satisfies Record<Exclude<WeeklyReportList['state'], 'PUBLISHED'>, string>;
+
+const reportDate = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  month: 'long',
+  day: 'numeric',
+});
+const releaseDate = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  month: 'long',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+function Retry({
+  label,
+  pending,
+  onRetry,
+}: {
+  label: '목록' | '상세';
+  pending: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="weekly-report__notice">
+      <p role="alert">
+        {label === '목록' ? '리포트 목록을' : '리포트 상세를'} 불러오지
+        못했어요.
+      </p>
+      <Button variant="Subtle" disabled={pending} onClick={onRetry}>
+        {label} 다시 시도
+      </Button>
+    </div>
+  );
+}
+
+function WeekButton({
+  direction,
+  targetId,
+  onSelect,
+}: {
+  direction: 'previous' | 'next';
+  targetId: number | null;
+  onSelect: (id: number) => void;
+}) {
+  const next = direction === 'next';
+  return (
+    <button
+      className="weekly-report__week-button"
+      type="button"
+      aria-label={next ? '다음 리포트' : '이전 리포트'}
+      aria-disabled={targetId === null}
+      data-direction={direction}
+      onClick={() => {
+        if (targetId !== null) onSelect(targetId);
+      }}
+    >
+      <ReportIcon name={targetId === null ? 'arrow-muted' : 'earlier'} />
+    </button>
+  );
+}
+
+export function WeeklyReportPanel({
+  onSelectZone,
+  onSelectCity,
+  onCompare,
+}: WeeklyReportPanelProps) {
+  const titleId = useId();
+  const body = useRef<HTMLDivElement>(null);
+  const listQuery = useWeeklyReportList();
+  const list = listQuery.data;
+  const latest = list?.reports[0];
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const reportId = selectedId ?? latest?.reportId ?? null;
+  const edition = list?.reports.find((report) => report.reportId === reportId);
+  const detailQuery = useWeeklyReportDetail(reportId);
+  const detail = detailQuery.data;
+  const periodEnd = detail?.periodEnd ?? edition?.periodEnd;
+  const state = list?.state;
+
+  function selectReport(id: number | null) {
+    if (body.current) body.current.scrollTop = 0;
+    setSelectedId(id);
+  }
+
+  return (
+    <section aria-labelledby={titleId} className="weekly-report">
+      <header className="weekly-report__header">
+        <div className="weekly-report__title">
+          <h2 id={titleId}>리포트</h2>
+          <span>
+            <ReportIcon name="basis" />
+            민심 급지
+          </span>
+        </div>
+
+        {list && state && state !== 'PUBLISHED' && (
+          <div className="weekly-report__notice" role="status">
+            <p>{statusMessages[state]}</p>
+            <p className="weekly-report__caption">
+              {state === 'DELAYED' ? '당초 공개 예정' : '공개 예정'}{' '}
+              <time dateTime={list.expectedReleaseAt}>
+                {releaseDate.format(new Date(list.expectedReleaseAt))}
+              </time>
+            </p>
+          </div>
+        )}
+
+        {reportId !== null && (
+          <nav aria-label="주차 탐색" className="weekly-report__nav">
+            <WeekButton
+              direction="previous"
+              targetId={detail?.previousReportId ?? null}
+              onSelect={selectReport}
+            />
+            <div aria-live="polite">
+              <p className="weekly-report__week">
+                {periodEnd ? (
+                  <>
+                    <time dateTime={periodEnd}>
+                      {reportDate.format(new Date(periodEnd))}
+                    </time>{' '}
+                    리포트
+                  </>
+                ) : (
+                  '주간 리포트'
+                )}
+              </p>
+              <p className="weekly-report__caption">
+                {edition?.latest && <strong>최신 </strong>}
+                7일에 한 번 업데이트
+              </p>
+            </div>
+            <WeekButton
+              direction="next"
+              targetId={detail?.nextReportId ?? null}
+              onSelect={selectReport}
+            />
+          </nav>
+        )}
+
+        {detail && (
+          <>
+            <div className="weekly-report__summary">
+              <h3>
+                <ReportIcon name="sparkle" />
+                요약
+              </h3>
+              <p>{detail.summary}</p>
+            </div>
+            <ReportStats report={detail} />
+          </>
+        )}
+      </header>
+
+      <div
+        ref={body}
+        className="weekly-report__body"
+        tabIndex={list ? 0 : undefined}
+        role="group"
+        aria-label="리포트 내용"
+      >
+        {listQuery.isPending && (
+          <p role="status">리포트 목록을 불러오는 중이에요.</p>
+        )}
+        {listQuery.isError && (
+          <Retry
+            label="목록"
+            pending={listQuery.isFetching}
+            onRetry={() => void listQuery.refetch()}
+          />
+        )}
+        {list && reportId === null && (
+          <CollectingZones
+            zones={list.collectingZones}
+            onSelectZone={onSelectZone}
+          />
+        )}
+        {reportId !== null && detailQuery.isPending && (
+          <p role="status">리포트 상세를 불러오는 중이에요.</p>
+        )}
+        {reportId !== null && detailQuery.isError && (
+          <>
+            <Retry
+              label="상세"
+              pending={detailQuery.isFetching}
+              onRetry={() => void detailQuery.refetch()}
+            />
+            {!detail && latest && reportId !== latest.reportId && (
+              <Button variant="Subtle" onClick={() => selectReport(null)}>
+                최신 리포트 보기
+              </Button>
+            )}
+          </>
+        )}
+        {detail && (
+          <ReportSections
+            report={detail}
+            onSelectZone={onSelectZone}
+            onSelectCity={onSelectCity}
+          />
+        )}
+        {list && onCompare && (
+          <Button
+            className="weekly-report__compare"
+            variant="Subtle"
+            onClick={onCompare}
+          >
+            비교하러 가기
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}
