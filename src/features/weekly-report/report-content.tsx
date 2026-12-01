@@ -7,9 +7,10 @@ import type {
 import { ReportIcon } from './report-icon';
 
 const count = new Intl.NumberFormat('ko-KR');
+// 권역 급지는 한 자리, 구 평균 급지는 최대 두 자리까지 내려온다.
 const tier = new Intl.NumberFormat('ko-KR', {
   minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
+  maximumFractionDigits: 2,
 });
 
 export function ReportStats({ report }: { report: WeeklyReportDetail }) {

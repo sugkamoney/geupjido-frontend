@@ -134,3 +134,21 @@ it('passes server IDs and the compare action to the host', async () => {
   expect(onSelectCity).toHaveBeenCalledWith('fixture-city-rising');
   expect(onCompare).toHaveBeenCalledOnce();
 });
+
+it('preserves the server precision of city tier changes and badges', async () => {
+  const city = {
+    ...latest.cityChanges[0],
+    previousAverageTier: 2.91,
+    currentAverageTier: 2.92,
+    averageTierDelta: 0.01,
+    movement: 'DOWN',
+  };
+  openPanel(
+    () => weeklyReportListFixtures.PUBLISHED,
+    () => Response.json({ ...latest, cityChanges: [city] }),
+  );
+  const cities = await screen.findByRole('region', { name: '구별로 보면' });
+  const row = within(cities).getByRole('button', { name: /샘플구/ });
+  expect(within(row).getByText('2.91 → 2.92')).toBeInTheDocument();
+  expect(within(row).getByText('2.92')).toHaveAttribute('data-grade', '2');
+});
