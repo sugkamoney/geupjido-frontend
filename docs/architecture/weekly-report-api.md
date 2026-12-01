@@ -1,6 +1,6 @@
-# 공개 주간 리포트 조회
+# 공개 주간 리포트 조회와 패널 통합
 
-`src/features/weekly-report/`의 공개 주간 리포트 읽기 계층은 데스크톱과 모바일 웹에서 공통 사용한다. 리포트 탭의 개인 선택, 이동, 로딩·오류 표시 등 화면 동작은 후속 통합에서 정한다.
+`src/features/weekly-report/`의 공개 주간 리포트 읽기 계층은 데스크톱과 모바일 웹에서 공통 사용한다. 독립 패널의 사용자 동작은 [제품 문서](../product/weekly-report-panel.md)에 기록한다.
 
 - `contracts.ts`는 고정 OpenAPI 생성 타입의 필수 필드를 보강하고 상세의 `changedGradeZoneCount`, `previousReportId`, `nextReportId`에 명시적 `null`을 허용한다. `fixtures.ts`도 같은 타입을 사용한다.
 - `validation.ts`는 응답 필드와 중첩 배열, 시각, 비교 유무, 상세 응답의 ID 일치를 검증한다. 응답 계약 위반은 필드 경로를 담은 `WeeklyReportContractError`로 반환한다. 서버 목록 순서와 이전·다음 ID는 그대로 전달한다.
@@ -28,3 +28,21 @@
 - 2026-11-27 개발 환경에서 `GET /v3/api-docs`의 리포트 경로 2개와 `WeeklyReport*` 스키마 7개가 고정본과 일치했다. 두 명세는 200 응답을 기술하며 상세의 명시적 null과 404는 백엔드 DTO·계약서로 확인했다.
 - 개발 `GET /api/v1/reports`는 200과 `Cache-Control: no-store`, `COLLECTING`, 발행본 0건, 수집 권역 5건을 반환했다. 미발행 ID `9007199254740991`는 404와 `REPORT_NOT_FOUND`를 반환했다. 이 오류 응답에는 `Cache-Control`이 없었다.
 - 개발 환경에 공개본이 없어 상세 200은 기존 발행 픽스처를 모의 HTTP 응답으로 연결해 검증했다. `pnpm test src/features/weekly-report/api.test.ts`는 목록 4개 상태, 상세 탐색·캐시 격리·취소, 오류와 응답 검증을 검사한다. 개발 검증은 GET만 사용했다.
+
+
+## 앱 셸 통합 인터페이스
+
+`src/features/weekly-report/panel.tsx`에서 `WeeklyReportPanel`을 가져와 기존 `QueryClientProvider` 아래에 렌더링한다. 패널은 호스트 너비를 채우며 데스크톱 고정 헤더와 본문 스크롤을 사용하려면 호스트가 높이를 정한다. 패널 CSS는 기능에서 직접 불러온다. 페이지 라우트와 표시 여부는 호스트가 관리한다.
+
+- `onSelectZone(zoneId: string)`은 권역 상세를 여는 데 사용한다. 권역 ID는 발행 당시 값이므로 현재 지도에서 누락된 권역의 404는 호스트에서 처리한다.
+- `onSelectCity(cityId: string)`은 기존 구 경계로 지도를 확대하는 데 사용한다.
+- `onCompare()`는 기존 월드컵 시작 흐름에 연결한다.
+- 콜백은 선택 사항이다. 생략하면 해당 행은 읽기 전용이며 비교 버튼은 콜백을 제공한 경우에 표시한다.
+
+목록의 최신 항목을 기본 선택한다. 사용자가 고른 주는 패널 인스턴스가 관리하며, 이전·다음 이동에 상세의 링크 ID를 사용한다. 새 주의 상세가 로딩 중일 때는 해당 주의 기존 목록 날짜만 표시할 수 있다. 캐시를 재검증하다 실패하면 이미 가져온 데이터를 유지하며, 사용자 재시도는 실패한 쿼리만 다시 가져온다.
+
+## 패널 검증
+
+- `panel.test.tsx`는 기존 조회 훅과 응답 검증을 그대로 거쳐 첫 발행 전 세 상태, 준비·지연 중 이전 발행본 열람, 서버 링크 탐색, 비교 불가와 0곳, 목록·상세 실패 복구, 호스트 콜백을 검증한다.
+- 2026-12-01 임시 Playwright 하네스에서 데스크톱 Chromium(1280×720), 좁은 Chromium(320×640), 모바일 WebKit(iPhone 13 에뮬레이션)의 가로 넘침, SVG 아이콘 8개의 크기, Enter·Space 주차 전환과 포커스 유지, 비교 버튼을 확인했다. Chromium은 Tab, WebKit 에뮬레이션은 Option+Tab으로 버튼에 포커스할 수 있었다. 모바일 제품 진입점은 후속 통합 범위다.
+- 같은 날 데스크톱에서 개발 서버 목록을 GET으로 연결했다. 응답은 HTTP 200, `COLLECTING`, 발행본 0건, 수집 권역 5곳이었으며 패널에서도 5곳을 확인했다. 발행 상세는 픽스처로 검증했다.
