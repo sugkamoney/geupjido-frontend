@@ -183,14 +183,20 @@ export function DetailPanel({
   );
 }
 
-export function RankingPanel({
+export function RailPanel({
+  id,
+  label,
+  className,
   content,
   signal,
   onZoneSelected,
   compact,
   onClose,
 }: {
-  content: NonNullable<AppShellProps['ranking']>;
+  id: string;
+  label: string;
+  className: string;
+  content: NonNullable<AppShellProps['ranking'] | AppShellProps['report']>;
   signal: AbortSignal;
   onZoneSelected: () => void;
   compact: boolean;
@@ -220,10 +226,10 @@ export function RankingPanel({
   return (
     <section
       ref={panelRef}
-      id="shell-ranking"
+      id={id}
       tabIndex={-1}
-      className="shell-left-panel shell-ranking"
-      aria-label="랭킹"
+      className={`shell-left-panel ${className}`}
+      aria-label={label}
       role={compact ? 'dialog' : undefined}
       aria-modal={compact || undefined}
       data-layout-region
@@ -258,7 +264,11 @@ export function RankingPanel({
     >
       {compact && (
         <div className="shell-ranking-toolbar">
-          <CloseButton ref={closeRef} label="랭킹 닫기" onClick={onClose} />
+          <CloseButton
+            ref={closeRef}
+            label={`${label} 닫기`}
+            onClick={onClose}
+          />
         </div>
       )}
       {content({ signal, onZoneSelected })}

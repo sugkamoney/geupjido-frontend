@@ -38,8 +38,17 @@
 
 - `onSelectZone(zoneId: string)`은 권역 상세를 여는 데 사용한다. 권역 ID는 발행 당시 값이므로 현재 지도에서 누락된 권역의 404는 호스트에서 처리한다.
 - `onSelectCity(cityId: string)`은 기존 구 경계로 지도를 확대하는 데 사용한다.
-- `onCompare()`는 기존 월드컵 시작 흐름에 연결한다.
+- `onCompare(origin: HTMLElement)`는 기존 월드컵 시작 흐름에 연결한다. `origin`은 클릭한 비교 버튼이며 모달 닫힘 후 포커스 복귀에 사용한다. WebKit은 버튼 클릭 시 포커스를 보장하지 않으므로 `document.activeElement` 대신 이 값을 쓴다.
 - 콜백은 선택 사항이다. 생략하면 해당 행은 읽기 전용이며 비교 버튼은 콜백을 제공한 경우에 표시한다.
+
+### 실제 지도 연결
+
+`ExplorationPage`는 `live`일 때 AppShell의 `report` 슬롯에 패널을 공급한다(픽스처 경로 `/map-exploration/fixtures`는 제외). 셸 쪽 세션·포커스·배치는 [앱 셸 구조](app-shell.md#리포트-슬롯-연동)를 따른다.
+
+- `onSelectZone`은 랭킹과 같은 `useZoneNavigation().navigate(id, signal, ...)`를 사용한다. 성공하면 권역 라벨 선택과 같은 상태 갱신 후 미리 받은 상세를 `rankingDetail`로 넘기고 `onZoneSelected()`를 호출한다. 패널 세션의 `signal`이 취소되면 늦은 응답을 버린다.
+- 상세 조회가 실패하면(현재 지도에서 사라진 권역의 404 포함) 해당 ID로 권역 상세를 열어 기존 실패 안내와 다시 불러오기를 재사용한다. 이때 상세 조회가 한 번 더 발생한다. 지도 중심 좌표를 알 수 없으므로 카메라는 이동하지 않는다.
+- `onSelectCity`는 현재 지도 데이터의 `districts`에서 같은 ID의 구 라벨을 찾아 기존 구 선택(`fit`)을 실행한다. 백엔드 계약상 리포트의 `cityId`는 `GET /api/v1/map/cities`의 `id`와 같다. 없으면 아무 동작도 하지 않는다.
+- `onCompare(origin)`은 권역 범위 없이 `openWorldcup(origin)`을 호출한다.
 
 목록의 최신 항목을 기본 선택한다. 사용자가 고른 주는 패널 인스턴스가 관리하며, 이전·다음 이동에 상세의 링크 ID를 사용한다. 새 주의 상세가 로딩 중일 때는 해당 주의 기존 목록 날짜만 표시할 수 있다. 캐시를 재검증하다 실패하면 이미 가져온 데이터를 유지하며, 사용자 재시도는 실패한 쿼리만 다시 가져온다.
 
@@ -48,3 +57,4 @@
 - `panel.test.tsx`는 기존 조회 훅과 응답 검증을 그대로 거쳐 첫 발행 전 세 상태, 준비·지연 중 이전 발행본 열람, 서버 링크 탐색, 비교 불가와 0곳, 목록·상세 실패 복구, 호스트 콜백을 검증한다.
 - 2026-12-01 임시 Playwright 하네스에서 데스크톱 Chromium(1280×720), 좁은 Chromium(320×640), 모바일 WebKit(iPhone 13 에뮬레이션)의 가로 넘침, SVG 아이콘 8개의 크기, Enter·Space 주차 전환과 포커스 유지, 비교 버튼을 확인했다. Chromium은 Tab, WebKit 에뮬레이션은 Option+Tab으로 버튼에 포커스할 수 있었다. 모바일 제품 진입점은 후속 통합 범위다.
 - 같은 날 데스크톱에서 개발 서버 목록을 GET으로 연결했다. 응답은 HTTP 200, `COLLECTING`, 발행본 0건, 수집 권역 5곳이었으며 패널에서도 5곳을 확인했다. 발행 상세는 픽스처로 검증했다.
+- 2026-12-02 셸 통합: `src/features/map-exploration/report-navigation.test.tsx`가 권역 이동·실패 폴백·패널 닫힘 시 취소·구 확대·비교 시작·픽스처 경로 제외를 검증한다. 브라우저 회귀는 `e2e/report-shell.spec.ts`가 담당한다.

@@ -133,6 +133,9 @@ it('passes server IDs and the compare action to the host', async () => {
   expect(onSelectZone).toHaveBeenCalledWith('fixture-zone-rising');
   expect(onSelectCity).toHaveBeenCalledWith('fixture-city-rising');
   expect(onCompare).toHaveBeenCalledOnce();
+  expect(onCompare).toHaveBeenCalledWith(
+    screen.getByRole('button', { name: '비교하러 가기' }),
+  );
 });
 
 it('preserves the server precision of city tier changes and badges', async () => {

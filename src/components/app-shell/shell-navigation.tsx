@@ -1,17 +1,22 @@
 import type { RefObject } from 'react';
+import type { ShellPanelName } from './types';
 
 export function ShellNavigation({
   activePanel,
   onRanking,
   rankingButtonRef,
+  onReport,
+  reportButtonRef,
   review,
   onMap,
   onWorldcup,
   mapButtonRef,
 }: {
-  activePanel: 'timeline' | 'ranking' | null;
+  activePanel: ShellPanelName | null;
   onRanking?: () => void;
   rankingButtonRef: RefObject<HTMLButtonElement | null>;
+  onReport?: () => void;
+  reportButtonRef: RefObject<HTMLButtonElement | null>;
   review: boolean;
   onMap: () => void;
   onWorldcup: (origin: HTMLElement) => void;
@@ -59,15 +64,33 @@ export function ShellNavigation({
             <span>랭킹</span>
           </button>
         )}
-        {review && (
+        {onReport ? (
           <button
+            ref={reportButtonRef}
             className="shell-nav-item"
-            disabled
-            aria-label="리포트 · 노출 미정"
+            aria-pressed={activePanel === 'report'}
+            onClick={onReport}
           >
-            <img src="/assets/icons/shell-report.svg" alt="" />
+            <span
+              className="shell-nav-icon shell-nav-report"
+              aria-hidden="true"
+            />
             <span>리포트</span>
           </button>
+        ) : (
+          review && (
+            <button
+              className="shell-nav-item"
+              disabled
+              aria-label="리포트 · 노출 미정"
+            >
+              <span
+                className="shell-nav-icon shell-nav-report"
+                aria-hidden="true"
+              />
+              <span>리포트</span>
+            </button>
+          )
         )}
       </div>
       <span className="shell-avatar" aria-label="익명 사용자">

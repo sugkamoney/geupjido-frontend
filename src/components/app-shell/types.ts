@@ -37,13 +37,19 @@ export type ShellSearch = {
     'value' | 'onValueChange' | 'label' | 'ref'
   >;
 };
+/** Each rail panel opening gets its own signal; it aborts on close or switch. */
+export type RailPanelContext = {
+  signal: AbortSignal;
+  onZoneSelected: () => void;
+};
+export type RailPanelName = 'ranking' | 'report';
+export type ShellPanelName = 'timeline' | RailPanelName;
 export type AppShellProps = {
   desktopMapOverlay?: ReactNode;
   map: (context: { frame: MapFrame; level: DisplayLevel }) => ReactNode;
-  ranking?: (context: {
-    signal: AbortSignal;
-    onZoneSelected: () => void;
-  }) => ReactNode;
+  ranking?: (context: RailPanelContext) => ReactNode;
+  /** Desktop-only rail panel; the menu is hidden in the compact shell. */
+  report?: (context: RailPanelContext) => ReactNode;
   timeline?: ReactNode;
   timelineHeader?: ReactNode;
   timelineVisible?: boolean;
