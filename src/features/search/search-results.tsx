@@ -2,6 +2,29 @@ import { useRef } from 'react';
 import { GradeChip } from '../../components/ui';
 import type { HighlightPart, SearchGroup, SearchResult } from './model';
 const labels = { zone: '권역', gu: '구', apartment: '단지' };
+// A touch selection closes the results before the browser sends the tap's
+// click, which then hits the map underneath (e.g. a zone label) and replaces
+// the selection. Swallow that one click near the tap for a short window; a new
+// pointerdown means a new interaction, so its click is left alone.
+const ghostClickWindowMs = 700;
+const ghostClickSlop = 24;
+function swallowGhostClick(x: number, y: number) {
+  const done = () => {
+    window.clearTimeout(timer);
+    window.removeEventListener('click', swallow, true);
+    window.removeEventListener('pointerdown', done, true);
+  };
+  const swallow = (event: MouseEvent) => {
+    if (Math.hypot(event.clientX - x, event.clientY - y) > ghostClickSlop)
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    done();
+  };
+  const timer = window.setTimeout(done, ghostClickWindowMs);
+  window.addEventListener('click', swallow, true);
+  window.addEventListener('pointerdown', done, true);
+}
 export function Highlight({ parts }: { parts: HighlightPart[] }) {
   return parts.map((part, i) =>
     part.match ? <strong key={i}>{part.text}</strong> : part.text,
@@ -67,8 +90,10 @@ function ResultRow({
           p.id === event.pointerId &&
           !p.moved &&
           Math.hypot(event.clientX - p.x, event.clientY - p.y) <= 8
-        )
+        ) {
+          swallowGhostClick(event.clientX, event.clientY);
           onSelect();
+        }
       }}
       onClick={(event) => {
         if (event.detail === 0 || !suppressClick.current) onSelect();

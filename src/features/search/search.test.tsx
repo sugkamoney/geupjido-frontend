@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createFixtureSearchSource } from './source';
 import { ExplorationPage } from '../map-exploration/exploration-page';
 import { FixtureMapAdapter } from '../map-exploration/fixture-adapter';
@@ -122,6 +122,47 @@ describe('search interaction in exploration', () => {
     const revision = adapter.getSnapshot().revision;
     fireEvent.click(option, { detail: 1 });
     expect(adapter.getSnapshot().revision).toBe(revision);
+  });
+  it('swallows the follow-up touch click that lands on the map after a result closes', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      setup();
+      const field = screen.getByRole('combobox');
+      fireEvent.change(field, { target: { value: '청담' } });
+      const option = await screen.findByRole('option', { name: /청담 강남구/ });
+      const pointer = (type: string) => {
+        const event = new MouseEvent(type, {
+          bubbles: true,
+          clientX: 10,
+          clientY: 10,
+        });
+        Object.defineProperties(event, {
+          pointerType: { value: 'touch' },
+          pointerId: { value: 1 },
+        });
+        fireEvent(option, event);
+      };
+      pointer('pointerdown');
+      pointer('pointerup');
+      expect(
+        await screen.findByRole('heading', { name: '청담' }),
+      ).toBeVisible();
+      // The browser's click for the same tap hits whatever is now underneath.
+      const marker = screen.getByRole('button', { name: '권역 압구정' });
+      fireEvent.click(marker, { detail: 1, clientX: 12, clientY: 11 });
+      expect(screen.getByRole('heading', { name: '청담' })).toBeVisible();
+      expect(
+        screen.queryByRole('heading', { name: '압구정' }),
+      ).not.toBeInTheDocument();
+      // Later, unrelated taps still reach the map.
+      act(() => vi.advanceTimersByTime(1000));
+      fireEvent.click(marker, { detail: 1, clientX: 12, clientY: 11 });
+      expect(
+        await screen.findByRole('heading', { name: '압구정' }),
+      ).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it('fits a district and searches an apartment outside the current viewport then selects detail/list/pin at zoom >=15', async () => {
     const { adapter, user } = setup();
