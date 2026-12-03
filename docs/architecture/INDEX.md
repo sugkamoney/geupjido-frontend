@@ -24,6 +24,7 @@
 - [지도 상태 조회와 공개 주간 리포트 검증 데이터](map-status-weekly-report-prep.md)
 - [공개 주간 리포트 조회와 패널 통합](weekly-report-api.md)
 - [기존 지도 화면의 실제 API 연결](map-api-ui-integration.md)
+- [지도 급지 기준 스위치(초기/민심) 구조](map-basis-switch.md)
 - [실제 지도 경계와 모바일 SDK/API 결합 검증](map-boundary-mobile-validation.md)
 - [BE 추가 요청: 지도 표시 경계의 한강 수면 제외(미발송)](map-boundary-backend-followup.md)
 - [2026-10-13 백엔드·디자인 구현 준비 점검](2026-10-13-implementation-readiness.md)
