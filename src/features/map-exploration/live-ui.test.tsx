@@ -141,7 +141,10 @@ describe('live data in the existing exploration screen', () => {
     view.rerender(page([other]));
     await act(async () =>
       finish({
-        zone: { ...zone, name: '최신권역', value: '1.5' },
+        zone: {
+          ...toZone(parseZones([{ ...zoneRecord, initialTier: 1.5 }])[0]!),
+          name: '최신권역',
+        },
         apartments: [],
       }),
     );

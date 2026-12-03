@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createLiveSources, cityData, toZone } from './live-source';
+import {
+  createLiveSources,
+  cityData,
+  cityViews,
+  toZone,
+  zoneViews,
+} from './live-source';
+import { viewForBasis } from '../../map-basis/model';
 import {
   cityRecord,
   zoneRecord,
@@ -128,5 +135,84 @@ describe('live exploration sources', () => {
     expect(
       target && 'zone' in target ? target.zone : undefined,
     ).toBeUndefined();
+  });
+});
+
+describe('basis views', () => {
+  const [collectingZone, voteZone] = parseZones([
+    zoneRecord,
+    {
+      ...zoneRecord,
+      id: 'zone-v',
+      voteTier: 1.47,
+      rankingBasis: 'VOTE',
+      voteRank: 3,
+      voteRankTotal: 91,
+    },
+  ]);
+  it('maps initial and vote tiers and ranks only from server fields', () => {
+    expect(zoneViews(voteZone!)).toEqual({
+      initial: {
+        grade: 2,
+        value: '2.1',
+        summary: '10곳 중 2위',
+        detail: '10개 권역 중 2위',
+        collecting: false,
+      },
+      vote: {
+        grade: 1,
+        value: '1.5',
+        summary: '91곳 중 3위',
+        detail: '급지가 나온 91곳 중 3위',
+        collecting: false,
+      },
+    });
+  });
+  it('shows collecting for a null vote tier instead of the initial tier', () => {
+    const zone = toZone(collectingZone!);
+    expect(zone.views?.vote).toEqual({
+      grade: undefined,
+      value: '—',
+      summary: '표가 더 모이면 나와요',
+      detail: '표가 더 모이면 급지가 나와요',
+      collecting: true,
+    });
+    expect(viewForBasis(zone, 'vote')).toMatchObject({
+      grade: undefined,
+      value: '—',
+    });
+    expect(viewForBasis(zone, 'initial')).toMatchObject({
+      grade: 2,
+      value: '2.1',
+      detail: '10개 권역 중 2위',
+    });
+  });
+  it('averages city tiers per basis and keeps a missing vote average collecting', () => {
+    const [city] = parseCities([cityRecord]);
+    expect(cityViews(city!)).toMatchObject({
+      initial: { value: '2.1', summary: '권역 2곳 평균', collecting: false },
+      vote: { value: '—', collecting: true },
+    });
+    const [voted] = parseCities([
+      { ...cityRecord, voteTier: 3.04, voteTierZoneCount: 1 },
+    ]);
+    expect(cityViews(voted!).vote).toMatchObject({
+      grade: 3,
+      value: '3.0',
+      summary: '표가 모인 1곳 평균',
+      detail: '민심 급지 평균 · 1개 권역',
+    });
+  });
+  it('leaves fixture labels without basis views unchanged', () => {
+    const label = {
+      id: 'x',
+      kind: 'zone' as const,
+      name: 'x',
+      point: { lat: 0, lng: 0 },
+      grade: 4 as const,
+      value: '4.2',
+      detail: 'fixture',
+    };
+    expect(viewForBasis(label, 'vote')).toBe(label);
   });
 });

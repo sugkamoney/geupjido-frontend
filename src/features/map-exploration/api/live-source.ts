@@ -8,7 +8,12 @@ import type {
   ExplorationSource,
   GeoBounds,
 } from '../types';
-import type { Grade } from '../../../components/ui/grade';
+import {
+  COLLECTING_VALUE,
+  tierValue,
+  type BasisViews,
+  type GradeView,
+} from '../../map-basis/model';
 import type { SearchSource } from '../../search/source';
 import {
   highlightParts,
@@ -21,16 +26,63 @@ export const geoBounds = (b: MapBounds): GeoBounds => ({
   sw: { lat: b.south, lng: b.west },
   ne: { lat: b.north, lng: b.east },
 });
-function tier(value: number | null) {
+const rankText = (rank: number | null, total: number, prefix = '') =>
+  rank === null ? null : `${prefix}${total}곳 중 ${rank}위`;
+const collecting = (summary: string): GradeView => ({
+  grade: undefined,
+  value: COLLECTING_VALUE,
+  summary,
+  detail: '표가 더 모이면 급지가 나와요',
+  collecting: true,
+});
+/** Both basis views from server values only; no fallback between bases. */
+export function cityViews(city: MapCity): BasisViews {
   return {
-    grade:
-      value !== null && value >= 1 && value < 6
-        ? (Math.floor(value) as Grade)
-        : undefined,
-    value: value === null ? '정보 없음' : value.toFixed(1),
+    initial: {
+      ...tierValue(city.initialTier),
+      summary: `권역 ${city.initialTierZoneCount}곳 평균`,
+      detail: `초기 급지 평균 · ${city.initialTierZoneCount}개 권역`,
+      collecting: false,
+    },
+    vote:
+      city.voteTier === null
+        ? collecting('표가 더 모이면 나와요')
+        : {
+            ...tierValue(city.voteTier),
+            summary: `표가 모인 ${city.voteTierZoneCount}곳 평균`,
+            detail: `민심 급지 평균 · ${city.voteTierZoneCount}개 권역`,
+            collecting: false,
+          },
+  };
+}
+export function zoneViews(zone: MapZone): BasisViews {
+  return {
+    initial: {
+      ...tierValue(zone.initialTier),
+      summary:
+        rankText(zone.initialRank, zone.initialRankTotal) ?? '순위 정보 없음',
+      detail:
+        zone.initialRank === null
+          ? '초기 급지 순위 정보 없음'
+          : `${zone.initialRankTotal}개 권역 중 ${zone.initialRank}위`,
+      collecting: false,
+    },
+    vote:
+      zone.voteTier === null
+        ? collecting('표가 더 모이면 나와요')
+        : {
+            ...tierValue(zone.voteTier),
+            summary:
+              rankText(zone.voteRank, zone.voteRankTotal) ?? '순위 정보 없음',
+            detail:
+              rankText(zone.voteRank, zone.voteRankTotal, '급지가 나온 ') ??
+              '민심 급지 순위 정보 없음',
+            collecting: false,
+          },
   };
 }
 function toCity(city: MapCity): MapLabel {
+  const views = cityViews(city);
   return {
     id: city.id,
     kind: 'gu',
@@ -38,8 +90,10 @@ function toCity(city: MapCity): MapLabel {
     region: city.regionName,
     point: { lat: city.center.latitude, lng: city.center.longitude },
     bounds: geoBounds(city.bounds),
-    ...tier(city.initialTier),
-    detail: `초기 급지 평균 · ${city.initialTierZoneCount}개 권역`,
+    grade: views.initial.grade,
+    value: views.initial.value,
+    detail: views.initial.detail,
+    views,
     live: true,
   };
 }
@@ -58,6 +112,7 @@ export function cityData(cities: MapCity[]): ExplorationData {
   };
 }
 export function toZone(zone: MapZone): Zone {
+  const views = zoneViews(zone);
   return {
     id: zone.id,
     kind: 'zone',
@@ -66,11 +121,10 @@ export function toZone(zone: MapZone): Zone {
     district: zone.cityName,
     region: zone.regionName,
     point: { lat: zone.center.latitude, lng: zone.center.longitude },
-    ...tier(zone.initialTier),
-    detail:
-      zone.initialRank === null
-        ? '초기 급지 순위 정보 없음'
-        : `초기 급지 ${zone.initialRank}위 / ${zone.initialRankTotal}곳`,
+    grade: views.initial.grade,
+    value: views.initial.value,
+    detail: views.initial.detail,
+    views,
     rating: zone,
     live: true,
   };
