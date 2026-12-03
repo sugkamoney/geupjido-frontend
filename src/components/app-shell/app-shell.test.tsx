@@ -418,6 +418,45 @@ describe('report shell', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it.each([
+    ['open', true],
+    ['closed', false],
+  ])(
+    'moves focus off the report menu itself at the breakpoint while %s',
+    async (_state, open) => {
+      const user = userEvent.setup();
+      let change: (() => void) | undefined;
+      const media = {
+        matches: false,
+        addEventListener: (_type: string, callback: () => void) => {
+          change = callback;
+        },
+        removeEventListener: vi.fn(),
+      };
+      vi.stubGlobal('matchMedia', () => media);
+      const signals = {
+        ranking: [] as AbortSignal[],
+        report: [] as AbortSignal[],
+      };
+      try {
+        render(<ReportHarness signals={signals} />);
+        const report = screen.getByRole('button', { name: '리포트' });
+        await user.click(report);
+        if (!open) await user.keyboard('{Escape}');
+        report.focus();
+        expect(report).toHaveFocus();
+        act(() => {
+          media.matches = true;
+          change?.();
+        });
+        expect(screen.queryByRole('button', { name: /리포트/ })).toBeNull();
+        expect(screen.getByRole('button', { name: '지도' })).toHaveFocus();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
 });
 
 function ReportHarness({

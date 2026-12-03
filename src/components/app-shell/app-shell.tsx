@@ -104,16 +104,22 @@ export function AppShell({
         ? lastFocused.current
         : document.activeElement;
     // The report has no compact menu, so only pull focus out of it when the
-    // user was inside it; ranking keeps its mobile menu as the return target.
+    // user was inside it or on its menu; ranking keeps its mobile menu as the
+    // return target.
+    const reportMenuFocused =
+      next && !!active && active === reportButtonRef.current;
     const reportFocused =
       activeRail?.panel === 'report' &&
-      (!!rootRef.current?.querySelector('#shell-report')?.contains(active) ||
+      (reportMenuFocused ||
+        !!rootRef.current?.querySelector('#shell-report')?.contains(active) ||
         active === handleRef.current);
     closeRail(activeRail?.panel === 'ranking' || reportFocused ? 'menu' : null);
     if (
       !activeRail &&
       next &&
-      (panelRef.current?.contains(active) || active === handleRef.current)
+      (panelRef.current?.contains(active) ||
+        active === handleRef.current ||
+        reportMenuFocused)
     )
       mapButtonRef.current?.focus({ preventScroll: true });
     if (detailRef.current?.contains(active))
