@@ -11,6 +11,13 @@ import { createPortal } from 'react-dom';
 import { GradeChip } from '../../components/ui';
 import type { MapFrame } from '../../components/app-shell/types';
 import { MapStatusView } from './map-status';
+import { useMapBasis } from '../map-basis/context';
+import {
+  MAP_BASES,
+  basisLabel,
+  viewForBasis,
+  type MapBasis,
+} from '../map-basis/model';
 import { MapTarget } from './map-target';
 import { useMapInput } from './use-map-input';
 import {
@@ -60,6 +67,7 @@ export function MapSurface({
   const camera = useSyncExternalStore(adapter.subscribe, adapter.getSnapshot);
   const status = useSyncExternalStore(adapter.subscribe, adapter.getStatus);
   const naver = adapter.kind === 'naver';
+  const basis = useMapBasis();
   const [size, setSize] = useState({ width: 1000, height: 800 });
   const [measured, setMeasured] = useState(false);
   const [hover, setHover] = useState<string>();
@@ -171,28 +179,38 @@ export function MapSurface({
     zoneId,
     apartmentId,
   );
-  const zone = data.zones.find((x) => x.id === zoneId);
+  const selectedZone = data.zones.find((x) => x.id === zoneId);
+  const zone = selectedZone && viewForBasis(selectedZone, basis);
   const card = ready
     ? layers.labels.find((x) => x.item.id === hover)
     : undefined;
-  const cardWidth = Math.min(250, size.width - 16);
+  // Figma Map/Hover Card: 240×164, 8 above the label roof (label height 53),
+  // tail pointing at the label center. Flips below when the top is too tight.
+  const views = card?.item.views;
+  const cardWidth = Math.min(views ? 240 : 250, size.width - 16);
+  const cardHeight = views ? 164 : 80;
+  const cardGap = views ? 8 : 0;
   const cardLeft = card
     ? Math.max(
         8,
         Math.min(size.width - cardWidth - 8, card.point.x - cardWidth / 2),
       )
     : 8;
+  const cardAbove = card ? card.point.y - 53 - cardGap - cardHeight >= 8 : true;
   const cardTop = card
     ? Math.max(
         8,
         Math.min(
-          size.height - 80,
-          card.point.y - 53 - 80 >= 8
-            ? card.point.y - 53 - 80
-            : card.point.y + 12,
+          size.height - cardHeight,
+          cardAbove
+            ? card.point.y - 53 - cardGap - cardHeight
+            : card.point.y + 12 + cardGap,
         ),
       )
     : 8;
+  const tailLeft = card
+    ? Math.max(16, Math.min(cardWidth - 16, card.point.x - cardLeft))
+    : 0;
   return (
     <div
       ref={root}
@@ -220,8 +238,8 @@ export function MapSurface({
           <span className="exploration-notice-desktop">
             {live
               ? naver
-                ? '초기 급지 · 서비스 데이터'
-                : '초기 급지 · 서비스 데이터 · 지도 바탕은 검토용'
+                ? `${basisLabel[basis]} · 서비스 데이터`
+                : `${basisLabel[basis]} · 서비스 데이터 · 지도 바탕은 검토용`
               : naver
                 ? '검토용 데이터 · 실제 위치·시세 미검증'
                 : '검토용 지도·데이터 · NAVER 지도·실제 시세 미연결'}
@@ -229,7 +247,7 @@ export function MapSurface({
           <span className="exploration-notice-mobile">
             {live
               ? naver
-                ? '초기 급지 · 서비스 데이터'
+                ? `${basisLabel[basis]} · 서비스 데이터`
                 : '서비스 데이터 · 검토용 지도 바탕'
               : naver
                 ? '검토용 데이터'
@@ -300,61 +318,66 @@ export function MapSurface({
                   />
                 </svg>
               )}
-            {layers.labels.map(({ item, point, showLabel }) => (
-              <MapTarget
-                key={item.id}
-                className="exploration-label"
-                data-selected={item.id === zoneId}
-                data-dot={!showLabel}
-                aria-label={`${item.kind === 'zone' ? '권역' : '구'} ${item.name}`}
-                aria-pressed={item.id === zoneId}
-                style={
-                  {
-                    left: point.x,
-                    top: point.y,
-                    '--marker-color': item.grade
-                      ? `var(--map-grade-${item.grade})`
-                      : 'var(--text-tertiary)',
-                  } as CSSProperties
-                }
-                canActivate={input.canActivate}
-                capture={!naver}
-                onActivate={() => {
-                  clearHover();
-                  onLabel(item);
-                }}
-                onPointerEnter={(event) => enter(item.id, event.pointerType)}
-                onPointerLeave={leave}
-              >
-                {showLabel && (
-                  <>
-                    <span className="exploration-label-house">
-                      <img
-                        className="exploration-house-asset"
-                        src={`/assets/map/${item.id === zoneId ? 'label-selected' : 'label-house'}.svg`}
-                        alt=""
-                      />
-                      <span className="exploration-label-body">
-                        <GradeChip
-                          grade={item.grade}
-                          value={item.value}
-                          aria-label={`${live ? '초기 급지' : '검토용 급지'} ${item.value}`}
+            {layers.labels.map(({ item: source, point, showLabel }) => {
+              const item = viewForBasis(source, basis);
+              const chipLabel = gradeLabel(source, basis, live);
+              return (
+                <MapTarget
+                  key={item.id}
+                  className="exploration-label"
+                  data-selected={item.id === zoneId}
+                  data-dot={!showLabel}
+                  aria-label={`${item.kind === 'zone' ? '권역' : '구'} ${item.name}`}
+                  aria-pressed={item.id === zoneId}
+                  style={
+                    {
+                      left: point.x,
+                      top: point.y,
+                      '--marker-color': item.grade
+                        ? `var(--map-grade-${item.grade})`
+                        : 'var(--text-tertiary)',
+                    } as CSSProperties
+                  }
+                  canActivate={input.canActivate}
+                  capture={!naver}
+                  onActivate={() => {
+                    clearHover();
+                    onLabel(source);
+                  }}
+                  onPointerEnter={(event) => enter(item.id, event.pointerType)}
+                  onPointerLeave={leave}
+                >
+                  {showLabel && (
+                    <>
+                      <span className="exploration-label-house">
+                        <img
+                          className="exploration-house-asset"
+                          src={`/assets/map/${item.id === zoneId ? 'label-selected' : 'label-house'}.svg`}
+                          alt=""
                         />
-                        <span>{item.name}</span>
+                        <span className="exploration-label-body">
+                          <GradeChip
+                            grade={item.grade}
+                            value={item.value}
+                            icon={source.views ? basis : undefined}
+                            aria-label={chipLabel}
+                          />
+                          <span>{item.name}</span>
+                        </span>
                       </span>
-                    </span>
-                    <span className="exploration-label-stem" />
-                  </>
-                )}
-                <span className="exploration-dot">
-                  {item.grade ? (
-                    <img src={`/assets/map/dot-${item.grade}.svg`} alt="" />
-                  ) : (
-                    <i className="exploration-neutral-dot" />
+                      <span className="exploration-label-stem" />
+                    </>
                   )}
-                </span>
-              </MapTarget>
-            ))}
+                  <span className="exploration-dot">
+                    {item.grade ? (
+                      <img src={`/assets/map/dot-${item.grade}.svg`} alt="" />
+                    ) : (
+                      <i className="exploration-neutral-dot" />
+                    )}
+                  </span>
+                </MapTarget>
+              );
+            })}
             {layers.pins.map(({ item, point, showName }) => (
               <MapTarget
                 key={item.id}
@@ -383,28 +406,86 @@ export function MapSurface({
                 </span>
               </MapTarget>
             ))}
-            {card && (
-              <div
-                role="tooltip"
-                className="exploration-hover-card"
-                style={{ left: cardLeft, top: cardTop, width: cardWidth }}
-              >
-                <div>
-                  <strong>{card.item.name}</strong>
-                  <span>{card.item.district}</span>
+            {card &&
+              (card.item.views ? (
+                <div
+                  role="tooltip"
+                  className="exploration-hover-card"
+                  data-basis-card
+                  data-placement={cardAbove ? 'above' : 'below'}
+                  style={
+                    {
+                      left: cardLeft,
+                      top: cardTop,
+                      width: cardWidth,
+                      '--hover-tail-left': `${tailLeft}px`,
+                    } as CSSProperties
+                  }
+                >
+                  <div className="exploration-hover-head">
+                    <strong>{card.item.name}</strong>
+                    {card.item.kind === 'zone' && card.item.district && (
+                      <span>{card.item.district}</span>
+                    )}
+                  </div>
+                  <div className="exploration-hover-rows">
+                    {MAP_BASES.map((rowBasis) => {
+                      const view = card.item.views![rowBasis];
+                      return (
+                        <div
+                          key={rowBasis}
+                          className="exploration-hover-row"
+                          data-basis={rowBasis}
+                          data-active={rowBasis === basis}
+                        >
+                          <span
+                            className="exploration-hover-icon"
+                            aria-hidden="true"
+                          />
+                          <span className="exploration-hover-text">
+                            <span>{basisLabel[rowBasis]}</span>
+                            <small>{view.summary}</small>
+                          </span>
+                          <GradeChip
+                            size="default"
+                            grade={view.grade}
+                            value={view.value}
+                            aria-label={gradeLabel(card.item, rowBasis, live)}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div>
-                  <GradeChip
-                    grade={card.item.grade}
-                    value={card.item.value}
-                    aria-label={`${live ? '초기 급지' : '검토용 급지'} ${card.item.value}`}
-                  />
-                  <span>{card.item.detail}</span>
+              ) : (
+                <div
+                  role="tooltip"
+                  className="exploration-hover-card"
+                  style={{ left: cardLeft, top: cardTop, width: cardWidth }}
+                >
+                  <div>
+                    <strong>{card.item.name}</strong>
+                    <span>{card.item.district}</span>
+                  </div>
+                  <div>
+                    <GradeChip
+                      grade={card.item.grade}
+                      value={card.item.value}
+                      aria-label={gradeLabel(card.item, basis, live)}
+                    />
+                    <span>{card.item.detail}</span>
+                  </div>
                 </div>
-              </div>
-            )}
+              ))}
           </div>,
         )}
     </div>
   );
+}
+
+/** Accessible chip name; a collecting vote grade is read as `모으는 중`. */
+function gradeLabel(item: MapLabel, basis: MapBasis, live: boolean) {
+  if (!live) return `검토용 급지 ${item.value}`;
+  const view = item.views?.[basis];
+  return `${basisLabel[basis]} ${view?.collecting ? '모으는 중' : (view?.value ?? item.value)}`;
 }

@@ -1,0 +1,99 @@
+/* Figma Map/Basis Switch 926:2318 · Map/Basis Toast 934:4956 */
+.map-basis-switch {
+  display: flex;
+  gap: 2px;
+  padding: var(--space-4);
+  border-radius: var(--radius-12);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-float-2);
+}
+
+.map-basis-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  height: 36px;
+  padding: 0 var(--space-12);
+  border: 0;
+  border-radius: var(--radius-8);
+  background: transparent;
+  color: var(--text-secondary);
+  font: var(--type-body-15-regular);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.map-basis-option:hover {
+  background: var(--bg-hover);
+}
+.map-basis-option[aria-checked='true'] {
+  background: var(--bg-selected);
+  color: var(--text-on-action);
+  font: var(--type-body-15-semibold);
+}
+.map-basis-option:focus-visible {
+  outline: var(--stroke-2) solid var(--control-focus);
+  outline-offset: 2px;
+}
+
+.map-basis-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  mask: url('/assets/icons/basis-price.svg') center / contain no-repeat;
+}
+.map-basis-option[data-basis='vote'] .map-basis-icon {
+  mask-image: url('/assets/icons/basis-vote.svg');
+}
+
+.map-basis-toast-region {
+  position: absolute;
+  top: calc(100% + var(--space-12));
+  left: 50%;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.map-basis-toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 40px;
+  padding: 0 var(--space-16) 0 var(--space-12);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--bg-inverse) 90%, transparent);
+  color: var(--text-on-action);
+  font: var(--type-body-14-regular);
+  white-space: nowrap;
+  animation: map-basis-toast 2.4s ease both;
+}
+.map-basis-toast img {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.map-basis-toast-note {
+  color: var(--text-tertiary);
+}
+
+@keyframes map-basis-toast {
+  0% {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+  8%,
+  88% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-basis-toast {
+    animation: none;
+  }
+}

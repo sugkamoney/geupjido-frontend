@@ -248,7 +248,9 @@ test('existing map uses server search, real detail and list selection on desktop
   await expect(
     page.getByRole('heading', { name: '예시권역', exact: true }),
   ).toBeVisible();
-  await expect(page.getByText('초기 급지', { exact: true })).toBeVisible();
+  await expect(page.locator('.ui-grade-card .ui-grade-title')).toHaveText(
+    '초기 급지',
+  );
   const row = page.getByRole('button', {
     name: '목록 단지 예시단지',
     exact: true,
