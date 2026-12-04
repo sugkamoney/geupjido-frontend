@@ -152,6 +152,34 @@ test('district fit and apartment outside viewport use the authoritative selectio
   await page.getByRole('button', { name: '권역 상세 닫기' }).click();
   await expect(field(page)).toBeFocused();
 });
+test('touch selection does not leak its click to the map underneath', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'Touch selection closes the full-screen search');
+  await field(page).fill('청담 검토');
+  const option = page.getByRole('option', {
+    name: '청담 검토 단지 강남구 청담',
+    exact: true,
+  });
+  await expect(option).toBeVisible();
+  await map(page).evaluate((node) => {
+    const target = node as HTMLElement & { leaked?: number };
+    target.leaked = 0;
+    target.addEventListener('click', () => (target.leaked! += 1));
+  });
+  await option.tap();
+  await expect(page.getByRole('dialog', { name: '지역 검색' })).toHaveCount(0);
+  await page.getByRole('button', { name: '상세 펼치기' }).tap();
+  await expect(
+    page.getByRole('button', { name: '목록 단지 청담 검토 단지', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  expect(
+    await map(page).evaluate(
+      (node) => (node as HTMLElement & { leaked?: number }).leaked,
+    ),
+  ).toBe(0);
+});
 test('short mobile search scrolls results without selecting and keeps clear and close accessible', async ({
   page,
   isMobile,

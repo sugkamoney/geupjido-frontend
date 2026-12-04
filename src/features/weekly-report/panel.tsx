@@ -9,7 +9,8 @@ import './panel.css';
 export type WeeklyReportPanelProps = {
   onSelectZone?: (zoneId: string) => void;
   onSelectCity?: (cityId: string) => void;
-  onCompare?: () => void;
+  /** Receives the trigger so a host modal can return focus to it. */
+  onCompare?: (origin: HTMLElement) => void;
 };
 
 const statusMessages = {
@@ -223,7 +224,7 @@ export function WeeklyReportPanel({
           <Button
             className="weekly-report__compare"
             variant="Subtle"
-            onClick={onCompare}
+            onClick={(event) => onCompare(event.currentTarget)}
           >
             비교하러 가기
           </Button>

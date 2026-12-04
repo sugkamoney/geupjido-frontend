@@ -1,19 +1,34 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MapControl, PanelHandle } from '../ui';
 import { ShellNavigation } from './shell-navigation';
-import { DetailPanel, RankingPanel, TimelinePanel } from './shell-panels';
+import { DetailPanel, RailPanel, TimelinePanel } from './shell-panels';
 import { ShellSearchRow } from './shell-search';
 import {
   useCompactLayout,
   useMapFrame,
   useShellViewport,
 } from './use-shell-layout';
-import type { AppShellProps, DisplayLevel } from './types';
+import type {
+  AppShellProps,
+  DisplayLevel,
+  RailPanelName,
+  ShellPanelName,
+} from './types';
+
+const railPanels = {
+  ranking: { id: 'shell-ranking', label: '랭킹', className: 'shell-ranking' },
+  report: {
+    id: 'shell-report',
+    label: '리포트 패널',
+    className: 'shell-report',
+  },
+} as const;
 
 export function AppShell({
   map,
   desktopMapOverlay,
   ranking,
+  report,
   timeline,
   timelineHeader,
   timelineVisible = true,
@@ -29,23 +44,36 @@ export function AppShell({
   review = false,
 }: AppShellProps) {
   const [timelineOpen, setTimelineOpen] = useState(false);
-  const [rankingSession, setRankingSession] = useState<AbortController | null>(
-    null,
-  );
-  const activeRanking =
-    ranking && !rankingSession?.signal.aborted ? rankingSession : null;
-  const [lastPanel, setLastPanel] = useState<'timeline' | 'ranking'>(
-    'timeline',
-  );
-  const rankingReturnFocus = useRef<'menu' | 'detail' | null>(null);
+  // One rail panel (ranking or report) is open at a time; each opening owns a
+  // controller that aborts on close, switch, breakpoint change or unmount.
+  const [railSession, setRailSession] = useState<{
+    panel: RailPanelName;
+    controller: AbortController;
+  } | null>(null);
+  const railSlots = { ranking, report };
+  const activeRail =
+    railSession &&
+    railSlots[railSession.panel] &&
+    !railSession.controller.signal.aborted
+      ? railSession
+      : null;
+  const [lastPanel, setLastPanel] = useState<ShellPanelName>('timeline');
+  const railReturnFocus = useRef<{
+    panel: RailPanelName;
+    target: 'menu' | 'detail';
+  } | null>(null);
   const rankingButtonRef = useRef<HTMLButtonElement | null>(null);
-  const closeRanking = (focus: typeof rankingReturnFocus.current = null) => {
-    if (!activeRanking) return;
-    rankingReturnFocus.current = focus;
-    activeRanking.abort();
-    setRankingSession(null);
+  const reportButtonRef = useRef<HTMLButtonElement | null>(null);
+  const closeRail = (focus: 'menu' | 'detail' | null = null) => {
+    if (!activeRail) return;
+    railReturnFocus.current = focus && {
+      panel: activeRail.panel,
+      target: focus,
+    };
+    activeRail.controller.abort();
+    setRailSession(null);
   };
-  useLayoutEffect(() => () => activeRanking?.abort(), [activeRanking]);
+  useLayoutEffect(() => () => activeRail?.controller.abort(), [activeRail]);
   const [localLevel, setLevel] = useState<DisplayLevel>('zone');
   const [localSheetExpanded, setLocalSheetExpanded] = useState(false);
   const level = displayLevel ?? localLevel;
@@ -70,16 +98,28 @@ export function AppShell({
   const interactionOrigin = useRef<HTMLElement | null>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
   const compact = useCompactLayout((next) => {
-    closeRanking('menu');
     // CSS may hide a list before the media change callback runs.
     const active =
       document.activeElement === document.body
         ? lastFocused.current
         : document.activeElement;
+    // The report has no compact menu, so only pull focus out of it when the
+    // user was inside it or on its menu; ranking keeps its mobile menu as the
+    // return target.
+    const reportMenuFocused =
+      next && !!active && active === reportButtonRef.current;
+    const reportFocused =
+      activeRail?.panel === 'report' &&
+      (reportMenuFocused ||
+        !!rootRef.current?.querySelector('#shell-report')?.contains(active) ||
+        active === handleRef.current);
+    closeRail(activeRail?.panel === 'ranking' || reportFocused ? 'menu' : null);
     if (
-      !activeRanking &&
+      !activeRail &&
       next &&
-      (panelRef.current?.contains(active) || active === handleRef.current)
+      (panelRef.current?.contains(active) ||
+        active === handleRef.current ||
+        reportMenuFocused)
     )
       mapButtonRef.current?.focus({ preventScroll: true });
     if (detailRef.current?.contains(active))
@@ -89,19 +129,23 @@ export function AppShell({
     setSearchEditing(false);
     setMobileNotice(false);
   });
-  const mobileRanking = compact && !!activeRanking;
+  const mobileRanking = compact && activeRail?.panel === 'ranking';
   const editing = compact && searchEditing;
-  const panelOpen = !compact && (timelineOpen || !!activeRanking);
-  const activePanel = activeRanking ? 'ranking' : panelOpen ? 'timeline' : null;
+  const panelOpen = !compact && (timelineOpen || !!activeRail);
+  const activePanel: ShellPanelName | null =
+    activeRail?.panel ?? (panelOpen ? 'timeline' : null);
   useLayoutEffect(() => {
-    if (activeRanking || !rankingReturnFocus.current) return;
-    const target =
-      rankingReturnFocus.current === 'detail'
-        ? (closeRef.current ?? rankingButtonRef.current)
-        : rankingButtonRef.current;
-    rankingReturnFocus.current = null;
-    target?.focus({ preventScroll: true });
-  }, [activeRanking, detail]);
+    if (activeRail || !railReturnFocus.current) return;
+    const { panel, target } = railReturnFocus.current;
+    // The report menu is absent in the compact shell; fall back to the map.
+    const menu =
+      (panel === 'ranking' ? rankingButtonRef : reportButtonRef).current ??
+      mapButtonRef.current;
+    railReturnFocus.current = null;
+    (target === 'detail' ? (closeRef.current ?? menu) : menu)?.focus({
+      preventScroll: true,
+    });
+  }, [activeRail, detail]);
   useShellViewport(rootRef);
   const frame = useMapFrame(
     rootRef,
@@ -168,24 +212,35 @@ export function AppShell({
     if (next === 'gu' && detail) closeDetail(false);
     onLevelChange?.(next);
   };
-  const openRanking = () => {
-    if (activeRanking) return;
-    setLastPanel('ranking');
+  const openRail = (panel: RailPanelName) => {
+    if (activeRail?.panel === panel) return;
+    // Switching panels cancels the previous panel's in-flight work.
+    activeRail?.controller.abort();
+    setLastPanel(panel);
     setTimelineOpen(false);
     setMobileNotice(false);
-    setRankingSession(new AbortController());
+    setRailSession({ panel, controller: new AbortController() });
   };
+  const reportAvailable = !!report && !compact;
+  const activeContent =
+    activeRail &&
+    (activeRail.panel === 'ranking' ? ranking : reportAvailable && report);
+  const restorableRail =
+    lastPanel !== 'timeline' &&
+    (lastPanel === 'ranking' ? !!ranking : reportAvailable)
+      ? lastPanel
+      : null;
   const collapse = () => {
-    if (activeRanking) {
-      closeRanking('menu');
+    if (activeRail) {
+      closeRail('menu');
       return;
     }
     handleRef.current?.focus({ preventScroll: true });
-    if (!timelineOpen && ranking && lastPanel === 'ranking') openRanking();
+    if (!timelineOpen && restorableRail) openRail(restorableRail);
     else setTimelineOpen((open) => !open);
   };
   const worldcup = (origin: HTMLElement) => {
-    closeRanking();
+    closeRail();
     setLastPanel('timeline');
     if (compact && onWorldcupStart) onWorldcupStart(origin);
     else if (compact) setMobileNotice(true);
@@ -224,12 +279,14 @@ export function AppShell({
       <div inert={editing || mobileRanking}>
         <ShellNavigation
           activePanel={activePanel}
-          onRanking={ranking ? openRanking : undefined}
+          onRanking={ranking ? () => openRail('ranking') : undefined}
           rankingButtonRef={rankingButtonRef}
+          onReport={reportAvailable ? () => openRail('report') : undefined}
+          reportButtonRef={reportButtonRef}
           review={review}
           mapButtonRef={mapButtonRef}
           onMap={() => {
-            closeRanking();
+            closeRail();
             setTimelineOpen(false);
             setMobileNotice(false);
           }}
@@ -250,10 +307,11 @@ export function AppShell({
             className="shell-panel-handle"
             expanded={panelOpen}
             aria-controls={
-              activePanel === 'ranking' ||
-              (!panelOpen && ranking && lastPanel === 'ranking')
-                ? 'shell-ranking'
-                : 'shell-timeline'
+              activeRail
+                ? railPanels[activeRail.panel].id
+                : !panelOpen && restorableRail
+                  ? railPanels[restorableRail].id
+                  : 'shell-timeline'
             }
             onClick={collapse}
           />
@@ -315,17 +373,24 @@ export function AppShell({
           inputRef={inputRef}
         />
       </div>
-      {activeRanking && ranking && (
-        <RankingPanel
+      {activeRail && activeContent && (
+        <RailPanel
+          key={activeRail.panel}
+          {...railPanels[activeRail.panel]}
           compact={compact}
-          onClose={() => closeRanking('menu')}
-          content={ranking}
-          signal={activeRanking.signal}
+          onClose={() => closeRail('menu')}
+          content={activeContent}
+          signal={activeRail.controller.signal}
           onZoneSelected={() => {
-            if (activeRanking.signal.aborted) return;
-            interactionOrigin.current = rankingButtonRef.current;
-            detailOrigin.current = rankingButtonRef.current;
-            if (compact) closeRanking('detail');
+            if (activeRail.controller.signal.aborted) return;
+            const menu = (
+              activeRail.panel === 'ranking'
+                ? rankingButtonRef
+                : reportButtonRef
+            ).current;
+            interactionOrigin.current = menu;
+            detailOrigin.current = menu;
+            if (compact) closeRail('detail');
             else closeRef.current?.focus({ preventScroll: true });
           }}
         />
