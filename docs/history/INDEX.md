@@ -34,3 +34,4 @@
 - [ADR-008: 현 계약으로 지도 화면 연결·BE 보완 전 임시 동작](ADR-008-map-api-first-integration.md)
 
 - [ADR-009: 월드컵은 서버 게임 진행을 기준으로 재동기화한다](ADR-009-worldcup-server-game-state.md)
+- [ADR-012: 격리 HTTPS E2E 서버는 종료 시 받은 소켓을 모두 끊는다](ADR-012-e2e-https-server-socket-teardown.md)
