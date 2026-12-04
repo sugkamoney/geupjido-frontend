@@ -18,8 +18,13 @@ export function MapBasisSwitch({
     if (focus) buttons.current.get(next)?.focus();
     if (next !== basis) onChange(next);
   };
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const index = MAP_BASES.indexOf(basis);
+  const onKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+    focused: MapBasis,
+  ) => {
+    // Leave browser shortcuts such as Alt+← (back) alone.
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const index = MAP_BASES.indexOf(focused);
     const last = MAP_BASES.length - 1;
     const target = {
       ArrowLeft: index === 0 ? last : index - 1,
@@ -50,7 +55,7 @@ export function MapBasisSwitch({
           className="map-basis-option"
           data-basis={value}
           onClick={() => select(value)}
-          onKeyDown={onKeyDown}
+          onKeyDown={(event) => onKeyDown(event, value)}
         >
           <span className="map-basis-icon" aria-hidden="true" />
           {basisShortLabel[value]}

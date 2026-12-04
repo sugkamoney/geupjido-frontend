@@ -62,7 +62,10 @@ export function MapBasisSlot({
       onPointerDown={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
       onWheel={(event) => event.stopPropagation()}
-      onKeyDown={(event) => event.stopPropagation()}
+      // Escape still reaches the status popover's document listener.
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') event.stopPropagation();
+      }}
     >
       <MapBasisSwitch
         basis={basis}

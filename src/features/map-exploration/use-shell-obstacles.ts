@@ -35,10 +35,11 @@ export function useShellObstacles(
       for (const node of next) {
         if (obstacles.has(node)) continue;
         sizes.observe(node);
-        // The map frame can reposition a notice without changing its size.
+        // The map frame can reposition a notice without changing its size;
+        // an overlay slot can be hidden in place (`data-placed`).
         changes.observe(node, {
           attributes: true,
-          attributeFilter: ['style', 'hidden'],
+          attributeFilter: ['style', 'hidden', 'data-placed'],
         });
       }
       obstacles = next;

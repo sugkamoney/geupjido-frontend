@@ -70,7 +70,10 @@ export function MapStatusSlot({
     if (!slot) return;
     const next = placeMapStatus(
       bounds,
-      obstacles.map((node) => node.getBoundingClientRect()),
+      obstacles
+        // An unplaced basis switch is visibility:hidden but keeps a stale box.
+        .filter((node) => !node.matches("[data-placed='false']"))
+        .map((node) => node.getBoundingClientRect()),
     );
     placement.current = next;
     setHasPlacement(!!next);

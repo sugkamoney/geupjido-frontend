@@ -113,12 +113,6 @@
   border-radius: 50%;
   background: var(--text-tertiary);
 }
-.ui-grade:not([data-grade]) {
-  --grade-color: var(--bg-panel);
-  --grade-text: var(--text-secondary);
-  background: var(--bg-panel);
-  color: var(--text-secondary);
-}
 .exploration-label,
 .exploration-pin {
   position: absolute;
@@ -367,7 +361,8 @@
   align-items: center;
   height: 36px;
 }
-.exploration-hover-card .exploration-hover-icon {
+/* `span.` keeps tertiary over `.exploration-hover-card span:not(.ui-grade)`. */
+.exploration-hover-card span.exploration-hover-icon {
   display: grid;
   flex: none;
   place-items: center;

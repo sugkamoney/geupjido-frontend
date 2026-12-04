@@ -1,6 +1,6 @@
 # 지도 급지 기준 스위치 구조
 
-> 상태: 데스크톱 구현·자동 검증 · 실제 API·NAVER 수동 smoke 별도 · 버전: 0.1 · 갱신: 2026-12-02
+> 상태: 데스크톱 구현·자동 검증 · 실제 API·NAVER 수동 smoke 별도 · 버전: 0.2 · 갱신: 2026-12-04
 
 지도 화면(`/`, `/map-exploration`)의 데스크톱 급지 기준 스위치(초기 / 민심)와 기준 변경 토스트, 기준에 따라 바뀌는 라벨·마우스 카드·권역 상세·검색 결과·상태 카드의 구조를 기록한다. 제품 동작은 [지도 탐색 요구사항](../product/specs/map-exploration/requirements.md#급지-기준-초기민심), 결정 이유는 [ADR-011](../history/ADR-011-map-basis-render-time-views.md)을 따른다.
 
@@ -27,7 +27,7 @@
 
 | 대상 | 초기 급지 | 민심 급지 (`voteTier`가 있을 때) | 민심 급지 (`voteTier=null`) |
 | --- | --- | --- | --- |
-| 권역 칩 | `initialTier` 소수 첫째 자리, 색은 정수부 | `voteTier` 같은 방식 | `—`, 중립색(bg/neutral·text/tertiary) |
+| 권역 칩 | `initialTier` 소수 첫째 자리, 색은 정수부 | `voteTier` 같은 방식 | `—`, 중립색(bg/neutral·text/tertiary). 급지 없는 칩·카드의 색은 [`ui.css`](../../src/components/ui/ui.css)의 `.ui-grade:not([data-grade])` 하나가 정한다 |
 | 권역 카드 줄 | `{initialRankTotal}곳 중 {initialRank}위` | `{voteRankTotal}곳 중 {voteRank}위` | `표가 더 모이면 나와요` |
 | 권역 상세 카드 | `{initialRankTotal}개 권역 중 {initialRank}위` | `급지가 나온 {voteRankTotal}곳 중 {voteRank}위` | 값 `모으는 중`, `표가 더 모이면 급지가 나와요` |
 | 구 칩·카드 줄 | `initialTier`, `권역 {initialTierZoneCount}곳 평균` | `voteTier`, `표가 모인 {voteTierZoneCount}곳 평균` | `—`, `표가 더 모이면 나와요` |
@@ -46,7 +46,7 @@
 1. 왼쪽 레일·랭킹 패널·권역 상세·패널 손잡이의 오른쪽 + 8을 가려지지 않은 지도의 왼쪽으로 본다([지도 프레임](../../src/components/app-shell/use-shell-layout.ts)과 같은 기준).
 2. 지도 위 16, 그 영역의 가로 가운데에 둔다.
 3. 검색 입력·구/권역 토글·검색 결과·지도 조작·데이터 알림·SDK 오류와 겹치면, 겹친 상자가 모두 스위치 중심의 왼쪽에 있고 오른쪽에 자리가 있을 때만 오른쪽으로 비킨다. 아니면 그 상자 아래 8로 내리고 다시 가운데에 둔다.
-4. 자리가 없으면 숨기고(`visibility:hidden`, `inert`) 다시 측정한다.
+4. 자리가 없으면 숨기고(`visibility:hidden`, `inert`, `data-placed="false"`) 다시 측정한다. 숨긴 스위치는 상자가 남아 있어도 상태 카드의 장애물에서 빠진다(`data-placed` 변경도 관찰).
 
 관찰 로직은 상태 카드 슬롯에서 [`useShellObstacles`](../../src/features/map-exploration/use-shell-obstacles.ts)로 추출해 두 슬롯이 함께 쓴다. 스위치 슬롯(`.exploration-basis-slot`)은 상태 카드의 장애물 목록에 들어가므로 상태 카드가 스위치를 피한다. 토스트는 2.4초 동안만 보이는 비대화형 요소라 장애물에 넣지 않는다.
 
@@ -60,10 +60,10 @@
 
 ## 접근성과 동작
 
-- `role="radiogroup"`(`급지 기준`) 안 `role="radio"` 두 개. 선택된 항목만 Tab 순서에 있고 ←/→/↑/↓/Home/End가 선택과 초점을 함께 옮긴다. 보이는 글자는 `초기`·`민심`, 접근성 이름은 `초기 급지`·`민심 급지`다.
+- `role="radiogroup"`(`급지 기준`) 안 `role="radio"` 두 개. 선택된 항목만 Tab 순서에 있고 ←/→/↑/↓/Home/End가 초점이 있는 항목을 기준으로 선택과 초점을 함께 옮긴다. Alt·Ctrl·Meta 조합(예: Alt+← 뒤로 가기)은 브라우저에 남긴다. 보이는 글자는 `초기`·`민심`, 접근성 이름은 `초기 급지`·`민심 급지`다.
 - 토스트는 항상 마운트된 `role="status"` 영역에 기준이 바뀔 때만 내용을 넣는다. 2.4초 뒤 비우며, 연속 변경은 시간을 다시 잰다. 처음 진입에는 알리지 않는다.
 - `prefers-reduced-motion: reduce`에서는 토스트의 이동·투명도 애니메이션을 끈다.
-- 슬롯은 click·pointerdown·dblclick·wheel·keydown 전파를 막아 지도 이동·선택이 일어나지 않는다. 열린 상태 카드 팝오버는 document capture 바깥 클릭으로 닫히고 스위치는 한 번만 전환된다.
+- 슬롯은 click·pointerdown·dblclick·wheel·keydown 전파를 막아 지도 이동·선택이 일어나지 않는다. Escape는 막지 않아 스위치에 초점이 있어도 열린 상태 카드 팝오버가 닫힌다. 열린 상태 카드 팝오버는 document capture 바깥 클릭으로 닫히고 스위치는 한 번만 전환된다.
 
 ## 에셋
 
@@ -81,7 +81,8 @@ basis 아이콘은 export의 프레임 배경을 빼고 아이콘 path와 14×14
 | --- | --- | --- |
 | 단위 | `api/live-source.test.ts` | 두 기준 매핑, `voteTier=null` 모으는 중·대체 없음, 구 평균, views 없는 예시 라벨 유지 |
 | 단위 | `map-basis-placement.test.ts` | 1920 세 경우 가운데, 오른쪽 비키기/아래로 내리기, 자리 없음 |
-| RTL | `map-basis/basis-switch.test.tsx` | 라디오 의미·키보드·토스트 2.4초·연속 변경 |
+| RTL | `map-basis/basis-switch.test.tsx` | 라디오 의미·키보드(초점 기준·수정 키 무시)·토스트 2.4초·연속 변경 |
+| RTL | `map-status-slot.test.tsx` | 놓인 스위치는 피하고 숨긴 스위치(`data-placed="false"`)는 장애물에서 제외 |
 | RTL | `live-page.test.tsx` | 라벨 칩·상세 카드·순위 안내·상태 카드 기준 전환, 상태 재요청 없음 |
 | E2E | `e2e/map-basis.spec.ts` | 1920×1080·1280×720 패널 없음/권역/랭킹+권역 위치와 충돌 없음, 기준 전환 시 라벨·마우스 카드·상세·상태 카드·고지, 모으는 중, 토스트 위치·사라짐, 팝오버 열린 채 전환, 키보드, 모바일 미노출 |
 
@@ -96,4 +97,5 @@ basis 아이콘은 export의 프레임 배경을 빼고 아이콘 path와 14×14
 
 | 버전 | 날짜 | 변경 |
 | --- | --- | --- |
+| 0.2 | 2026-12-04 | 리뷰 수정: 모으는 중 칩·카드 중립색 적용(지도 CSS의 이전 덮어쓰기 제거), 숨긴 스위치를 상태 카드 장애물에서 제외, Escape 전파·수정 키·초점 기준 방향키, 마우스 카드 비활성 아이콘 색 |
 | 0.1 | 2026-12-02 | 데스크톱 기준 스위치·토스트, 기준별 라벨·마우스 카드·상세·검색·상태 카드 연결 |

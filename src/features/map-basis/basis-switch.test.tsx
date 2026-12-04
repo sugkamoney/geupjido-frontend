@@ -86,3 +86,23 @@ describe('map basis switch', () => {
     expect(region).toBeEmptyDOMElement();
   });
 });
+
+describe('map basis switch keys', () => {
+  it('moves from the focused option and leaves modified arrows to the browser', () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    const initial = screen.getByRole('radio', { name: '초기 급지' });
+    const vote = screen.getByRole('radio', { name: '민심 급지' });
+    for (const modifier of ['altKey', 'ctrlKey', 'metaKey'])
+      expect(
+        fireEvent.keyDown(initial, { key: 'ArrowRight', [modifier]: true }),
+      ).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+    // Focus can sit on the unchecked option (pointer down without a click).
+    vote.focus();
+    fireEvent.keyDown(vote, { key: 'ArrowRight' });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(initial).toHaveFocus();
+    expect(initial).toBeChecked();
+  });
+});
