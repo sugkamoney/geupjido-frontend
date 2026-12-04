@@ -126,6 +126,11 @@ describe('app shell boundaries', () => {
     expect(
       within(view.container).getByRole('button', { name: /랭킹/ }),
     ).toBeDisabled();
+    expect(
+      within(view.container).getByRole('button', {
+        name: '리포트 · 노출 미정',
+      }),
+    ).toBeDisabled();
   });
 });
 
@@ -302,6 +307,200 @@ describe('ranking shell', () => {
     }
   });
 });
+
+describe('report shell', () => {
+  it('switches between report, ranking and timeline and aborts every session', async () => {
+    const user = userEvent.setup();
+    const signals: Record<'ranking' | 'report', AbortSignal[]> = {
+      ranking: [],
+      report: [],
+    };
+    render(<ReportHarness signals={signals} />);
+    const report = screen.getByRole('button', { name: '리포트' });
+    const ranking = screen.getByRole('button', { name: '랭킹' });
+    await user.click(report);
+    expect(screen.getByRole('region', { name: '리포트 패널' })).toHaveFocus();
+    expect(report).toHaveAttribute('aria-pressed', 'true');
+    expect(ranking).toHaveAttribute('aria-pressed', 'false');
+    const firstReport = signals.report[0];
+    expect(firstReport?.aborted).toBe(false);
+
+    await user.click(ranking);
+    expect(firstReport?.aborted).toBe(true);
+    expect(screen.queryByRole('region', { name: '리포트 패널' })).toBeNull();
+    expect(screen.getByRole('region', { name: '랭킹' })).toHaveFocus();
+    expect(report).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(report);
+    expect(signals.ranking[0]?.aborted).toBe(true);
+    const secondReport = signals.report.at(-1);
+    expect(secondReport).not.toBe(firstReport);
+    await user.click(screen.getByRole('button', { name: '월드컵' }));
+    expect(secondReport?.aborted).toBe(true);
+    expect(screen.getByText('검토 타임라인')).toBeVisible();
+    expect(report).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(report);
+    const handle = screen.getByRole('button', { name: '패널 접기' });
+    expect(handle).toHaveAttribute('aria-controls', 'shell-report');
+    await user.click(handle);
+    expect(signals.report.at(-1)?.aborted).toBe(true);
+    expect(report).toHaveFocus();
+    const reopen = screen.getByRole('button', { name: '패널 펼치기' });
+    expect(reopen).toHaveAttribute('aria-controls', 'shell-report');
+    await user.click(reopen);
+    expect(screen.getByRole('region', { name: '리포트 패널' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '지도' }));
+    expect(signals.report.at(-1)?.aborted).toBe(true);
+    expect(screen.queryByRole('region', { name: '리포트 패널' })).toBeNull();
+  });
+
+  it('closes with Escape to the menu and keeps the report beside a selected zone', async () => {
+    const user = userEvent.setup();
+    const signals = {
+      ranking: [] as AbortSignal[],
+      report: [] as AbortSignal[],
+    };
+    const view = render(<ReportHarness signals={signals} />);
+    const report = screen.getByRole('button', { name: '리포트' });
+    report.focus();
+    await user.keyboard('{Enter}');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: '리포트 패널' })).toBeNull();
+    expect(report).toHaveFocus();
+
+    await user.click(report);
+    await user.click(screen.getByRole('button', { name: '리포트 권역 선택' }));
+    expect(screen.getByRole('region', { name: '리포트 패널' })).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: '권역 상세 닫기' }),
+    ).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: '권역 상세 닫기' }));
+    expect(report).toHaveFocus();
+    view.unmount();
+    expect(signals.report.at(-1)?.aborted).toBe(true);
+  });
+
+  it('keeps the report menu out of the compact shell and closes it at the breakpoint', async () => {
+    const user = userEvent.setup();
+    let change: (() => void) | undefined;
+    const media = {
+      matches: false,
+      addEventListener: (_type: string, callback: () => void) => {
+        change = callback;
+      },
+      removeEventListener: vi.fn(),
+    };
+    vi.stubGlobal('matchMedia', () => media);
+    const signals = {
+      ranking: [] as AbortSignal[],
+      report: [] as AbortSignal[],
+    };
+    try {
+      render(<ReportHarness signals={signals} />);
+      await user.click(screen.getByRole('button', { name: '리포트' }));
+      await user.click(
+        screen.getByRole('button', { name: '리포트 권역 선택' }),
+      );
+      await user.click(screen.getByRole('button', { name: '권역 상세 닫기' }));
+      await user.click(screen.getByRole('button', { name: '리포트' }));
+      screen.getByRole('button', { name: '리포트 권역 선택' }).focus();
+      act(() => {
+        media.matches = true;
+        change?.();
+      });
+      expect(signals.report.at(-1)?.aborted).toBe(true);
+      expect(screen.queryByRole('region', { name: '리포트 패널' })).toBeNull();
+      expect(screen.queryByRole('button', { name: /리포트/ })).toBeNull();
+      expect(screen.getByRole('button', { name: '지도' })).toHaveFocus();
+      expect(screen.getByRole('button', { name: '랭킹' })).toBeEnabled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each([
+    ['open', true],
+    ['closed', false],
+  ])(
+    'moves focus off the report menu itself at the breakpoint while %s',
+    async (_state, open) => {
+      const user = userEvent.setup();
+      let change: (() => void) | undefined;
+      const media = {
+        matches: false,
+        addEventListener: (_type: string, callback: () => void) => {
+          change = callback;
+        },
+        removeEventListener: vi.fn(),
+      };
+      vi.stubGlobal('matchMedia', () => media);
+      const signals = {
+        ranking: [] as AbortSignal[],
+        report: [] as AbortSignal[],
+      };
+      try {
+        render(<ReportHarness signals={signals} />);
+        const report = screen.getByRole('button', { name: '리포트' });
+        await user.click(report);
+        if (!open) await user.keyboard('{Escape}');
+        report.focus();
+        expect(report).toHaveFocus();
+        act(() => {
+          media.matches = true;
+          change?.();
+        });
+        expect(screen.queryByRole('button', { name: /리포트/ })).toBeNull();
+        expect(screen.getByRole('button', { name: '지도' })).toHaveFocus();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
+});
+
+function ReportHarness({
+  signals,
+}: {
+  signals: Record<'ranking' | 'report', AbortSignal[]>;
+}) {
+  const [selected, setSelected] = useState(false);
+  return (
+    <AppShell
+      map={() => <button>검토 지도</button>}
+      timeline={<p>검토 타임라인</p>}
+      ranking={({ signal }) => {
+        signals.ranking.push(signal);
+        return <p>검토 랭킹</p>;
+      }}
+      report={({ signal, onZoneSelected }) => {
+        signals.report.push(signal);
+        return (
+          <button
+            onClick={() => {
+              setSelected(true);
+              onZoneSelected();
+            }}
+          >
+            리포트 권역 선택
+          </button>
+        );
+      }}
+      detail={
+        selected
+          ? {
+              id: 'fixture',
+              title: '검토 권역',
+              location: '검토 위치',
+              content: null,
+            }
+          : undefined
+      }
+      onDetailClose={() => setSelected(false)}
+      search={{ value: '', onValueChange: vi.fn() }}
+    />
+  );
+}
 
 function RankingHarness({ signals }: { signals: AbortSignal[] }) {
   const [selected, setSelected] = useState(false);

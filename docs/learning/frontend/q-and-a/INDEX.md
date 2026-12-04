@@ -27,3 +27,4 @@
 
 - [QA-FE-011: 실행 화면이 E2E 중 새로고침되는 이유](QA-FE-011-dev-reload-during-e2e.md)
 - [QA-FE-012: ResizeObserver 최초 알림과 수동 스크롤 보존](QA-FE-012-resize-observer-initial-scroll.md)
+- [QA-FE-013: 터치 선택 뒤 지도로 떨어지는 click](QA-FE-013-touch-selection-ghost-click.md)

@@ -1,6 +1,6 @@
 # 검색 구조와 실행 계획
 
-> 상태: 실제 API 화면 연결 · 실제 SDK 결합·모바일 실기기 검증 별도 · 버전: 0.5 · 갱신: 2026-11-15
+> 상태: 실제 API 화면 연결 · 실제 SDK 결합·모바일 실기기 검증 별도 · 버전: 0.6 · 갱신: 2026-12-03
 
 제품 기준은 [검색 SDD](../product/specs/search/README.md)다. 이 문서가 inline 실행 계획과 검증 기록을 겸한다. 사용자 지정 workspace/feature/search를 유지하며 origin/feature/map-exploration 63c0c74에 stack한다. 시작 HEAD는 검색 핸드오프 문서 f82d708이다. 최초 구현은 로컬 커밋까지였고 후속 사용자 요청으로 push·PR·merge까지 승인됐다. 지도 PR #4는 develop 1cf3013에 병합됐으므로 검색 PR 기준은 develop이다.
 
@@ -119,6 +119,7 @@ trace의 viewport 1280→390 변경 후 키 입력 시점에는 React의 data-co
 
 | 버전 | 날짜       | 변경                                                                 |
 | ---- | ---------- | -------------------------------------------------------------------- |
+| 0.6  | 2026-12-03 | 터치 선택 뒤 지도로 떨어지는 후속 click 차단 기록 |
 | 0.5 | 2026-11-15 | 기존 화면 실제 API 연결 구조 문서와 현재 상태 반영 |
 | 0.4  | 2026-10-14 | PR #5 Linux WebKit CI trace 분석과 반응형 전환 완료 검사 보완        |
 | 0.3  | 2026-10-14 | 지도 PR #4 병합 후 develop 통합, 최신 상세와 검색 fallback 조합 검증 |
@@ -130,3 +131,12 @@ trace의 viewport 1280→390 변경 후 키 입력 시점에는 React의 data-co
 기본 화면 검색은 서버 API를 사용한다. 결과 이름 직접 일치를 문맥보다 먼저 강조하며,
 구+권역 복합 입력은 기존처럼 두 표시 영역에 걸쳐 강조한다. 이전 절의 API 미연결 기록은
 당시 검증 범위다. 현재 검증과 한계는 [마무리 검증](map-integration-finalization.md)을 따른다.
+
+## 2026-12-03 터치 선택 뒤 후속 click 차단
+
+터치·펜 결과 선택은 pointerup에서 처리하고 결과와 모바일 검색을 바로 닫는다. Chromium은
+같은 탭의 click을 그 뒤에 보내므로, 닫힌 결과 아래에 있던 지도 라벨이 click을 받아 선택을
+덮을 수 있었다. 지도 위치·글꼴에 따라 라벨이 탭 좌표에 걸릴 때만 나타나 CI에서 간헐적으로
+실패했다. search-results.tsx는 터치 선택 직후 탭 좌표 근처의 click 1건을 window capture에서
+막는다. 700ms가 지나거나 새 pointerdown이 오면 해제해 이후 조작은 그대로 둔다. 원인과
+검증은 [QA-FE-013](../learning/frontend/q-and-a/QA-FE-013-touch-selection-ghost-click.md)에 둔다.

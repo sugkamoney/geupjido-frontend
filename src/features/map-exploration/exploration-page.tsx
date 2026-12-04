@@ -4,6 +4,7 @@ import {
   RankingContent,
   type RankingSlotContext,
 } from '../ranking/ranking-content';
+import { WeeklyReportPanel } from '../weekly-report/panel';
 import { liveWorldcupSource } from '../worldcup/live-source';
 import { LiveTimeline } from '../worldcup/live-data';
 import { useLiveTimeline } from '../worldcup/use-live-data';
@@ -261,6 +262,40 @@ export function ExplorationPage({
       />
     ),
   };
+  const reportSlot = {
+    report: ({ signal, onZoneSelected }: RankingSlotContext) => (
+      <WeeklyReportPanel
+        onSelectZone={(id) => {
+          void navigateZone(
+            id,
+            signal,
+            (value) => {
+              applyLabelSelection(value.zone);
+              setSearchTarget(undefined);
+              setSheetExpanded(false);
+              setRankingDetail({ source, value });
+              onZoneSelected();
+            },
+            // Published zone IDs can be gone from the current map; let the
+            // detail panel show its failure state and retry.
+            () => {
+              setApartmentId(undefined);
+              setSelectedApartment(undefined);
+              setRankingDetail(undefined);
+              setSearchTarget(undefined);
+              setZoneId(id);
+              onZoneSelected();
+            },
+          );
+        }}
+        onSelectCity={(id) => {
+          const city = data.districts.find((item) => item.id === id);
+          if (city) selectLabel(city);
+        }}
+        onCompare={(origin) => openWorldcup(origin)}
+      />
+    ),
+  };
   const search = useSearch(
     searchSource,
     (target) => {
@@ -293,7 +328,7 @@ export function ExplorationPage({
   return (
     <>
       <AppShell
-        {...(live ? rankingSlot : {})}
+        {...(live ? { ...rankingSlot, ...reportSlot } : {})}
         onWorldcupStart={(origin) => openWorldcup(origin)}
         timelineVisible={
           worldcupSource.api

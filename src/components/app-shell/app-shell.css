@@ -15,7 +15,8 @@
   --shell-detail-x: 476px;
   --shell-search-x: 470px;
 }
-.app-shell[data-active-panel='ranking'][data-panel-open='true'] {
+.app-shell[data-active-panel='ranking'][data-panel-open='true'],
+.app-shell[data-active-panel='report'][data-panel-open='true'] {
   --shell-detail-x: 470px;
 }
 .app-shell[data-detail-open='true'] {
@@ -615,6 +616,14 @@
 
 .shell-nav-ranking {
   --shell-icon: url('/assets/icons/shell-ranking.svg');
+}
+.shell-nav-report {
+  --shell-icon: url('/assets/icons/shell-report.svg');
+}
+/* The report component paints its own edge; the host only sizes it. */
+.shell-report {
+  border-right: 0;
+  overflow: hidden;
 }
 .shell-ranking {
   overflow: auto;

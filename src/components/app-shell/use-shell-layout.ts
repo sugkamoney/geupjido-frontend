@@ -6,7 +6,7 @@ import {
   useState,
   type RefObject,
 } from 'react';
-import type { MapFrame } from './types';
+import type { MapFrame, ShellPanelName } from './types';
 
 export function useCompactLayout(onChange: (compact: boolean) => void) {
   const [compact, setCompact] = useState(
@@ -58,7 +58,7 @@ export function useMapFrame(
   root: RefObject<HTMLElement | null>,
   map: RefObject<HTMLDivElement | null>,
   compact: boolean,
-  activePanel: 'timeline' | 'ranking' | null,
+  activePanel: ShellPanelName | null,
   detailId: string | undefined,
   sheetExpanded: boolean,
   searchHasContent: boolean,
