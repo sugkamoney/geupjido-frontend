@@ -35,3 +35,4 @@
 
 - [ADR-009: 월드컵은 서버 게임 진행을 기준으로 재동기화한다](ADR-009-worldcup-server-game-state.md)
 - [ADR-010: 공개 주간 리포트는 데스크톱 레일 패널로 먼저 연다](ADR-010-report-rail-desktop-entry.md)
+- [ADR-012: 격리 HTTPS E2E 서버는 종료 시 받은 소켓을 모두 끊는다](ADR-012-e2e-https-server-socket-teardown.md)
