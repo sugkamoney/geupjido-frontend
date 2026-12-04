@@ -1,6 +1,6 @@
 # 월드컵 실제 API 구조와 검증
 
-> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.3 · 갱신: 2026-11-20
+> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.4 · 갱신: 2026-12-04
 
 제품 기준은 [월드컵 SDD](../product/specs/worldcup/README.md), 구현 선택의 근거는 [ADR-009](../history/ADR-009-worldcup-server-game-state.md)다. develop `0b545035` 기반의 지정 Orca worktree에서 FE만 변경했다. 코드 작성·수정은 100% AI다. 최초 인계는 구현·검증까지였고, 후속 사용자 요청으로 커밋·push·develop 대상 PR 생성까지 승인됐다. merge는 포함하지 않는다.
 
@@ -60,7 +60,7 @@ Node24.15.0·pnpm11.13.0을 사용했다. 실행 명령은 `npx --yes --package=
 | 실제 개발 서버 POST/PUT | 실제 DB 저장 |미실행: 격리 BE/DB 미제공, 공유 DB에 가상 표를 기록하지 않음 |
 | 실기기 iOS/Android·VoiceOver·IME/주소창/회전 | 물리 기기 조합 |장치 없음, 자동화의 WebKit/Pixel 모사는 실기기 검증이 아님 |
 
-쿠키 검증은 `e2e/helpers/worldcup-server.ts`의 루프백 전용 HTTPS 서버에서 실제 Set-Cookie·HTTP 요청으로 수행한다. 자체 서명 인증서를 만들고 테스트 context에서 인증서 오류만 허용한다. 브라우저 쿠키를 수동 주입하지 않으며 공유 API·DB로 연결하지 않는다. 테스트 종료 시 서버와 임시 인증서를 정리한다. Spring 서비스·실제 배포 CORS·공인 인증서의 종합 검증은 아니다.
+쿠키 검증은 `e2e/helpers/worldcup-server.ts`의 루프백 전용 HTTPS 서버에서 실제 Set-Cookie·HTTP 요청으로 수행한다. 자체 서명 인증서를 만들고 테스트 context에서 인증서 오류만 허용한다. 브라우저 쿠키를 수동 주입하지 않으며 공유 API·DB로 연결하지 않는다. 테스트 종료 시 서버와 임시 인증서를 정리한다. 종료 시 서버가 받은 TCP 소켓을 모두 끊는다. 이렇게 해야 Chromium이 미리 열어 두고 요청은 보내지 않은 TLS 소켓 때문에 `server.close()`가 기다리지 않는다([ADR-012](../history/ADR-012-e2e-https-server-socket-teardown.md), [Q&A-014](../learning/frontend/q-and-a/QA-FE-014-https-test-server-close-hang.md)). 같은 spec의 회귀 테스트가 요청 없는 TLS 소켓을 연 채 종료를 확인한다. Spring 서비스·실제 배포 CORS·공인 인증서의 종합 검증은 아니다.
 
 초기 route.fulfill 기반 쿠키 검사는 WebKit에서 Set-Cookie가 전달되지 않아 실패했고, 이를 실제 HTTPS transport 검사로 분리했다. 초기 데스크톱 테스트는 패널 열기를 누락해 실패했으며 실제 메뉴 진입 절차로 고쳤다. 타임아웃을 늘리거나 실패를 무시하지 않았다. 내장 브라우저는 iab 연결 불가로 프로젝트 Playwright와 캡처를 사용했다. 모바일·데스크톱 실제 API 카드 캡처에서 대표 거래·계약일, 기존 자산·버튼·대진 배치를 확인했다.
 

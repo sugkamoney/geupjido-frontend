@@ -1,6 +1,26 @@
+import { connect } from 'node:tls';
 import { expect, test } from '@playwright/test';
 import { startWorldcupServer } from './helpers/worldcup-server';
 test.use({ ignoreHTTPSErrors: true });
+// Chromium can leave a preconnected TLS socket that never sends a request.
+// Node does not treat it as idle, so a plain server.close() waits for it.
+test('test server close does not wait for a TLS socket without requests', async () => {
+  const server = await startWorldcupServer();
+  const { port } = new URL(server.url);
+  const socket = connect({
+    host: '127.0.0.1',
+    port: Number(port),
+    rejectUnauthorized: false,
+  });
+  const ended = new Promise<void>((r) => socket.once('close', () => r()));
+  await new Promise<void>((r, j) => {
+    socket.once('secureConnect', () => r());
+    socket.once('error', j);
+  });
+  await server.close();
+  await ended;
+  expect(socket.destroyed).toBe(true);
+});
 test('HTTPS cookie is HttpOnly, Secure and reused for voting and reload resume', async ({
   page,
   isMobile,

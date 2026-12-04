@@ -1,6 +1,7 @@
 import { createServer } from 'node:https';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
+import type { Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve, extname } from 'node:path';
 import {
@@ -141,6 +142,13 @@ export async function startWorldcupServer() {
       res.end();
     }
   });
+  // A TLS socket that never sent a request (e.g. Chromium preconnect) is not
+  // idle to Node, so server.close() alone waits for the browser to drop it.
+  const sockets = new Set<Socket>();
+  server.on('connection', (socket: Socket) => {
+    sockets.add(socket);
+    socket.once('close', () => sockets.delete(socket));
+  });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   const address = server.address();
   if (!address || typeof address === 'string')
@@ -149,7 +157,11 @@ export async function startWorldcupServer() {
     url: `https://127.0.0.1:${address.port}`,
     stats: () => ({ votes, cookieReads }),
     close: async () => {
-      await new Promise<void>((r, j) => server.close((e) => (e ? j(e) : r())));
+      const closed = new Promise<void>((r, j) =>
+        server.close((e) => (e ? j(e) : r())),
+      );
+      for (const socket of sockets) socket.destroy();
+      await closed;
       await rm(dir, { recursive: true, force: true });
     },
   };
