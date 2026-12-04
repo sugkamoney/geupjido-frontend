@@ -1,6 +1,6 @@
 # 앱 화면 틀 구조와 구현 계획
 
-> 상태: 기존 틀 develop 통합 완료 (PR #3 · d3971c5), 검색 슬롯 확장도 PR #5로 develop 통합 완료 · 리포트 레일 연결 · 버전: 1.0 · 갱신: 2026-12-02
+> 상태: 기존 틀 develop 통합 완료 (PR #3 · d3971c5), 검색 슬롯 확장도 PR #5로 develop 통합 완료 · 리포트 레일 연결 · 버전: 1.1 · 갱신: 2026-12-04
 
 제품 기준은 [앱 화면 틀 SDD](../product/specs/app-shell/README.md)다.
 `feature/app-shell` 구현은 PR #3으로 develop에 병합됐다. 기존 workspace와 개발 서버는 사용자 요청으로 정리했다. 지도 PR #4와 검색 PR #5도 develop에 통합됐다. 현재 월드컵 소비자는 `feature/worldcup`에서 연결한다.
@@ -219,10 +219,26 @@ click은 발생하지 않았다. 탭 처리를 합성 click에 맡긴 구현이 
 
 월드컵은 optional onWorldcupStart·timelineHeader·timelineVisible 슬롯을 추가한다. 데스크톱 시작 버튼과 모바일 직접 진입 callback에 trigger 요소를 전달해 모달 focus 복귀에 사용한다. timeline 표시 여부는 source가 정하고 기존 AppShell 검토 경로는 callback이 없으면 기존 준비 안내를 유지한다. [월드컵 구조](worldcup.md)를 따른다.
 
+## 모바일 짧은 화면 검색 E2E 대기 조건
+
+모바일 셸 높이는 CSS가 아니라 `useShellViewport`가 visualViewport `resize`에서
+쓰는 `--shell-viewport-height`로 정한다. 너비는 viewport 변경 즉시 레이아웃에 반영되지만
+높이는 다음 렌더링 프레임의 resize 이벤트 뒤에 반영된다. 그 프레임 안에서는 resize 처리가
+레이아웃보다 먼저 실행되므로, 사용자에게 그려지는 첫 프레임과 ResizeObserver 첫 알림은 이미
+새 높이다. 늦은 값은 그 프레임 전에 레이아웃을 동기로 읽을 때만 보인다.
+
+`e2e/app-shell.spec.ts`의 짧은 화면 검색 시나리오는 `setViewportSize` 뒤 dialog의 `y === 0`만
+기다리고 box를 한 번 더 읽었다. 전체 검색 dialog는 리사이즈 전에도 `y`가 0이라 이 대기는
+아무것도 기다리지 않았다. 부하로 다음 프레임이 늦으면 이전 높이(Pixel 7 839px)를 읽었다.
+이제 x·y·너비·높이 전체를 `expect.poll`로 기다린다. resize 처리를 150ms 늦춘 대조
+실험에서 기존 대기는 6회 중 5회 실패했고, 새 대기는 6회 모두 통과했다.
+제품 코드는 바꾸지 않았다. 설명은 [QA-FE-015](../learning/frontend/q-and-a/QA-FE-015-visual-viewport-height-e2e-wait.md)에 둔다.
+
 ## 변경 이력
 
 | 버전 | 날짜 | 변경 |
 |---|---|---|
+| 1.1 | 2026-12-04 | 모바일 짧은 화면 검색 E2E가 높이 반영까지 기다리도록 대기 조건 수정 |
 | 1.0 | 2026-12-02 | 리포트 슬롯·레일 세션 공용화·데스크톱 전용 리포트 메뉴 |
 | 0.9 | 2026-10-15 | 월드컵 시작·타임라인 슬롯과 모바일 직접 진입 연결 |
 | 0.8 | 2026-10-14 | develop 지도 리뷰 보완과 검색 슬롯 통합 |

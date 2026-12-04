@@ -29,3 +29,4 @@
 - [QA-FE-012: ResizeObserver 최초 알림과 수동 스크롤 보존](QA-FE-012-resize-observer-initial-scroll.md)
 - [QA-FE-013: 터치 선택 뒤 지도로 떨어지는 click](QA-FE-013-touch-selection-ghost-click.md)
 - [QA-FE-014: 화면 검증은 다 통과했는데 왜 E2E가 30초 timeout으로 끝날까?](QA-FE-014-https-test-server-close-hang.md)
+- [QA-FE-015: visualViewport 높이 반영과 E2E 대기 조건](QA-FE-015-visual-viewport-height-e2e-wait.md)
