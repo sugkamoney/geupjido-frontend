@@ -1,6 +1,8 @@
 import { useRef } from 'react';
 import { GradeChip } from '../../components/ui';
 import type { HighlightPart, SearchGroup, SearchResult } from './model';
+import { useMapBasis } from '../map-basis/context';
+import { basisLabel, viewForBasis } from '../map-basis/model';
 const labels = { zone: '권역', gu: '구', apartment: '단지' };
 // A touch selection closes the results before the browser sends the tap's
 // click, which then hits the map underneath (e.g. a zone label) and replaces
@@ -45,6 +47,14 @@ function ResultRow({
     { id: number; x: number; y: number; moved: boolean } | undefined
   >(undefined);
   const suppressClick = useRef(false);
+  const basis = useMapBasis();
+  const item =
+    result.target.kind === 'apartment'
+      ? undefined
+      : viewForBasis(result.target.item, basis);
+  const collecting =
+    result.target.kind !== 'apartment' &&
+    !!result.target.item.views?.[basis].collecting;
   return (
     <div
       id={id}
@@ -99,15 +109,15 @@ function ResultRow({
         if (event.detail === 0 || !suppressClick.current) onSelect();
       }}
     >
-      {result.target.kind === 'apartment' ? (
+      {!item ? (
         <span className="search-apartment-icon">
           <img src="/assets/icons/search-apartment.svg" alt="" />
         </span>
       ) : (
         <GradeChip
-          grade={result.target.item.grade}
-          value={result.target.item.value}
-          aria-label={`${result.target.item.live ? '초기 급지' : '검토용 예시 급지'} ${result.target.item.value}`}
+          grade={item.grade}
+          value={item.value}
+          aria-label={`${item.live ? basisLabel[basis] : '검토용 예시 급지'} ${collecting ? '모으는 중' : item.value}`}
         />
       )}
       <span className="search-result-name">

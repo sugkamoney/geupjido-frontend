@@ -113,12 +113,6 @@
   border-radius: 50%;
   background: var(--text-tertiary);
 }
-.ui-grade:not([data-grade]) {
-  --grade-color: var(--bg-panel);
-  --grade-text: var(--text-secondary);
-  background: var(--bg-panel);
-  color: var(--text-secondary);
-}
 .exploration-label,
 .exploration-pin {
   position: absolute;
@@ -305,6 +299,118 @@
 .exploration-hover-card span:not(.ui-grade) {
   color: var(--text-secondary);
 }
+/* Figma Map/Hover Card 971:5105 · Map/Hover Card Row 934:4918 */
+.exploration-hover-card[data-basis-card] {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border-radius: var(--radius-12);
+  box-shadow: var(--shadow-panel);
+}
+.exploration-hover-card[data-basis-card]::after {
+  content: '';
+  position: absolute;
+  left: var(--hover-tail-left);
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  border-bottom-right-radius: 2px;
+  background: var(--bg-surface);
+  transform: translateX(-50%) rotate(45deg);
+}
+.exploration-hover-card[data-placement='below']::after {
+  top: -6px;
+  bottom: auto;
+  background: var(--action-primary);
+  transform: translateX(-50%) rotate(225deg);
+}
+.exploration-hover-card[data-basis-card] > div + div {
+  margin-top: 0;
+}
+.exploration-hover-card .exploration-hover-head {
+  display: flex;
+  gap: var(--space-8);
+  align-items: baseline;
+  min-width: 0;
+  padding: var(--space-12) var(--space-16);
+  overflow: hidden;
+  border-radius: var(--radius-12) var(--radius-12) 0 0;
+  background: var(--action-primary);
+  white-space: nowrap;
+}
+.exploration-hover-card .exploration-hover-head strong {
+  overflow: hidden;
+  color: var(--text-on-action);
+  font: var(--type-body-17-semibold);
+  text-overflow: ellipsis;
+}
+.exploration-hover-card .exploration-hover-head span {
+  color: var(--blue-200);
+  font: var(--type-body-13-medium);
+}
+.exploration-hover-card .exploration-hover-rows {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-12);
+  padding: var(--space-16);
+}
+.exploration-hover-card .exploration-hover-row {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  height: 36px;
+}
+/* `span.` keeps tertiary over `.exploration-hover-card span:not(.ui-grade)`. */
+.exploration-hover-card span.exploration-hover-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-8);
+  background: var(--bg-panel);
+  color: var(--text-tertiary);
+}
+.exploration-hover-icon::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: url('/assets/icons/basis-price.svg') center / contain no-repeat;
+}
+.exploration-hover-row[data-basis='vote'] .exploration-hover-icon::before {
+  mask-image: url('/assets/icons/basis-vote.svg');
+}
+.exploration-hover-card
+  .exploration-hover-row[data-active='true']
+  .exploration-hover-icon {
+  background: var(--action-primary-subtle);
+  color: var(--text-brand);
+}
+.exploration-hover-card .exploration-hover-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.exploration-hover-card .exploration-hover-text > span {
+  color: var(--text-secondary);
+  font: var(--type-body-13-medium);
+}
+.exploration-hover-row[data-active='true'] .exploration-hover-text > span {
+  color: var(--text-primary);
+  font: var(--type-body-13-medium);
+  font-weight: 600;
+}
+.exploration-hover-text small {
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font: var(--type-caption-12-regular);
+  text-overflow: ellipsis;
+}
 .exploration-rank-list {
   margin: 0;
   padding: 0;
@@ -434,8 +540,24 @@
   overscroll-behavior: contain;
 }
 
+/* Figma Map/Basis Switch: top 16, centered in the uncovered map. */
+.exploration-basis-slot {
+  position: absolute;
+  top: 16px;
+  left: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+.exploration-basis-slot[data-placed='false'] {
+  visibility: hidden;
+}
+.exploration-basis-slot .map-basis-switch {
+  pointer-events: auto;
+}
+
 @media (max-width: 767px) {
-  .exploration-status-card-slot {
+  .exploration-status-card-slot,
+  .exploration-basis-slot {
     display: none;
   }
 }
