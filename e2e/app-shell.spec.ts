@@ -393,13 +393,11 @@ test('mobile search fills a shortened viewport with a compact input row', async 
   await page.getByRole('searchbox').tap();
   await page.setViewportSize({ width: 390, height: 460 });
   const dialog = page.getByRole('dialog', { name: '지역 검색' });
-  await expect.poll(async () => (await dialog.boundingBox())!.y).toBe(0);
-  expect(await dialog.boundingBox()).toMatchObject({
-    x: 0,
-    y: 0,
-    width: 390,
-    height: 460,
-  });
+  // Height follows the visualViewport resize event, which arrives on the next
+  // rendering frame, so poll the whole box (y is already 0 before resizing).
+  await expect
+    .poll(() => dialog.boundingBox())
+    .toEqual({ x: 0, y: 0, width: 390, height: 460 });
   expect(
     (await page.locator('.shell-search-input-row').boundingBox())!.height,
   ).toBeLessThanOrEqual(60);
