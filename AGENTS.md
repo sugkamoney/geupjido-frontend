@@ -132,6 +132,8 @@ Use the following commit message format:
   - `docs` for documentation
   - `feature(web)` for frontend feature development
   - `bugfix` for bug fixes
+  - `ci` for CI workflows, GitHub Actions, and agent review automation
+    (`.github/workflows/`, `.github/scripts/`, `.claude/`)
 - Write the description in Korean.
 - Do not use emojis in commit messages.
 - Keep the first line to a short summary.
