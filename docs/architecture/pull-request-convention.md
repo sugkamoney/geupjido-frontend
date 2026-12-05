@@ -10,7 +10,7 @@ PR은 [기본 템플릿](../../.github/pull_request_template.md)을 사용한다
 
 `[#이슈번호] category: 한글 요약` 형식으로 작성한다.
 이슈가 없으면 `[#이슈번호]`를 생략한다. category는 커밋과 동일하게
-`docs`, `feature(web)`, `bugfix` 중에서 선택한다.
+`docs`, `feature(web)`, `bugfix`, `ci` 중에서 선택한다.
 
 PR 제목과 커밋 메시지에는 이모지를 사용하지 않는다.
 PR 본문의 섹션 제목에는 이모지를 사용할 수 있다.
