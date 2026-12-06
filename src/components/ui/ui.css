@@ -213,10 +213,16 @@
 .ui-grade[data-grade='5'] {
   --grade-color: var(--map-grade-5);
 }
+/* No grade: missing value or a vote grade still collecting (bg/neutral). */
+.ui-grade:not([data-grade]) {
+  --grade-color: var(--bg-neutral);
+  --grade-text: var(--text-tertiary);
+}
 .ui-grade-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 2px;
   min-width: 26px;
   min-height: 16px;
   padding-inline: 2px;
@@ -224,6 +230,30 @@
   background: var(--grade-color);
   color: var(--grade-text);
   font: var(--type-caption-12-medium);
+}
+.ui-grade-chip:has(.ui-grade-chip-icon) {
+  min-width: 40px;
+  padding-inline: var(--space-4);
+}
+.ui-grade-chip[data-size='default'] {
+  min-width: 40px;
+  min-height: 24px;
+  padding-inline: var(--space-8);
+  font: var(--type-body-13-medium);
+}
+.ui-grade-chip-icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  mask: url('/assets/icons/basis-price.svg') center / contain no-repeat;
+}
+.ui-grade-chip-icon[data-icon='vote'] {
+  mask-image: url('/assets/icons/basis-vote.svg');
+}
+.ui-grade-chip[data-size='default'] .ui-grade-chip-icon {
+  width: 14px;
+  height: 14px;
 }
 .ui-grade-card {
   position: relative;
@@ -284,6 +314,10 @@
   font: var(--type-caption-12-regular);
   overflow-wrap: anywhere;
 }
+.ui-grade-card:not([data-grade]) {
+  --grade-text: var(--text-primary);
+}
+.ui-grade-card:not([data-grade]) .ui-grade-rank,
 .ui-grade-card[data-grade='2'] .ui-grade-rank,
 .ui-grade-card[data-grade='3'] .ui-grade-rank {
   color: var(--text-secondary);

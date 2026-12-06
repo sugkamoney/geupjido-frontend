@@ -70,3 +70,12 @@ root width/height와 path를 보존한다. `MapSurface`의 해당 slot에서 사
 ## 월드컵 설명 자산
 
 `images/worldcup-explanation.png`는 W-01 `594:20785` image fill 원본(2172×724)이다. 기존 타임라인 그림과 다른 그림이므로 추가했다. 220×181 overflow wrapper 안에서 원본 context대로 width 245.7%, left −120.02%, height 100%로 파란 지도 집만 표시한다. raster를 다시 그리거나 자르지 않았다. 대진 띠는 기존 house-screen.png를 screen 합성하고 버튼·타임라인 왕관도 기존 crown.png를 재사용한다.
+
+## 급지 기준 자산
+
+| 파일                  | Figma node                 | 용도                    |
+| --------------------- | -------------------------- | ----------------------- |
+| icons/basis-price.svg | 914:2554, Icon/Basis/Price | 14×14, 초기 급지 아이콘 |
+| icons/basis-vote.svg  | 914:2547, Icon/Basis/Vote  | 14×14, 민심 급지 아이콘 |
+
+export의 프레임 배경만 빼고 path·viewBox는 그대로 두었다. 스위치(20)·라벨 칩(12)·상세 칩(14)·마우스 카드 줄(16)에서 CSS mask로 써 색을 각 위치의 글자색으로 정한다. 토스트 아이콘(934:4949)은 `src/features/map-basis/assets/basis-swap.svg`에 있다.

@@ -21,19 +21,37 @@ const stages: { value: GradeStageName; label: string; description: string }[] =
         '비교 결과가 충분히 쌓여 사용자 선택을 기준으로 정해졌습니다.',
     },
   ];
+/** Basis icon shown inside a chip: vote = house with heart, initial = house with won sign. */
+export type GradeChipIcon = 'vote' | 'initial';
 export function GradeChip({
   grade,
   value,
+  icon,
+  size = 'small',
   className = '',
   ...props
-}: ComponentPropsWithRef<'span'> & { grade?: Grade; value: string }) {
+}: ComponentPropsWithRef<'span'> & {
+  grade?: Grade;
+  value: string;
+  icon?: GradeChipIcon;
+  /** small: 16 high (labels, lists). default: 24 high (hover card rows). */
+  size?: 'small' | 'default';
+}) {
   return (
     <span
       {...props}
       className={`ui-grade ui-grade-chip ${className}`}
       data-grade={grade}
+      data-size={size}
       aria-label={props['aria-label'] ?? `민심급지 ${value}`}
     >
+      {icon && (
+        <span
+          className="ui-grade-chip-icon"
+          data-icon={icon}
+          aria-hidden="true"
+        />
+      )}
       {value}
     </span>
   );

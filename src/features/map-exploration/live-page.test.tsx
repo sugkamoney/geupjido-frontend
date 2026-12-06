@@ -9,8 +9,8 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LiveExplorationPage } from './live-page';
 import { createMapApi } from './api/client';
-import { cityRecord, zoneRecord } from './api/test-data';
-import { parseCities, parseZones } from './api/validation';
+import { cityRecord, detailRecord, zoneRecord } from './api/test-data';
+import { parseCities, parseZoneDetail, parseZones } from './api/validation';
 import { FixtureMapAdapter } from './fixture-adapter';
 import type { MapStatusCardProps } from './map-status-slot';
 
@@ -280,5 +280,102 @@ describe('live exploration route', () => {
     expect(
       screen.queryByRole('button', { name: '권역 예시권역' }),
     ).not.toBeInTheDocument();
+  });
+  it('switches labels, detail and status card to the vote basis without refetching status', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        return this.classList.contains('map-basis-switch')
+          ? new DOMRect(0, 0, 160, 44)
+          : new DOMRect(0, 0, 1000, 800);
+      },
+    );
+    const status = {
+      zoneCount: 2,
+      initialTierZoneCount: 2,
+      missingInitialTierZoneCount: 0,
+      voteBasedZoneCount: 1,
+      collectingZoneCount: 1,
+      initialGradeCounts: [1, 2, 3, 4, 5].map((grade) => ({
+        grade,
+        count: 0,
+      })),
+      validVoteCount: 60,
+      participantCount: 12,
+      lastCompletedAt: null,
+      nextScheduledAt: null,
+    };
+    const request = vi.fn(async () => Response.json(status));
+    vi.stubGlobal('fetch', request);
+    const voted = {
+      ...zoneRecord,
+      id: 'zone-v',
+      name: '투표권역',
+      center: { longitude: 127.03, latitude: 37.5 },
+      voteTier: 1.4,
+      rankingBasis: 'VOTE',
+      voteRank: 3,
+      voteRankTotal: 91,
+    };
+    const api = {
+      ...createMapApi(),
+      cities: async () => parseCities([cityRecord]),
+      zones: vi.fn(async () => parseZones([zoneRecord, voted])),
+      zone: vi.fn(async (id: string) =>
+        parseZoneDetail({
+          ...detailRecord,
+          zone: id === 'zone-v' ? voted : zoneRecord,
+          complexes: [],
+        }),
+      ),
+    };
+    const map = new FixtureMapAdapter();
+    map.center({ lat: 37.5, lng: 127.015 }, 13);
+    mount(api, map, StatusProbe);
+    await screen.findByRole('button', { name: '권역 투표권역' });
+    const probe = await screen.findByTestId('status-probe');
+    await waitFor(() => expect(probe).toHaveTextContent('initial ready'));
+    expect(screen.getAllByLabelText('초기 급지 2.1')).toHaveLength(2);
+    const statusRequests = request.mock.calls.length;
+
+    fireEvent.click(screen.getByRole('radio', { name: '민심 급지' }));
+    expect(screen.getByRole('radio', { name: '민심 급지' })).toBeChecked();
+    expect(screen.getByLabelText('민심 급지 1.4')).toBeVisible();
+    expect(screen.getByLabelText('민심 급지 모으는 중')).toHaveTextContent('—');
+    expect(screen.queryByLabelText('초기 급지 2.1')).not.toBeInTheDocument();
+    expect(probe).toHaveTextContent('vote ready');
+    expect(
+      screen.getByText('민심 급지를 보고 있어요', { exact: false }),
+    ).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: '권역 투표권역' }));
+    const card = () => document.querySelector('.ui-grade-card');
+    expect(card()).toHaveTextContent('민심 급지1.4급지가 나온 91곳 중 3위');
+    await waitFor(() =>
+      expect(api.zone).toHaveBeenCalledWith('zone-v', expect.anything()),
+    );
+    expect(screen.getByText(/투표 점수 기준 순위/)).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: '권역 예시권역' }));
+    await waitFor(() =>
+      expect(card()).toHaveTextContent(
+        '민심 급지모으는 중표가 더 모이면 급지가 나와요',
+      ),
+    );
+    expect(card()).not.toHaveAttribute('data-grade');
+    expect(screen.getByText(/민심 순위는 표가 모이면 나와요/)).toBeVisible();
+
+    fireEvent.click(screen.getByRole('radio', { name: '초기 급지' }));
+    expect(card()).toHaveTextContent('초기 급지2.110개 권역 중 2위');
+    expect(probe).toHaveTextContent('initial ready');
+    // The status query key has no basis; switching never refetches it.
+    expect(request).toHaveBeenCalledTimes(statusRequests);
   });
 });

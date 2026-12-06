@@ -1,6 +1,15 @@
-import { useCallback, useMemo, useState, type ComponentType } from 'react';
+import {
+  useCallback,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ComponentType,
+} from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { MapStatusSlot, type MapStatusCardProps } from './map-status-slot';
+import { MapBasisSlot } from './map-basis-slot';
+import { MapBasisContext } from '../map-basis/context';
+import type { MapBasis } from '../map-basis/model';
 import { ExplorationPage } from './exploration-page';
 import { createDefaultMapAdapter } from './map-provider';
 import { createMapApi, MapApiError } from './api/client';
@@ -14,6 +23,13 @@ import type { MapBounds } from './api/contracts';
 import type { ExplorationData, GeoBounds, MapAdapter } from './types';
 
 const apiClient = createMapApi();
+const compactQuery = '(max-width: 767px)';
+function subscribeCompact(notify: () => void) {
+  const media = window.matchMedia?.(compactQuery);
+  media?.addEventListener('change', notify);
+  return () => media?.removeEventListener('change', notify);
+}
+const isCompact = () => window.matchMedia?.(compactQuery).matches ?? false;
 const retry = (attempt: number, error: Error) =>
   !(error instanceof MapApiError && error.status < 500) && attempt < 1;
 export function LiveExplorationPage({
@@ -77,6 +93,10 @@ function LiveMap({
   retryCatalog: () => void;
 }) {
   const [adapter] = useState(() => createAdapter(initial));
+  // Mobile web has no basis switch yet, so it always shows the initial basis.
+  const [chosenBasis, setBasis] = useState<MapBasis>('initial');
+  const compact = useSyncExternalStore(subscribeCompact, isCompact);
+  const basis = compact ? 'initial' : chosenBasis;
   const sources = useMemo(() => createLiveSources(api), [api]);
   const [viewport, setViewport] = useState<{
     bounds: MapBounds;
@@ -140,29 +160,38 @@ function LiveMap({
     apartments: pinsEnabled ? (pins.data ?? []).map(toApartment) : [],
   };
   return (
-    <ExplorationPage
-      live
-      adapter={adapter}
-      data={data}
-      source={sources.source}
-      searchSource={sources.searchSource}
-      onViewportChange={onViewportChange}
-      desktopMapOverlay={
-        mapStatusRenderer && <MapStatusSlot renderer={mapStatusRenderer} />
-      }
-      statusContent={
-        catalogError ? (
+    <MapBasisContext value={basis}>
+      <ExplorationPage
+        live
+        adapter={adapter}
+        data={data}
+        source={sources.source}
+        searchSource={sources.searchSource}
+        onViewportChange={onViewportChange}
+        desktopMapOverlay={
           <>
-            <div role="alert">
-              서비스 지역 갱신에 실패했어요.{' '}
-              <button onClick={retryCatalog}>서비스 지역 다시 불러오기</button>
-            </div>
-            {statusContent}
+            <MapBasisSlot basis={basis} onChange={setBasis} />
+            {mapStatusRenderer && (
+              <MapStatusSlot basis={basis} renderer={mapStatusRenderer} />
+            )}
           </>
-        ) : (
-          statusContent
-        )
-      }
-    />
+        }
+        statusContent={
+          catalogError ? (
+            <>
+              <div role="alert">
+                서비스 지역 갱신에 실패했어요.{' '}
+                <button onClick={retryCatalog}>
+                  서비스 지역 다시 불러오기
+                </button>
+              </div>
+              {statusContent}
+            </>
+          ) : (
+            statusContent
+          )
+        }
+      />
+    </MapBasisContext>
   );
 }

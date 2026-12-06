@@ -1,6 +1,7 @@
 import type { MapFrame } from '../../components/app-shell/types';
 import type { Grade, GradeStageName } from '../../components/ui/grade';
 import type { MapGeometry, MapZone } from './api/contracts';
+import type { BasisViews } from '../map-basis/model';
 
 /** Screen pixel only; map positions use LatLng. */
 export type Point = { x: number; y: number };
@@ -23,6 +24,8 @@ export type MapLabel = {
   stage?: GradeStageName;
   region?: string;
   live?: boolean;
+  /** Live labels: both basis views. `grade`/`value`/`detail` mirror `initial`. */
+  views?: BasisViews;
 };
 export type Zone = MapLabel & {
   kind: 'zone';

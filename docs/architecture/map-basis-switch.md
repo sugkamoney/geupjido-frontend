@@ -1,0 +1,101 @@
+# 지도 급지 기준 스위치 구조
+
+> 상태: 데스크톱 구현·자동 검증 · 실제 API·NAVER 수동 smoke 별도 · 버전: 0.2 · 갱신: 2026-12-04
+
+지도 화면(`/`, `/map-exploration`)의 데스크톱 급지 기준 스위치(초기 / 민심)와 기준 변경 토스트, 기준에 따라 바뀌는 라벨·마우스 카드·권역 상세·검색 결과·상태 카드의 구조를 기록한다. 제품 동작은 [지도 탐색 요구사항](../product/specs/map-exploration/requirements.md#급지-기준-초기민심), 결정 이유는 [ADR-011](../history/ADR-011-map-basis-render-time-views.md)을 따른다.
+
+## 상태 소유와 전달
+
+| 항목 | 위치 | 내용 |
+| --- | --- | --- |
+| 기준 상태 | [`LiveMap`](../../src/features/map-exploration/live-page.tsx) | `useState<MapBasis>('initial')`. 767px 이하에서는 스위치가 없으므로 `initial`로 고정한다. 새로고침·URL에는 반영하지 않는다(결정 대기). |
+| 전달 | [`MapBasisContext`](../../src/features/map-basis/context.ts) | `LiveMap`이 `ExplorationPage` 전체를 감싼다. provider 밖(예시 경로 `/map-exploration/fixtures`, 단독 테스트)은 `initial`. |
+| 스위치·토스트 | [`MapBasisSlot`](../../src/features/map-exploration/map-basis-slot.tsx), [`basis-switch.tsx`](../../src/features/map-basis/basis-switch.tsx) | AppShell의 `desktopMapOverlay`로 넣는다. 셸은 compact에서 이 슬롯을 렌더하지 않는다. |
+| 상태 카드 | [`MapStatusSlot`](../../src/features/map-exploration/map-status-slot.tsx) | `basis` prop을 카드 `basis`로 넘긴다. 상태 쿼리 키(`['map','status']`)에는 기준을 넣지 않아 전환이 재요청을 만들지 않는다. |
+
+`exploration-page.tsx`는 수정하지 않았다. 기준을 읽는 컴포넌트가 context를 직접 소비한다.
+
+| 소비 지점 | 바뀌는 것 |
+| --- | --- |
+| [`map-surface.tsx`](../../src/features/map-exploration/map-surface.tsx) | 라벨 칩 값·색·기준 아이콘, 중심 점·선택 면 색, 마우스 카드의 켜진 줄, 지도 고지 문구(`민심 급지 · 서비스 데이터`) |
+| [`zone-detail-basis.tsx`](../../src/features/map-exploration/zone-detail-basis.tsx) | 권역 상세 급지 카드, 단지 순위 안내, 급지 출처 안내 |
+| [`search-results.tsx`](../../src/features/search/search-results.tsx) | 구·권역 결과의 급지 칩 |
+
+## 데이터: 두 기준의 표시값을 함께 만든다
+
+[`live-source.ts`](../../src/features/map-exploration/api/live-source.ts)의 `cityViews`·`zoneViews`가 서버 응답 하나에서 `initial`·`vote` 두 [`GradeView`](../../src/features/map-basis/model.ts)를 만들어 `MapLabel.views`에 둔다. 기존 `grade`·`value`·`detail`은 `initial`과 같게 유지해 views가 없는 소비자와 예시 데이터가 그대로 동작한다. 렌더 시점에 `viewForBasis(item, basis)`로 현재 기준 값을 고른다.
+
+| 대상 | 초기 급지 | 민심 급지 (`voteTier`가 있을 때) | 민심 급지 (`voteTier=null`) |
+| --- | --- | --- | --- |
+| 권역 칩 | `initialTier` 소수 첫째 자리, 색은 정수부 | `voteTier` 같은 방식 | `—`, 중립색(bg/neutral·text/tertiary). 급지 없는 칩·카드의 색은 [`ui.css`](../../src/components/ui/ui.css)의 `.ui-grade:not([data-grade])` 하나가 정한다 |
+| 권역 카드 줄 | `{initialRankTotal}곳 중 {initialRank}위` | `{voteRankTotal}곳 중 {voteRank}위` | `표가 더 모이면 나와요` |
+| 권역 상세 카드 | `{initialRankTotal}개 권역 중 {initialRank}위` | `급지가 나온 {voteRankTotal}곳 중 {voteRank}위` | 값 `모으는 중`, `표가 더 모이면 급지가 나와요` |
+| 구 칩·카드 줄 | `initialTier`, `권역 {initialTierZoneCount}곳 평균` | `voteTier`, `표가 모인 {voteTierZoneCount}곳 평균` | `—`, `표가 더 모이면 나와요` |
+
+- 초기 급지가 없으면 기존처럼 `정보 없음`·중립색이다. 순위가 `null`이면 `순위 정보 없음`이다.
+- 프런트는 급지·순위·전환 여부·평균을 계산하지 않는다. `voteTier=null`을 초기 급지로 대체하지 않는다.
+- 선택 권역·검색 대상·상세 응답·랭킹 preload처럼 상태로 보관된 `Zone` 객체도 `views`를 함께 가지므로, 기준을 바꾸면 재요청 없이 즉시 같은 기준으로 다시 그린다.
+- 단지 순위(`zoneRank`)는 서버가 권역의 `rankingBasis`로 매긴 값이다. 화면 기준에 맞춰 다시 정렬하지 않고 안내 문구로 어떤 순위인지 밝힌다: `VOTE`면 투표 점수 순위, `INITIAL`이면 초기 기준에서 ㎡당 대표 가격 순위, 민심 기준에서는 `민심 순위는 표가 모이면 나와요 · 지금은 ㎡당 대표 가격 기준 순위`.
+
+생성 타입([`generated.ts`](../../src/features/map-exploration/api/generated.ts), OpenAPI 사본 2026-11-20)에 `voteTier`·`voteRank`·`voteRankTotal`·`voteTierZoneCount`·`rankingBasis`가 이미 있고 런타임 검증도 이 필드를 확인한다. 타입 재생성은 필요하지 않았다.
+
+## 배치
+
+[`placeBasisSwitch`](../../src/features/map-exploration/map-basis-placement.ts)가 위치를 계산한다.
+
+1. 왼쪽 레일·랭킹 패널·권역 상세·패널 손잡이의 오른쪽 + 8을 가려지지 않은 지도의 왼쪽으로 본다([지도 프레임](../../src/components/app-shell/use-shell-layout.ts)과 같은 기준).
+2. 지도 위 16, 그 영역의 가로 가운데에 둔다.
+3. 검색 입력·구/권역 토글·검색 결과·지도 조작·데이터 알림·SDK 오류와 겹치면, 겹친 상자가 모두 스위치 중심의 왼쪽에 있고 오른쪽에 자리가 있을 때만 오른쪽으로 비킨다. 아니면 그 상자 아래 8로 내리고 다시 가운데에 둔다.
+4. 자리가 없으면 숨기고(`visibility:hidden`, `inert`, `data-placed="false"`) 다시 측정한다. 숨긴 스위치는 상자가 남아 있어도 상태 카드의 장애물에서 빠진다(`data-placed` 변경도 관찰).
+
+관찰 로직은 상태 카드 슬롯에서 [`useShellObstacles`](../../src/features/map-exploration/use-shell-obstacles.ts)로 추출해 두 슬롯이 함께 쓴다. 스위치 슬롯(`.exploration-basis-slot`)은 상태 카드의 장애물 목록에 들어가므로 상태 카드가 스위치를 피한다. 토스트는 2.4초 동안만 보이는 비대화형 요소라 장애물에 넣지 않는다.
+
+| 1920×1080 실측(예시 API) | 스위치 x · y | Figma x |
+| --- | --- | --- |
+| 패널 없음 | 917 · 16 | 907 |
+| 권역 상세 | 1103 · 16 | 1099 |
+| 랭킹 + 권역 상세 | 1306 · 16 (구/권역 토글을 피해 12px 오른쪽) | 1294 |
+
+스위치 폭은 158px(Figma 171px, `배치표` → `초기`)이다. 1920 랭킹+권역에서는 펼친 상태 카드(440) 자리가 스위치와 8px 겹쳐 상태 카드가 스위치 아래(y 68)로 내려간다. 1280×720에서 패널이 열리면 검색 오른쪽에 자리가 없어 스위치가 검색 아래(y 68)로 내려간다.
+
+## 접근성과 동작
+
+- `role="radiogroup"`(`급지 기준`) 안 `role="radio"` 두 개. 선택된 항목만 Tab 순서에 있고 ←/→/↑/↓/Home/End가 초점이 있는 항목을 기준으로 선택과 초점을 함께 옮긴다. Alt·Ctrl·Meta 조합(예: Alt+← 뒤로 가기)은 브라우저에 남긴다. 보이는 글자는 `초기`·`민심`, 접근성 이름은 `초기 급지`·`민심 급지`다.
+- 토스트는 항상 마운트된 `role="status"` 영역에 기준이 바뀔 때만 내용을 넣는다. 2.4초 뒤 비우며, 연속 변경은 시간을 다시 잰다. 처음 진입에는 알리지 않는다.
+- `prefers-reduced-motion: reduce`에서는 토스트의 이동·투명도 애니메이션을 끈다.
+- 슬롯은 click·pointerdown·dblclick·wheel·keydown 전파를 막아 지도 이동·선택이 일어나지 않는다. Escape는 막지 않아 스위치에 초점이 있어도 열린 상태 카드 팝오버가 닫힌다. 열린 상태 카드 팝오버는 document capture 바깥 클릭으로 닫히고 스위치는 한 번만 전환된다.
+
+## 에셋
+
+| 파일 | Figma | 사용 |
+| --- | --- | --- |
+| `public/assets/icons/basis-price.svg` | Icon/Basis/Price 914:2554 | 스위치(20), 라벨 칩(12), 마우스 카드 줄(16). CSS mask로 색을 쓰는 곳에서 정한다 |
+| `public/assets/icons/basis-vote.svg` | Icon/Basis/Vote 914:2547 | 위와 같음 |
+| `src/features/map-basis/assets/basis-swap.svg` | Map/Basis Toast 아이콘 934:4949 | 토스트 16 |
+
+basis 아이콘은 export의 프레임 배경을 빼고 아이콘 path와 14×14 viewBox만 남겼다. path는 수정하지 않았다.
+
+## 검증
+
+| 종류 | 위치 | 내용 |
+| --- | --- | --- |
+| 단위 | `api/live-source.test.ts` | 두 기준 매핑, `voteTier=null` 모으는 중·대체 없음, 구 평균, views 없는 예시 라벨 유지 |
+| 단위 | `map-basis-placement.test.ts` | 1920 세 경우 가운데, 오른쪽 비키기/아래로 내리기, 자리 없음 |
+| RTL | `map-basis/basis-switch.test.tsx` | 라디오 의미·키보드(초점 기준·수정 키 무시)·토스트 2.4초·연속 변경 |
+| RTL | `map-status-slot.test.tsx` | 놓인 스위치는 피하고 숨긴 스위치(`data-placed="false"`)는 장애물에서 제외 |
+| RTL | `live-page.test.tsx` | 라벨 칩·상세 카드·순위 안내·상태 카드 기준 전환, 상태 재요청 없음 |
+| E2E | `e2e/map-basis.spec.ts` | 1920×1080·1280×720 패널 없음/권역/랭킹+권역 위치와 충돌 없음, 기준 전환 시 라벨·마우스 카드·상세·상태 카드·고지, 모으는 중, 토스트 위치·사라짐, 팝오버 열린 채 전환, 키보드, 모바일 미노출 |
+
+## 알려진 한계
+
+- 기준 유지 범위(새로고침·URL·다른 탭)는 제품 결정 대기다. 지금은 페이지 메모리에만 있다.
+- 예시 경로는 views가 없어 기존 라벨·마우스 카드·Grade Stage를 유지한다. Figma에서 폐기된 Grade Stage는 실제 화면에서 쓰지 않는다.
+- 랭킹 패널의 기준 표시는 이 스위치와 연결하지 않았다.
+- 투표함(Map/Vote Button)은 별도 작업이다. 상태 카드 장애물 처리처럼 같은 `useShellObstacles`로 배치할 수 있다.
+
+## 변경 이력
+
+| 버전 | 날짜 | 변경 |
+| --- | --- | --- |
+| 0.2 | 2026-12-04 | 리뷰 수정: 모으는 중 칩·카드 중립색 적용(지도 CSS의 이전 덮어쓰기 제거), 숨긴 스위치를 상태 카드 장애물에서 제외, Escape 전파·수정 키·초점 기준 방향키, 마우스 카드 비활성 아이콘 색 |
+| 0.1 | 2026-12-02 | 데스크톱 기준 스위치·토스트, 기준별 라벨·마우스 카드·상세·검색·상태 카드 연결 |

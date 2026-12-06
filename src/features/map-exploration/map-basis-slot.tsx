@@ -1,0 +1,80 @@
+import { useRef, useState } from 'react';
+import { MapBasisSwitch, MapBasisToast } from '../map-basis/basis-switch';
+import type { MapBasis } from '../map-basis/model';
+import { placeBasisSwitch } from './map-basis-placement';
+import { useShellObstacles } from './use-shell-obstacles';
+
+const panelSelector = [
+  '.shell-navigation',
+  '.shell-left-panel',
+  '.shell-panel-handle',
+  '.shell-detail',
+];
+const obstacleSelector = [
+  '.shell-search-input-row',
+  '.shell-level-toggle',
+  '.shell-search-results',
+  '.shell-map-controls',
+  '.exploration-data-state',
+  '.exploration-map-status',
+];
+// The switch itself is observed so a late font swap re-centers it.
+const selector = [...panelSelector, ...obstacleSelector, '.map-basis-switch'];
+
+/** Desktop map overlay: basis switch with its toast below. */
+export function MapBasisSlot({
+  basis,
+  onChange,
+}: {
+  basis: MapBasis;
+  onChange: (basis: MapBasis) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [placed, setPlaced] = useState(false);
+  const [revision, setRevision] = useState(0);
+  useShellObstacles(ref, selector.join(', '), (map, nodes) => {
+    const slot = ref.current;
+    const control = slot?.querySelector('.map-basis-switch');
+    if (!slot || !control) return;
+    const { width, height } = control.getBoundingClientRect();
+    const boxes = (list: string[]) =>
+      nodes
+        .filter((node) => node.matches(list.join(', ')))
+        .map((node) => node.getBoundingClientRect());
+    const next = placeBasisSwitch(
+      map,
+      { width, height },
+      boxes(panelSelector),
+      boxes(obstacleSelector),
+    );
+    setPlaced(!!next);
+    if (!next) return;
+    slot.style.left = `${next.left}px`;
+    slot.style.top = `${next.top}px`;
+  });
+  return (
+    <div
+      ref={ref}
+      className="exploration-basis-slot"
+      data-placed={placed}
+      inert={!placed}
+      onClick={(event) => event.stopPropagation()}
+      onPointerDown={(event) => event.stopPropagation()}
+      onDoubleClick={(event) => event.stopPropagation()}
+      onWheel={(event) => event.stopPropagation()}
+      // Escape still reaches the status popover's document listener.
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') event.stopPropagation();
+      }}
+    >
+      <MapBasisSwitch
+        basis={basis}
+        onChange={(next) => {
+          setRevision((value) => value + 1);
+          onChange(next);
+        }}
+      />
+      <MapBasisToast basis={basis} revision={revision} />
+    </div>
+  );
+}

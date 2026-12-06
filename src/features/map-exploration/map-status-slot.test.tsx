@@ -63,3 +63,63 @@ it('scrolls only when content exceeds the placement height, independent of prior
     ).toBe(scrollable);
   }
 });
+
+it('avoids a placed basis switch but not one hidden for lack of room', () => {
+  const resize = new Map<Element, () => void>();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private readonly callback: () => void) {}
+
+      observe(element: Element) {
+        resize.set(element, this.callback);
+      }
+
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }));
+  const client = new QueryClient();
+  const switchBox = new DOMRect(1500, 16, 158, 44);
+  const { container } = render(
+    <QueryClientProvider client={client}>
+      <main className="app-shell">
+        <div
+          ref={(node) => {
+            if (node)
+              vi.spyOn(node, 'getBoundingClientRect').mockReturnValue(
+                new DOMRect(64, 0, 1856, 1080),
+              );
+          }}
+        >
+          <div
+            className="exploration-basis-slot"
+            data-placed="false"
+            ref={(node) => {
+              if (!node) return;
+              vi.spyOn(node, 'getBoundingClientRect').mockReturnValue(
+                switchBox,
+              );
+              vi.spyOn(node, 'getClientRects').mockReturnValue([
+                switchBox,
+              ] as unknown as DOMRectList);
+            }}
+          />
+          <MapStatusSlot renderer={() => <button>상태</button>} />
+        </div>
+      </main>
+    </QueryClientProvider>,
+  );
+  const slot = container.querySelector<HTMLElement>(
+    '.exploration-status-card-slot',
+  )!;
+  const map = slot.parentElement!;
+  resize.get(map)!();
+  expect(slot.style.top).toBe('16px');
+  map
+    .querySelector('.exploration-basis-slot')!
+    .setAttribute('data-placed', 'true');
+  resize.get(map)!();
+  expect(slot.style.top).toBe('68px');
+});
