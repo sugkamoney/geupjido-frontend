@@ -10,3 +10,4 @@ test-results/
 .DS_Store
 .superpowers/
 .pr-review/
+qa/report/playwright.json
