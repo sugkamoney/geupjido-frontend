@@ -280,12 +280,12 @@
   position: absolute;
   top: var(--space-16);
   left: var(--shell-search-x);
-  right: 16px;
   display: flex;
   align-items: flex-start;
   gap: var(--space-8);
   flex-wrap: wrap;
-  max-width: 460px;
+  /* Shrinks to the 340 field: its box is an obstacle for map overlays. */
+  max-width: calc(100% - var(--shell-search-x) - 16px);
 }
 .shell-search-input-row {
   position: relative;

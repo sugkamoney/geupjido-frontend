@@ -69,7 +69,7 @@ async function expectClear(page: Page) {
   expect(own).not.toBeNull();
   for (const selector of [
     '.shell-search-input-row',
-    '.shell-level-toggle',
+    '.shell-map-controls',
     '.map-status',
     '.shell-detail',
     '.shell-left-panel',
@@ -156,6 +156,20 @@ test('basis switch sits top-center of the uncovered map without collisions', asy
       })
       .toBe(true);
     await expectClear(page);
+    if (width === 1920) {
+      // Figma 926:2897: switch centred in the uncovered map at y 16 (no level
+      // toggle beside search any more), status card kept at its (·, 16) home.
+      const both = (await switchBox(page))!;
+      expect(both.y).toBe(16);
+      expect(
+        Math.abs(both.x + both.width / 2 - (await uncoveredCenter(page))),
+      ).toBeLessThanOrEqual(1);
+      const card = (await page
+        .getByRole('button', { name: '초기 급지 지도 상태' })
+        .boundingBox())!;
+      expect(card.y).toBe(16);
+      expect(card.x + card.width).toBe(1904);
+    }
   }
 });
 
