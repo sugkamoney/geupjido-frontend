@@ -54,9 +54,13 @@ it.each([
     openPanel(() => ({ ...weeklyReportListFixtures.COLLECTING, state }));
     expect(await screen.findByText(status)).toBeInTheDocument();
     const collection = screen.getByRole('region', { name: '표를 모으는 중' });
-    for (const text of ['42 / 50표', '12 / 10명', '16 / 20표']) {
-      expect(within(collection).getByText(text)).toBeInTheDocument();
-    }
+    // One bar for the least-filled condition: cross-zone 16/20 (80%).
+    const bar = within(collection).getByRole('progressbar', {
+      name: '권역 간 유효표',
+    });
+    expect(bar).toHaveAttribute('aria-valuenow', '16');
+    expect(bar.closest('.ui-vote-progress')).toHaveTextContent('16 / 20표');
+    expect(within(collection).queryByText(/50표|10명/)).toBeNull();
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
   },
 );
