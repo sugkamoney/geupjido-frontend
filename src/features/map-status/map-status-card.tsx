@@ -54,21 +54,45 @@ function Time({ instant }: { instant: string }) {
   return <time dateTime={instant}>{label}</time>;
 }
 
-function useReservationElapsed(instant?: string | null) {
-  const deadline = instant ? Date.parse(instant) : Infinity;
+const MINUTE = 60_000;
+
+/**
+ * Relative time to a future reservation: whole minutes rounded up, then whole
+ * hours, then whole days. Null once the reservation is reached, so a past
+ * reservation never shows a negative or zero countdown.
+ */
+function reservationCountdown(remaining: number): string | null {
+  if (!(remaining > 0)) return null;
+  const minutes = Math.ceil(remaining / MINUTE);
+  if (minutes < 60) return `${minutes}분 뒤`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}시간 뒤`;
+  return `${Math.floor(minutes / (24 * 60))}일 뒤`;
+}
+
+type Countdown = { elapsed: boolean; label: string | null };
+const ELAPSED = '\u0000elapsed';
+
+/**
+ * Re-reads the clock at each minute boundary of the remaining time (where the
+ * label can change) and when the tab becomes visible, since background tabs
+ * throttle timers.
+ */
+function useReservationCountdown(instant?: string | null): Countdown {
+  const deadline = instant ? Date.parse(instant) : NaN;
   const subscribe = useCallback(
     (notify: () => void) => {
       if (!Number.isFinite(deadline)) return () => {};
       let timer: ReturnType<typeof setTimeout>;
       function schedule() {
         const remaining = deadline - Date.now();
-        if (remaining <= 0) {
-          notify();
-        } else {
-          timer = setTimeout(schedule, Math.min(remaining, 2_147_483_647));
-        }
+        notify();
+        if (remaining > 0)
+          timer = setTimeout(schedule, remaining % MINUTE || MINUTE);
       }
-      schedule();
+      timer = setTimeout(
+        schedule,
+        Math.max(deadline - Date.now(), 0) % MINUTE || MINUTE,
+      );
       document.addEventListener('visibilitychange', notify);
       return () => {
         clearTimeout(timer);
@@ -77,19 +101,25 @@ function useReservationElapsed(instant?: string | null) {
     },
     [deadline],
   );
-  return useSyncExternalStore(
+  const snapshot = useSyncExternalStore(
     subscribe,
-    () => Date.now() >= deadline,
-    () => false,
+    () =>
+      Number.isFinite(deadline)
+        ? (reservationCountdown(deadline - Date.now()) ?? ELAPSED)
+        : '',
+    () => '',
   );
+  return snapshot === ELAPSED
+    ? { elapsed: true, label: null }
+    : { elapsed: false, label: snapshot || null };
 }
 
 function Reservation({
   instant,
-  elapsed,
+  countdown: { elapsed, label },
 }: {
   instant: string | null;
-  elapsed: boolean;
+  countdown: Countdown;
 }) {
   return (
     <span className="map-status-line map-status-reservation">
@@ -103,6 +133,9 @@ function Reservation({
         </span>
       ) : (
         <span>예정된 반영 없음</span>
+      )}
+      {instant && label && (
+        <span className="map-status-reservation-badge">{label}</span>
       )}
       {elapsed && (
         <span className="map-status-reservation-note">예약 시각 경과</span>
@@ -186,7 +219,9 @@ export function MapStatusCard({
   const titleId = useId();
   const vote = basis === 'vote';
   const basisLabel = vote ? '민심 급지' : '초기 급지';
-  const elapsed = useReservationElapsed(vote ? data?.nextScheduledAt : null);
+  const countdown = useReservationCountdown(
+    vote ? data?.nextScheduledAt : null,
+  );
   const grades = [...(data?.initialGradeCounts ?? [])].sort(
     (a, b) => a.grade - b.grade,
   );
@@ -295,7 +330,10 @@ export function MapStatusCard({
               </span>
               <Distribution segments={segments} total={data.zoneCount} />
               {vote && (
-                <Reservation instant={data.nextScheduledAt} elapsed={elapsed} />
+                <Reservation
+                  instant={data.nextScheduledAt}
+                  countdown={countdown}
+                />
               )}
             </span>
           )}
@@ -401,7 +439,7 @@ export function MapStatusCard({
                   <footer>
                     <Reservation
                       instant={data.nextScheduledAt}
-                      elapsed={elapsed}
+                      countdown={countdown}
                     />
                   </footer>
                 )}
