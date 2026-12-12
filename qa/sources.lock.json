@@ -1,0 +1,14 @@
+{
+  "figma": {
+    "fileKey": "VB4hekcKLXEAyuFPu4zhVU",
+    "extractedAt": "2026-12-12T17:04:05+0900",
+    "motionData": "none (get_motion_context·get_interaction_context 결과 비어 있음, 모션은 인수 기준 출처)"
+  },
+  "backendDocs": {
+    "repo": "sugkamoney/geupjido-backend",
+    "sha": "f3f33aeb052b9a5bc3a2bb4a7cdef73edb5db971"
+  },
+  "frontend": {
+    "sha": "740684db59a059446a2385052f697b8f3bc8623b"
+  }
+}
