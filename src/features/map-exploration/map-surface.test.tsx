@@ -3,8 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MapSurface } from './map-surface';
 import { FixtureMapAdapter } from './fixture-adapter';
 import { fixtures } from './fixtures';
+import type { ExplorationData } from './types';
+import { toZone } from './api/live-source';
+import { parseZones } from './api/validation';
+import { zoneRecord } from './api/test-data';
 
-function setup() {
+function setup(data: ExplorationData = fixtures) {
   const adapter = new FixtureMapAdapter();
   const frame = { x: 0, y: 0, width: 1000, height: 800 };
   adapter.setViewport({ width: 1000, height: 800 }, frame);
@@ -15,7 +19,7 @@ function setup() {
     <MapSurface
       adapter={adapter}
       frame={frame}
-      data={fixtures}
+      data={data}
       onLabel={onLabel}
       onApartment={onApartment}
     />,
@@ -142,4 +146,81 @@ it('fixture targets keep pointer capture in drive mode', () => {
   label.setPointerCapture = capture;
   pointer(label, 'pointerdown');
   expect(capture).toHaveBeenCalledWith(1);
+});
+
+describe('map labels (디자인 1-1 · L1 · 5-3 · 3-4)', () => {
+  it('drops the city name from gu labels and widens only long names', () => {
+    const [first, second] = fixtures.districts;
+    const adapter = new FixtureMapAdapter();
+    const frame = { x: 0, y: 0, width: 1000, height: 800 };
+    adapter.setViewport({ width: 1000, height: 800 }, frame);
+    adapter.center(first!.point, 11);
+    render(
+      <MapSurface
+        adapter={adapter}
+        frame={frame}
+        data={{
+          ...fixtures,
+          districts: [
+            { ...first!, name: '고양시 일산동구' },
+            { ...second!, name: '답십리·청량리·용두·제기' },
+          ],
+        }}
+        onLabel={vi.fn()}
+        onApartment={vi.fn()}
+      />,
+    );
+    const short = screen.getByRole('button', { name: '구 고양시 일산동구' });
+    expect(short).toHaveTextContent(/일산동구$/);
+    expect(short).not.toHaveTextContent('고양시');
+    expect(short).toHaveStyle({ width: '108px' });
+    const long = screen.queryByRole('button', {
+      name: '구 답십리·청량리·용두·제기',
+    });
+    if (long?.dataset.dot === 'false')
+      expect(parseFloat(long.style.width)).toBeGreaterThan(108);
+  });
+
+  it('shows a missing tier as the neutral dash chip', () => {
+    const [first, ...rest] = fixtures.zones;
+    setup({
+      ...fixtures,
+      zones: [{ ...first!, grade: undefined, value: '—' }, ...rest],
+    } as ExplorationData);
+    const chip = screen
+      .getByRole('button', { name: '권역 압구정' })
+      .querySelector('.ui-grade-chip');
+    expect(chip).toHaveTextContent(/^—$/);
+    expect(chip).not.toHaveAttribute('data-grade');
+  });
+
+  it('reads a missing live initial tier as no information', () => {
+    const live = toZone(parseZones([{ ...zoneRecord, initialTier: null }])[0]!);
+    const [first, ...rest] = fixtures.zones;
+    setup({
+      ...fixtures,
+      zones: [{ ...live, point: first!.point, name: '압구정' }, ...rest],
+    } as ExplorationData);
+    const label = screen.getByRole('button', { name: '권역 압구정' });
+    expect(label.querySelector('.ui-grade-chip')).toHaveTextContent('—');
+  });
+
+  it('draws the hover card in the top layer outside the map', () => {
+    vi.useFakeTimers();
+    const { container } = setup();
+    pointer(
+      screen.getByRole('button', { name: '권역 압구정' }),
+      'pointerover',
+      0,
+      0,
+      'mouse',
+    );
+    act(() => vi.advanceTimersByTime(100));
+    const card = screen.getByRole('tooltip');
+    expect(container.querySelector('.exploration-map')).not.toContainElement(
+      card,
+    );
+    expect(card.parentElement).toBe(document.body);
+    expect(card).toHaveClass('exploration-hover-card');
+  });
 });

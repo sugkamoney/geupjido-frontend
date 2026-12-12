@@ -155,3 +155,19 @@ it('preserves the server precision of city tier changes and badges', async () =>
   expect(within(row).getByText('2.91 → 2.92')).toBeInTheDocument();
   expect(within(row).getByText('2.92')).toHaveAttribute('data-grade', '2');
 });
+
+it('truncates zone tiers to one decimal (디자인 1-2) but keeps city averages', async () => {
+  const zone = {
+    ...latest.risenZones[0],
+    previousTier: 2.15,
+    currentTier: 1.97,
+  };
+  openPanel(
+    () => weeklyReportListFixtures.PUBLISHED,
+    () => Response.json({ ...latest, risenZones: [zone] }),
+  );
+  const risen = await screen.findByRole('region', { name: '많이 올라간 권역' });
+  const row = within(risen).getAllByRole('button')[0]!;
+  expect(within(row).getByText('2.1 → 1.9')).toBeInTheDocument();
+  expect(within(row).getByText('1.9')).toHaveAttribute('data-grade', '1');
+});

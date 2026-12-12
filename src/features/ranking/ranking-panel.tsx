@@ -1,5 +1,11 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Button, GradeChip } from '../../components/ui';
+import {
+  Button,
+  formatTier,
+  GradeChip,
+  tierGrade,
+  truncateTier,
+} from '../../components/ui';
 import chevronDown from './assets/chevron-down.svg?no-inline';
 import homeHeart from './assets/home-heart.svg?no-inline';
 import './ranking-panel.css';
@@ -84,14 +90,24 @@ function RankingMovement({
   const { movement, tierDelta, previousTier, tier } = zone;
   if ((movement === 'UP' || movement === 'DOWN') && tierDelta !== null) {
     const up = movement === 'UP';
-    const delta = tierDelta.toFixed(1);
+    // 보이는 두 급지(버린 값)의 차이. 이전 급지가 없으면 서버 변동 폭을 버려 쓴다.
+    const delta =
+      tier !== null && previousTier !== null
+        ? formatTier(
+            Math.abs(
+              Math.round(
+                (truncateTier(tier) - truncateTier(previousTier)) * 10,
+              ),
+            ) / 10,
+          )
+        : formatTier(tierDelta);
     return (
       <span
         className="ranking-movement"
         title={
           previousTier === null
             ? undefined
-            : `이전 급지 ${previousTier.toFixed(1)}`
+            : `이전 급지 ${formatTier(previousTier)}`
         }
       >
         <span aria-hidden="true">
@@ -134,9 +150,7 @@ function RankingZoneRow({
   hasPreviousPublication: boolean;
   onSelectZone: RankingPanelProps['onSelectZone'];
 }) {
-  const grade = tiers.find(
-    ({ grade }) => grade === Math.floor(zone.tier ?? 0),
-  )?.grade;
+  const grade = tierGrade(zone.tier);
   return (
     <li>
       <button
@@ -166,10 +180,10 @@ function RankingZoneRow({
         )}
         <GradeChip
           className="ranking-grade"
-          grade={grade ?? undefined}
-          value={zone.tier?.toFixed(1) ?? '–'}
+          grade={grade}
+          value={zone.tier === null ? '–' : formatTier(zone.tier)}
           aria-label={
-            zone.tier === null ? '급지 미정' : `급지 ${zone.tier.toFixed(1)}`
+            zone.tier === null ? '급지 미정' : `급지 ${formatTier(zone.tier)}`
           }
         />
         {collecting && (

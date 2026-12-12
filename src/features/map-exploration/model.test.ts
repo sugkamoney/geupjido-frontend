@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { FixtureMapAdapter } from './fixture-adapter';
 import { fixtures } from './fixtures';
 import {
+  LABEL_MIN_WIDTH,
+  labelHousePath,
+  labelName,
+  labelWidth,
   layoutOverlays,
   polygonOpacity,
   visibleApartments,
@@ -73,6 +77,69 @@ describe('map visibility and collision policy', () => {
       placed.labels.find((x) => x.item.id === 'apgujeong')?.showLabel,
     ).toBe(true);
     expect(placed.labels.filter((x) => x.showLabel)).toHaveLength(1);
+  });
+});
+describe('label name and width (디자인 1-1)', () => {
+  const gu = (name: string) => ({ ...data.districts[0]!, name });
+  it('drops the city name from gu labels only', () => {
+    expect(labelName(gu('고양시 일산동구'))).toBe('일산동구');
+    expect(labelName(gu('부천시 원미구'))).toBe('원미구');
+    expect(labelName(gu('강남구'))).toBe('강남구');
+    expect(labelName({ ...data.zones[0]!, name: '서빙고·한강로' })).toBe(
+      '서빙고·한강로',
+    );
+  });
+  it('fits four characters at the minimum and grows only for longer names', () => {
+    // padding 8 + chip 40 + gap 4 + name + padding 8, 한글 한 자 12px로 넉넉히 잡는다.
+    expect(LABEL_MIN_WIDTH).toBe(108);
+    expect(labelWidth('압구정')).toBe(108);
+    expect(labelWidth('일산동구')).toBe(108);
+    expect(labelWidth('서빙고·한강로')).toBeGreaterThan(108);
+    expect(labelWidth('답십리·청량리·용두·제기')).toBeGreaterThan(
+      labelWidth('서빙고·한강로'),
+    );
+  });
+  it('reserves the actual label width when hiding colliding labels', () => {
+    const [a, b] = data.zones;
+    const at = (x: number) => ({ x, y: 100 });
+    const placed = (name: string) =>
+      layoutOverlays(
+        [
+          { ...a!, name, area: 2 },
+          { ...b!, name: '청담', area: 1 },
+        ],
+        [],
+        (p) => at(p === a!.point ? 100 : 230),
+        { width: 600, height: 400 },
+      ).labels.filter((x) => x.showLabel);
+    expect(placed('압구정')).toHaveLength(2);
+    expect(placed('답십리·청량리·용두·제기')).toHaveLength(1);
+  });
+});
+describe('selected apartment name (디자인 5-3)', () => {
+  const zone = data.zones[0]!;
+  const apartment = { ...data.apartments[0]!, zoneId: zone.id };
+  it('keeps the name above the pin when it is clear', () => {
+    const { pins } = layoutOverlays(
+      [zone],
+      [apartment],
+      (p) => (p === zone.point ? { x: 100, y: 100 } : { x: 400, y: 300 }),
+      { width: 600, height: 400 },
+      zone.id,
+      apartment.id,
+    );
+    expect(pins[0]).toMatchObject({ showName: true, namePlacement: 'above' });
+  });
+  it('moves the name below the pin when it would cover a label', () => {
+    const { pins } = layoutOverlays(
+      [zone],
+      [apartment],
+      (p) => (p === zone.point ? { x: 100, y: 100 } : { x: 110, y: 150 }),
+      { width: 600, height: 400 },
+      zone.id,
+      apartment.id,
+    );
+    expect(pins[0]).toMatchObject({ showName: true, namePlacement: 'below' });
   });
 });
 describe('substitutable fixture camera', () => {
@@ -160,4 +227,13 @@ it('reserves the complete selected apartment name before placing neighboring nam
   );
   expect(placed.pins.find((x) => x.item.id === 'long')?.showName).toBe(true);
   expect(placed.pins.find((x) => x.item.id === 'other')?.showName).toBe(false);
+});
+describe('label house shape', () => {
+  it('matches the Figma 86px shape and stretches only between the corners', () => {
+    expect(labelHousePath(86)).toBe(
+      'M0 13.2126C0 12.3151 0.5979 11.5275 1.4624 11.2862L40.8496 0.2944C42.2563 -0.0981 43.7437 -0.0981 45.1504 0.2944L84.5376 11.2862C85.4021 11.5275 86 12.3151 86 13.2126V34.6943C86 38.008 83.3137 40.6943 80 40.6943H6C2.6863 40.6943 0 38.008 0 34.6943V13.2126Z',
+    );
+    expect(labelHousePath(108)).toContain('L51.8496 0.2944');
+    expect(labelHousePath(108)).toContain('V34.6943C108 38.008 105.3137');
+  });
 });

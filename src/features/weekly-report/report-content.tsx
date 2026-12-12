@@ -5,13 +5,17 @@ import type {
   WeeklyReportZoneChange,
 } from './contracts';
 import { ReportIcon } from './report-icon';
+import { formatTier, tierGrade } from '../../components/ui/tier';
 
 const count = new Intl.NumberFormat('ko-KR');
-// 권역 급지는 한 자리, 구 평균 급지는 최대 두 자리까지 내려온다.
-const tier = new Intl.NumberFormat('ko-KR', {
+// 권역 급지는 앱 공통 규칙대로 둘째 자리부터 버린 한 자리(디자인 1-2, `formatTier`).
+// 구 평균 급지와 경계까지 거리는 서버의 소수 둘째 자리까지 보인다 (1-2 예외, 디자이너 확인 대기).
+const precise = new Intl.NumberFormat('ko-KR', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 2,
 });
+type TierFormat = (value: number) => string;
+const average: TierFormat = (value) => precise.format(value);
 
 export function ReportStats({ report }: { report: WeeklyReportDetail }) {
   return (
@@ -109,8 +113,14 @@ function ReportRow({
   );
 }
 
-function ReportGrade({ value }: { value?: number }) {
-  const grade = value === undefined ? undefined : Math.floor(value);
+function ReportGrade({
+  value,
+  format = formatTier,
+}: {
+  value?: number;
+  format?: TierFormat;
+}) {
+  const grade = value === undefined ? undefined : tierGrade(value);
   const icon =
     grade === undefined
       ? 'grade-collecting'
@@ -132,16 +142,24 @@ function ReportGrade({ value }: { value?: number }) {
       {value === undefined ? (
         <span aria-label="민심 급지 수집 중">—</span>
       ) : (
-        tier.format(value)
+        format(value)
       )}
     </span>
   );
 }
 
-function TierChange({ before, after }: { before: number; after: number }) {
+function TierChange({
+  before,
+  after,
+  format = formatTier,
+}: {
+  before: number;
+  after: number;
+  format?: TierFormat;
+}) {
   return (
     <span className="weekly-report__caption">
-      {tier.format(before)} → {tier.format(after)}
+      {format(before)} → {format(after)}
     </span>
   );
 }
@@ -259,7 +277,7 @@ export function ReportSections({
           <ReportRow
             key={zone.zoneId}
             name={zone.zoneName}
-            context={`${zone.cityName} · ${Math.floor(zone.upperGradeBoundary)}급지까지 ${tier.format(zone.distance)}`}
+            context={`${zone.cityName} · ${Math.floor(zone.upperGradeBoundary)}급지까지 ${precise.format(zone.distance)}`}
             onSelect={onSelectZone && (() => onSelectZone(zone.zoneId))}
           >
             <ReportGrade value={zone.currentTier} />
@@ -289,8 +307,9 @@ export function ReportSections({
               <TierChange
                 before={city.previousAverageTier}
                 after={city.currentAverageTier}
+                format={average}
               />
-              <ReportGrade value={city.currentAverageTier} />
+              <ReportGrade value={city.currentAverageTier} format={average} />
             </ReportRow>
           ))}
         </ReportSection>
