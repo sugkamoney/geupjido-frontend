@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ExplorationPage } from './exploration-page';
 import { FixtureMapAdapter } from './fixture-adapter';
 import { fixtures } from './fixtures';
+import { ZONE_LEVEL_DEFAULT_CENTER } from './model';
 import type { ExplorationSource, ZoneDetail } from './types';
 
 const immediate: ExplorationSource = {
@@ -53,6 +54,16 @@ describe('exploration selection and lifecycle', () => {
       screen.queryByRole('heading', { name: '압구정' }),
     ).not.toBeInTheDocument();
     expect(document.querySelectorAll('[data-selected="true"]')).toHaveLength(0);
+  });
+  it('moves to the Seoul default centre when switching to zones without a selection', async () => {
+    const user = userEvent.setup(),
+      map = adapter(11);
+    render(<ExplorationPage adapter={map} source={immediate} />);
+    await user.click(screen.getByRole('button', { name: '권역' }));
+    await waitFor(() => expect(map.getSnapshot().zoom).toBe(12.9));
+    const { center } = map.getSnapshot();
+    expect(center.lat).toBeCloseTo(ZONE_LEVEL_DEFAULT_CENTER.lat, 6);
+    expect(center.lng).toBeCloseTo(ZONE_LEVEL_DEFAULT_CENTER.lng, 6);
   });
   it('keeps selected pin below 14.5, and district switch clears detail and pin', async () => {
     const user = userEvent.setup(),

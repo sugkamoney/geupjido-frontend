@@ -106,9 +106,17 @@ describe('RankingPanel', () => {
     );
     expect(screen.queryByRole('button', { name: '많이 오른 곳' })).toBeNull();
     expect(screen.queryByRole('button', { name: '많이 내린 곳' })).toBeNull();
-    expect(screen.getByText('유효표 49/50표')).toBeVisible();
-    expect(screen.getByText('참여자 9/10명')).toBeVisible();
-    expect(screen.getByText('권역 간 유효표 19/20표')).toBeVisible();
+    // Least-filled condition only: participants 9/10 (90%) < 19/20 < 49/50.
+    // The row button's name carries the condition and its value together.
+    const row = screen.getByRole('button', { name: /참여자 9 \/ 10명/ });
+    expect(row.querySelector('.ui-vote-progress-count')).toHaveTextContent(
+      '9 / 10명',
+    );
+    expect(row.querySelector('.ui-vote-progress-track [style]')).toHaveStyle({
+      width: '90%',
+    });
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.queryByText(/유효표/)).toBeNull();
     expect(screen.getByLabelText('순위 미정')).toBeVisible();
     expect(screen.getByLabelText('급지 미정')).toBeVisible();
     expect(screen.getByText(/아직 발표된 랭킹이 없어요/)).toBeVisible();

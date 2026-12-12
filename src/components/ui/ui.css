@@ -448,3 +448,28 @@
     text-decoration: underline;
   }
 }
+/* Figma Zone Row `Votes`: Caption/12 Regular count, 72×4 track, gap 4. */
+.ui-vote-progress {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-4);
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  font: var(--type-caption-12-regular);
+  white-space: nowrap;
+}
+.ui-vote-progress-track {
+  position: relative;
+  width: 72px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-2);
+  background: var(--bg-neutral);
+}
+.ui-vote-progress-track > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--radius-2);
+  background: var(--action-primary);
+}

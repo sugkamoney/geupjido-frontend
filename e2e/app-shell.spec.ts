@@ -74,6 +74,17 @@ test('desktop geometry follows panel and detail state at 1920', async ({
   const search = page.getByRole('searchbox');
   const searchBox = page.locator('.ui-search-field');
   expect((await searchBox.boundingBox())?.x).toBe(80);
+  // Figma Level Toggle/Vertical: right 16, 12 above zoom-in, 40×80.
+  const toggle = page.getByRole('group', { name: '지도 표시 단위' });
+  const toggleBox = (await toggle.boundingBox())!;
+  const zoomIn = (await page
+    .getByRole('button', { name: '지도 확대' })
+    .boundingBox())!;
+  expect(toggleBox).toMatchObject({ x: 1864, width: 40, height: 80 });
+  expect(zoomIn.y - (toggleBox.y + toggleBox.height)).toBe(12);
+  expect(
+    await page.locator('.shell-search-row .shell-level-toggle').count(),
+  ).toBe(0);
   await page.getByRole('button', { name: '월드컵', exact: true }).click();
   expect(
     (
@@ -253,6 +264,40 @@ test('narrow desktop search inside a detail does not obscure the remaining map f
   await page.getByRole('button', { name: '검토 상세 열기' }).click();
   const frame = page.locator('.shell-map-placeholder');
   expect((await frame.boundingBox())!.height).toBe(600);
+});
+
+test('narrow desktop keeps map controls above an open panel and detail', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Narrow desktop map controls are a desktop scenario.');
+  await page.setViewportSize({ width: 800, height: 720 });
+  await page.goto('/app-shell');
+  await page.getByRole('button', { name: '월드컵', exact: true }).click();
+  await page.getByRole('button', { name: '검토 상세 열기' }).click();
+  const controls = page.locator('.shell-map-controls');
+  for (const name of [
+    '구',
+    '권역',
+    '지도 확대',
+    '지도 축소',
+    '지도 전체 보기',
+  ]) {
+    const button = controls.getByRole('button', { name, exact: true });
+    const box = (await button.boundingBox())!;
+    // The topmost element at the button's centre must be the button itself.
+    expect(
+      await button.evaluate(
+        (element, point) =>
+          element.contains(document.elementFromPoint(point.x, point.y)),
+        { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+      ),
+    ).toBe(true);
+  }
+  await controls.getByRole('button', { name: '구', exact: true }).click();
+  await expect(
+    controls.getByRole('button', { name: '구', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('touch sheet gestures stay separate from list scrolling and keyboard activation', async ({

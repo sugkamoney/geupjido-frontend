@@ -7,6 +7,7 @@ import {
   CloseButton,
   GradeChip,
   GradeStage,
+  leastFilled,
   MapControl,
   PanelHandle,
   SearchField,
@@ -164,5 +165,21 @@ describe('common UI contracts', () => {
     expect(screen.getByText('확대 1')).toBeVisible();
     await user.click(screen.getByRole('button', { name: '예제 닫기' }));
     expect(screen.getByText('확대 0')).toBeVisible();
+  });
+});
+
+describe('leastFilled', () => {
+  it('picks the lowest ratio, caps met conditions, and keeps order on ties', () => {
+    const c = (label: string, count: number, required: number) => ({
+      label,
+      count,
+      required,
+      unit: '표' as const,
+    });
+    expect(
+      leastFilled([c('a', 49, 50), c('b', 9, 10), c('c', 19, 20)]).label,
+    ).toBe('b');
+    expect(leastFilled([c('a', 60, 50), c('b', 10, 10)]).label).toBe('a');
+    expect(leastFilled([c('a', 5, 10), c('b', 10, 20)]).label).toBe('a');
   });
 });
