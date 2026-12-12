@@ -113,3 +113,10 @@ export function formatPrice(value?: number | null) {
 export function formatArea(value?: number | null) {
   return value == null ? '—' : `${Math.round(value)}㎡`;
 }
+
+/**
+ * Where `권역` goes when no zone is selected: the centre of the Figma zoom-13
+ * example (`594:20846`, around 압구정). Designer answer 5-4 "서울 도심";
+ * whether that means this point or City Hall awaits designer confirmation.
+ */
+export const ZONE_LEVEL_DEFAULT_CENTER: LatLng = { lat: 37.527, lng: 127.028 };
