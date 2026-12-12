@@ -1,5 +1,14 @@
 import { useRef, type ComponentPropsWithoutRef } from 'react';
 
+/**
+ * Last touch/pen activation on any map target. When a tap changes the camera the
+ * tapped target can leave the page, and WebKit then sends the compatibility click
+ * to whatever target is now under the finger. A click shortly after a touch
+ * activation that was never pressed on this target is that click, not a choice.
+ */
+let lastTouchActivation = -Infinity;
+const RETARGETED_CLICK_MS = 800;
+
 /** Touch/pen selection happens on release, including platforms without synthetic click. */
 export function MapTarget({
   onActivate,
@@ -16,6 +25,7 @@ export function MapTarget({
   capture?: boolean;
 }) {
   const touch = useRef(false);
+  const pressed = useRef(false);
   const start = useRef<{ id: number; x: number; y: number } | undefined>(
     undefined,
   );
@@ -24,6 +34,7 @@ export function MapTarget({
       {...props}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
+        pressed.current = true;
         if (capture) event.currentTarget.setPointerCapture?.(event.pointerId);
         touch.current =
           event.pointerType === 'touch' || event.pointerType === 'pen';
@@ -42,8 +53,10 @@ export function MapTarget({
           origin.id === event.pointerId &&
           Math.hypot(event.clientX - origin.x, event.clientY - origin.y) < 6 &&
           canActivate()
-        )
+        ) {
+          lastTouchActivation = performance.now();
           onActivate();
+        }
       }}
       // Layout can place another control under the released finger in WebKit.
       // Touch activation already happened on pointerup; suppress its retargeted click.
@@ -52,7 +65,15 @@ export function MapTarget({
         start.current = undefined;
       }}
       onClick={(event) => {
+        const wasPressed = pressed.current;
+        pressed.current = false;
         if (event.detail !== 0 && touch.current) return;
+        if (
+          event.detail !== 0 &&
+          !wasPressed &&
+          performance.now() - lastTouchActivation < RETARGETED_CLICK_MS
+        )
+          return;
         if (canActivate() || event.detail === 0) onActivate();
       }}
     />

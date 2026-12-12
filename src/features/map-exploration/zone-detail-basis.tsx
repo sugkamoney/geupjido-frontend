@@ -1,7 +1,7 @@
 import { GradeCard } from '../../components/ui';
 import type { Apartment, Zone } from './types';
 import { useMapBasis } from '../map-basis/context';
-import { basisLabel } from '../map-basis/model';
+import { basisLabel, COLLECTING_VALUE } from '../map-basis/model';
 
 /** Figma Grade Card: one card for the basis on screen; collecting is gray. */
 export function ZoneGradeCard({ zone }: { zone: Zone }) {
@@ -21,7 +21,14 @@ export function ZoneGradeCard({ zone }: { zone: Zone }) {
   return (
     <GradeCard
       grade={view.grade}
-      value={view.collecting ? '모으는 중' : view.value}
+      value={
+        view.collecting
+          ? '모으는 중'
+          : // 칩은 `—`(디자인 QA L1), 큰 급지 카드는 글자로 알린다.
+            view.value === COLLECTING_VALUE
+            ? '정보 없음'
+            : view.value
+      }
       label={basisLabel[basis]}
       rankText={view.detail}
       data-collecting={view.collecting || undefined}

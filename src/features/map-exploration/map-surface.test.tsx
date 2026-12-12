@@ -71,6 +71,17 @@ describe('map hover and input isolation', () => {
     act(() => vi.advanceTimersByTime(100));
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
+  it('ignores the retargeted click that lands on another label after a touch selection', () => {
+    const { onLabel } = setup(),
+      first = screen.getByRole('button', { name: '권역 압구정' }),
+      second = screen.getByRole('button', { name: '권역 청담' });
+    pointer(first, 'pointerdown');
+    pointer(first, 'pointerup');
+    // WebKit: the tapped label left the page, so its compatibility click hits a new label.
+    fireEvent.click(second, { detail: 1 });
+    expect(onLabel).toHaveBeenCalledOnce();
+    expect(onLabel.mock.calls[0]![0]).toMatchObject({ name: '압구정' });
+  });
   it('allows jittering taps without moving the camera or losing selection', () => {
     const { adapter, onLabel } = setup(),
       label = screen.getByRole('button', { name: '권역 압구정' });
