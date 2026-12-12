@@ -55,11 +55,13 @@ it.each([
     expect(await screen.findByText(status)).toBeInTheDocument();
     const collection = screen.getByRole('region', { name: '표를 모으는 중' });
     // One bar for the least-filled condition: cross-zone 16/20 (80%).
-    const bar = within(collection).getByRole('progressbar', {
-      name: '권역 간 유효표',
+    const row = within(collection).getByRole('button', {
+      name: /권역 간 유효표 16 \/ 20표/,
     });
-    expect(bar).toHaveAttribute('aria-valuenow', '16');
-    expect(bar.closest('.ui-vote-progress')).toHaveTextContent('16 / 20표');
+    expect(row.querySelector('.ui-vote-progress-count')).toHaveTextContent(
+      '16 / 20표',
+    );
+    expect(within(collection).queryByRole('progressbar')).toBeNull();
     expect(within(collection).queryByText(/50표|10명/)).toBeNull();
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
   },
