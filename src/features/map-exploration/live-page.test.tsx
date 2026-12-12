@@ -361,7 +361,7 @@ describe('live exploration route', () => {
     await waitFor(() =>
       expect(api.zone).toHaveBeenCalledWith('zone-v', expect.anything()),
     );
-    expect(screen.getByText(/투표 점수 기준 순위/)).toBeVisible();
+    expect(screen.getByText('투표 점수가 높은 순이에요.')).toBeVisible();
 
     fireEvent.click(screen.getByRole('button', { name: '권역 예시권역' }));
     await waitFor(() =>
@@ -370,7 +370,11 @@ describe('live exploration route', () => {
       ),
     );
     expect(card()).not.toHaveAttribute('data-grade');
-    expect(screen.getByText(/민심 순위는 표가 모이면 나와요/)).toBeVisible();
+    expect(
+      screen.getByText(
+        '민심 순위는 표가 모이면 나와요. 지금은 넓이당 가격이 높은 순이에요.',
+      ),
+    ).toBeVisible();
 
     fireEvent.click(screen.getByRole('radio', { name: '초기 급지' }));
     expect(card()).toHaveTextContent('초기 급지2.110개 권역 중 2위');

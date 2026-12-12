@@ -26,8 +26,15 @@
 [`MapStatusCard`](../../src/features/map-status/map-status-card.tsx)는
 `basis`, `data`, `phase`, `onRetry`를 받는다. 지도 화면에서 검증된 최근 응답과
 쿼리 상태를 함께 전달하며, 갱신과 갱신 실패 중에도 최근 응답을 계속 전달한다.
-카드는 동일한 응답으로 접힘과 펼침을 렌더링한다. 예약 경과 시의 타이머는
-민심 카드의 표시만 바꾸며, 완료 시각과 다음 예약은 서버 응답을 사용한다.
+카드는 동일한 응답으로 접힘과 펼침을 렌더링한다. 민심 카드의 남은 시간 배지와
+예약 경과 표시는 `useReservationCountdown`이 `useSyncExternalStore`로 시계를 구독해
+만든다. 남은 시간의 분 경계마다 타이머 하나를 다시 걸고, `visibilitychange`에서
+다시 읽어 백그라운드 탭의 타이머 지연을 보정한다. 예약이 지난 뒤에는 배지가 바뀌지 않으므로
+다음 KST 자정마다(한국은 일광 절약 시간이 없어 UTC+9 고정) 타이머를 다시 걸어 날짜 표기만 갱신한다. 스냅샷은 배지와 예약 시각(`내일` 여부 포함)을
+합친 문자열이라 문구가 바뀔 때만 다시 그리고, 자정(KST)을 지나는 분 경계에서 `내일`이
+빠진다. 예약 시각은 `Asia/Seoul` 달력 날짜를 비교해 오늘·내일·날짜를 고른다. 타이머는 표시만 바꾸며 완료 시각과 다음 예약은 서버 응답을
+사용하고, 예약 경과 뒤에도 상태를 다시 조회하지 않는다. 표기 규칙은
+[상태 카드](../product/map-status-card.md#다음-반영까지-남은-시간)를 따른다.
 
 카드는 부모의 가용 폭으로 줄어들고 팝오버 본문은 높이가 부족할 때 내부 스크롤된다.
 부모에서 가용 높이를 제한할 경우 `--map-status-available-height`를 지정할 수 있다.
@@ -54,7 +61,7 @@
 ## 로컬 검증과 연결
 
 - `pnpm test src/features/map-status/query.test.ts`로 GET 경로, 취소 신호 전달, 정상 스냅샷, 첫 발행 전, 예약 없음, HTTP 실패 및 잘못된 응답을 검사한다.
-- `pnpm test src/features/map-status/map-status-card.test.tsx`로 급지 정렬, 시간 표시, 상태 전이와 키보드·바깥 클릭 동작을 검사한다.
+- `pnpm test src/features/map-status/map-status-card.test.tsx`로 급지 정렬, 시간 표시, 상태 전이와 키보드·바깥 클릭 동작을 검사한다. 남은 시간 배지는 가짜 시계로 KST 자정 전후 `내일` 전환·정각 아닌 분·자정 `오전 12시`, 분 올림·시간/일 버림·분 경계 갱신·탭 복귀 재계산·경과 시 숨김을 고정한다.
 - `pnpm check`로 전체 단위 테스트와 빌드를 검사한다. Fixture의 필수 필드와 열거값은 생성 타입을 바탕으로 타입 검사한다. 고정 명세에 빠진 상세의 세 nullable 필드는 backend 응답 DTO에 맞춰 fixture 타입에 명시했다.
 - `src/features/weekly-report/fixtures.ts`에서 `weeklyReportListFixtures[state]`를 선택할 수 있다. `COLLECTING`에는 발행본 없이 수집 권역이 있고, `PREPARING`과 `DELAYED`에는 새 마감본의 공개 대기 또는 지연 중에도 기존 발행본 3건이 남아 있다.
 - `PUBLISHED` 목록의 첫 행부터 `weeklyReportDetailFixtures.latest`, `.previous`, `.first`를 ID로 따라가며 탐색을 확인할 수 있다. 최신 발행본은 비교 목록에 행이 있고 중간 발행본은 0곳과 빈 비교 목록을 표시하며 첫 발행본은 변경 수가 `null`이다.
