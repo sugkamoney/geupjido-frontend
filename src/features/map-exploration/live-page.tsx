@@ -5,7 +5,7 @@ import {
   useSyncExternalStore,
   type ComponentType,
 } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { MapStatusSlot, type MapStatusCardProps } from './map-status-slot';
 import { MapBasisSlot } from './map-basis-slot';
 import { MapBasisContext } from '../map-basis/context';
@@ -118,9 +118,13 @@ function LiveMap({
   }, []);
   const zonesEnabled = !!viewport && viewport.zoom >= 12.5;
   const pinsEnabled = !!viewport && viewport.zoom >= 14.5;
+  // A new viewport is a new query key. Keep the last result on screen until the
+  // new one arrives so labels and pins do not blink on every camera move. The
+  // zoom gates below still drop zones/pins outside their levels.
   const zones = useQuery({
     queryKey: ['map', 'zones', viewport?.bounds],
     enabled: zonesEnabled,
+    placeholderData: keepPreviousData,
     queryFn: ({ signal }) => api.zones(viewport!.bounds, signal),
     retry,
     retryDelay: 300,
@@ -128,6 +132,7 @@ function LiveMap({
   const pins = useQuery({
     queryKey: ['map', 'complexes', viewport?.bounds],
     enabled: pinsEnabled,
+    placeholderData: keepPreviousData,
     queryFn: ({ signal }) => api.complexes(viewport!.bounds, signal),
     retry,
     retryDelay: 300,

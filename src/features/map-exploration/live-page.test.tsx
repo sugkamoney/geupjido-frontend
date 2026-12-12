@@ -9,7 +9,12 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LiveExplorationPage } from './live-page';
 import { createMapApi } from './api/client';
-import { cityRecord, detailRecord, zoneRecord } from './api/test-data';
+import {
+  cityRecord,
+  detailRecord,
+  pinRecord,
+  zoneRecord,
+} from './api/test-data';
 import { parseCities, parseZoneDetail, parseZones } from './api/validation';
 import { FixtureMapAdapter } from './fixture-adapter';
 import type { MapStatusCardProps } from './map-status-slot';
@@ -280,6 +285,74 @@ describe('live exploration route', () => {
     expect(
       screen.queryByRole('button', { name: '권역 예시권역' }),
     ).not.toBeInTheDocument();
+  });
+  it('keeps current zone and pin labels while the next viewport loads', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 1000,
+      bottom: 800,
+      width: 1000,
+      height: 800,
+      toJSON() {},
+    });
+    const pending = () => new Promise<never>(() => {});
+    const api = {
+      ...createMapApi(),
+      cities: async () => parseCities([cityRecord]),
+      zones: vi
+        .fn()
+        .mockResolvedValueOnce(parseZones([zoneRecord]))
+        .mockImplementation(pending),
+      complexes: vi
+        .fn()
+        .mockResolvedValueOnce([
+          { ...pinRecord, location: { longitude: 127.002, latitude: 37.499 } },
+        ])
+        .mockImplementation(pending),
+    };
+    const map = new FixtureMapAdapter();
+    map.center({ lat: 37.5, lng: 127 }, 15);
+    mount(api, map);
+    await screen.findByRole('button', { name: '권역 예시권역' });
+    await screen.findByRole('button', { name: /^지도 단지 / });
+    // A small pan: a new viewport and a new request that has not answered yet.
+    act(() => map.pan({ x: 20, y: 0 }));
+    await waitFor(() => expect(api.zones).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(api.complexes).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('button', { name: '권역 예시권역' })).toBeVisible();
+    expect(screen.getByRole('button', { name: /^지도 단지 / })).toBeVisible();
+  });
+  it('drops zone labels below the zone level even while a request is pending', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 1000,
+      bottom: 800,
+      width: 1000,
+      height: 800,
+      toJSON() {},
+    });
+    const api = {
+      ...createMapApi(),
+      cities: async () => parseCities([cityRecord]),
+      zones: vi.fn(async () => parseZones([zoneRecord])),
+    };
+    const map = new FixtureMapAdapter();
+    map.center({ lat: 37.5, lng: 127 }, 13);
+    mount(api, map);
+    await screen.findByRole('button', { name: '권역 예시권역' });
+    act(() => map.center({ lat: 37.5, lng: 127 }, 12));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: '권역 예시권역' }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole('button', { name: '구 예시구' })).toBeVisible();
   });
   it('switches labels, detail and status card to the vote basis without refetching status', async () => {
     vi.stubGlobal(
