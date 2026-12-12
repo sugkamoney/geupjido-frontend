@@ -30,3 +30,5 @@
 - [QA-FE-013: 터치 선택 뒤 지도로 떨어지는 click](QA-FE-013-touch-selection-ghost-click.md)
 - [QA-FE-014: 화면 검증은 다 통과했는데 왜 E2E가 30초 timeout으로 끝날까?](QA-FE-014-https-test-server-close-hang.md)
 - [QA-FE-015: 화면을 줄였는데 검색 dialog 높이만 예전 값으로 읽힌 이유](QA-FE-015-visual-viewport-height-e2e-wait.md)
+- [QA-FE-016: 자동 QA는 AI가 매번 테스트하게 하면 되나?](QA-FE-016-auto-qa-approach.md)
+- [QA-FE-017: 자동 QA가 화면 전환과 애니메이션도 확인하나?](QA-FE-017-transition-and-motion-tests.md)
