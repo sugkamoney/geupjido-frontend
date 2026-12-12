@@ -1,6 +1,6 @@
 # 지도 급지 기준 스위치 구조
 
-> 상태: 데스크톱 구현·자동 검증 · 실제 API·NAVER 수동 smoke 별도 · 버전: 0.2 · 갱신: 2026-12-04
+> 상태: 데스크톱 구현·자동 검증 · 실제 API·NAVER 수동 smoke 별도 · 버전: 0.3 · 갱신: 2026-12-12
 
 지도 화면(`/`, `/map-exploration`)의 데스크톱 급지 기준 스위치(초기 / 민심)와 기준 변경 토스트, 기준에 따라 바뀌는 라벨·마우스 카드·권역 상세·검색 결과·상태 카드의 구조를 기록한다. 제품 동작은 [지도 탐색 요구사항](../product/specs/map-exploration/requirements.md#급지-기준-초기민심), 결정 이유는 [ADR-011](../history/ADR-011-map-basis-render-time-views.md)을 따른다.
 
@@ -27,7 +27,7 @@
 
 | 대상 | 초기 급지 | 민심 급지 (`voteTier`가 있을 때) | 민심 급지 (`voteTier=null`) |
 | --- | --- | --- | --- |
-| 권역 칩 | `initialTier` 소수 첫째 자리, 색은 정수부 | `voteTier` 같은 방식 | `—`, 중립색(bg/neutral·text/tertiary). 급지 없는 칩·카드의 색은 [`ui.css`](../../src/components/ui/ui.css)의 `.ui-grade:not([data-grade])` 하나가 정한다 |
+| 권역 칩 | `initialTier`를 소수 둘째 자리부터 버린 한 자리, 색은 그 표시값의 정수부([`tier.ts`](../../src/components/ui/tier.ts)). 값이 없으면 `—` 중립색 | `voteTier` 같은 방식 | `—`, 중립색(bg/neutral·text/tertiary). 급지 없는 칩·카드의 색은 [`ui.css`](../../src/components/ui/ui.css)의 `.ui-grade:not([data-grade])` 하나가 정한다 |
 | 권역 카드 줄 | `{initialRankTotal}곳 중 {initialRank}위` | `{voteRankTotal}곳 중 {voteRank}위` | `표가 더 모이면 나와요` |
 | 권역 상세 카드 | `{initialRankTotal}개 권역 중 {initialRank}위` | `급지가 나온 {voteRankTotal}곳 중 {voteRank}위` | 값 `모으는 중`, `표가 더 모이면 급지가 나와요` |
 | 구 칩·카드 줄 | `initialTier`, `권역 {initialTierZoneCount}곳 평균` | `voteTier`, `표가 모인 {voteTierZoneCount}곳 평균` | `—`, `표가 더 모이면 나와요` |
@@ -97,5 +97,6 @@ basis 아이콘은 export의 프레임 배경을 빼고 아이콘 path와 14×14
 
 | 버전 | 날짜 | 변경 |
 | --- | --- | --- |
+| 0.3 | 2026-12-12 | 급지 숫자 버림·표시값 기준 색, 초기 급지 없음 `—` (디자인 답 1-2·L1) |
 | 0.2 | 2026-12-04 | 리뷰 수정: 모으는 중 칩·카드 중립색 적용(지도 CSS의 이전 덮어쓰기 제거), 숨긴 스위치를 상태 카드 장애물에서 제외, Escape 전파·수정 키·초점 기준 방향키, 마우스 카드 비활성 아이콘 색 |
 | 0.1 | 2026-12-02 | 데스크톱 기준 스위치·토스트, 기준별 라벨·마우스 카드·상세·검색·상태 카드 연결 |
