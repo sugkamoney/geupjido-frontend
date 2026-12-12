@@ -5,6 +5,7 @@ import {
   GradeChip,
   tierGrade,
   truncateTier,
+  VoteProgress,
 } from '../../components/ui';
 import chevronDown from './assets/chevron-down.svg?no-inline';
 import homeHeart from './assets/home-heart.svg?no-inline';
@@ -178,6 +179,31 @@ function RankingZoneRow({
             hasPreviousPublication={hasPreviousPublication}
           />
         )}
+        {collecting && (
+          <VoteProgress
+            className="ranking-progress"
+            conditions={[
+              {
+                label: '유효표',
+                count: zone.validVoteCount,
+                required: 50,
+                unit: '표',
+              },
+              {
+                label: '참여자',
+                count: zone.participantCount,
+                required: 10,
+                unit: '명',
+              },
+              {
+                label: '권역 간 유효표',
+                count: zone.crossZoneVoteCount,
+                required: 20,
+                unit: '표',
+              },
+            ]}
+          />
+        )}
         <GradeChip
           className="ranking-grade"
           grade={grade}
@@ -186,13 +212,6 @@ function RankingZoneRow({
             zone.tier === null ? '급지 미정' : `급지 ${formatTier(zone.tier)}`
           }
         />
-        {collecting && (
-          <span className="ranking-progress">
-            <span>유효표 {zone.validVoteCount}/50표</span>
-            <span>참여자 {zone.participantCount}/10명</span>
-            <span>권역 간 유효표 {zone.crossZoneVoteCount}/20표</span>
-          </span>
-        )}
       </button>
     </li>
   );

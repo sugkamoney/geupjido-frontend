@@ -575,3 +575,16 @@
     display: none;
   }
 }
+
+/* Figma Panel/List Title: the complex count sits gray at the title's right end. */
+.shell-list-title h3:has(> .exploration-list-count) {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+.exploration-list-count {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+  font: var(--type-caption-12-regular);
+}

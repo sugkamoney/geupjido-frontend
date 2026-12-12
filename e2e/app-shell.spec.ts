@@ -74,6 +74,17 @@ test('desktop geometry follows panel and detail state at 1920', async ({
   const search = page.getByRole('searchbox');
   const searchBox = page.locator('.ui-search-field');
   expect((await searchBox.boundingBox())?.x).toBe(80);
+  // Figma Level Toggle/Vertical: right 16, 12 above zoom-in, 40×80.
+  const toggle = page.getByRole('group', { name: '지도 표시 단위' });
+  const toggleBox = (await toggle.boundingBox())!;
+  const zoomIn = (await page
+    .getByRole('button', { name: '지도 확대' })
+    .boundingBox())!;
+  expect(toggleBox).toMatchObject({ x: 1864, width: 40, height: 80 });
+  expect(zoomIn.y - (toggleBox.y + toggleBox.height)).toBe(12);
+  expect(
+    await page.locator('.shell-search-row .shell-level-toggle').count(),
+  ).toBe(0);
   await page.getByRole('button', { name: '월드컵', exact: true }).click();
   expect(
     (

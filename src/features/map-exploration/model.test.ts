@@ -237,3 +237,11 @@ describe('label house shape', () => {
     expect(labelHousePath(108)).toContain('V34.6943C108 38.008 105.3137');
   });
 });
+
+describe('formatArea', () => {
+  it('rounds to whole square meters with the m² unit used across the app', async () => {
+    const { formatArea } = await import('./model');
+    expect(formatArea(84.96)).toBe('85m²');
+    expect(formatArea(null)).toBe('—');
+  });
+});
