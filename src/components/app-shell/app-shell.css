@@ -448,8 +448,10 @@
     top: auto;
     bottom: 100%;
   }
+  /* The detail reaches the right edge here, so keep search and map controls
+     (level toggle, zoom, fit) above it. */
   .app-shell[data-detail-open='true'] .shell-search-input-row,
-  .app-shell[data-detail-open='true'] .shell-level-toggle {
+  .app-shell[data-detail-open='true'] .shell-map-controls {
     z-index: 40;
   }
 }

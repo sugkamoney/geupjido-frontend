@@ -19,20 +19,15 @@ export function VoteProgress({
 }) {
   const condition = leastFilled(conditions);
   const text = `${number.format(condition.count)} / ${number.format(condition.required)}${condition.unit}`;
+  // Rows using this sit inside buttons, whose children are presentational, so
+  // the condition and value reach assistive tech as plain text in the name.
   return (
     <span className={`ui-vote-progress ${className}`}>
+      <span className="sr-only">{`${condition.label} ${text}`}</span>
       <span className="ui-vote-progress-count" aria-hidden="true">
         {text}
       </span>
-      <span
-        className="ui-vote-progress-track"
-        role="progressbar"
-        aria-label={condition.label}
-        aria-valuemin={0}
-        aria-valuemax={condition.required}
-        aria-valuenow={Math.min(condition.count, condition.required)}
-        aria-valuetext={text}
-      >
+      <span className="ui-vote-progress-track" aria-hidden="true">
         <span style={{ width: `${conditionRatio(condition) * 100}%` }} />
       </span>
     </span>

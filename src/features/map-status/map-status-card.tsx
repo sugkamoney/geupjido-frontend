@@ -112,10 +112,20 @@ type Countdown = { elapsed: boolean; label: string | null; time: string };
 const ELAPSED = '\u0000elapsed';
 const SEPARATOR = '\u0001';
 
+const DAY = 24 * 60 * MINUTE;
+// Korea has no daylight saving time, so KST is always UTC+9.
+const KST_OFFSET = 9 * 60 * MINUTE;
+
+/** Time until the next 00:00 KST, when the reservation's day word changes. */
+function untilKoreanMidnight(now: number) {
+  return DAY - ((now + KST_OFFSET) % DAY);
+}
+
 /**
  * Re-reads the clock at each minute boundary of the remaining time (where the
  * label can change) and when the tab becomes visible, since background tabs
- * throttle timers.
+ * throttle timers. After the reservation passes, the badge no longer changes
+ * but the day word does, so it keeps waking at each KST midnight.
  */
 function useReservationCountdown(instant?: string | null): Countdown {
   const deadline = instant ? Date.parse(instant) : NaN;
@@ -123,16 +133,18 @@ function useReservationCountdown(instant?: string | null): Countdown {
     (notify: () => void) => {
       if (!Number.isFinite(deadline)) return () => {};
       let timer: ReturnType<typeof setTimeout>;
-      function schedule() {
-        const remaining = deadline - Date.now();
-        notify();
-        if (remaining > 0)
-          timer = setTimeout(schedule, remaining % MINUTE || MINUTE);
+      function delay() {
+        const now = Date.now();
+        const remaining = deadline - now;
+        return remaining > 0
+          ? remaining % MINUTE || MINUTE
+          : untilKoreanMidnight(now);
       }
-      timer = setTimeout(
-        schedule,
-        Math.max(deadline - Date.now(), 0) % MINUTE || MINUTE,
-      );
+      function tick() {
+        notify();
+        timer = setTimeout(tick, delay());
+      }
+      timer = setTimeout(tick, delay());
       document.addEventListener('visibilitychange', notify);
       return () => {
         clearTimeout(timer);
