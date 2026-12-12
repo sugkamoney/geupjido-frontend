@@ -323,6 +323,29 @@
   color: var(--text-primary);
   font: var(--type-body-14-semibold);
 }
+/* Figma Level Toggle/Vertical: 40×80, two 40×40 cells, radius 8. */
+.shell-level-toggle[data-orientation='vertical'] {
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-8);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-float-2);
+}
+.shell-level-toggle[data-orientation='vertical'] button {
+  width: var(--size-40);
+  height: var(--size-40);
+  min-height: 0;
+  border-radius: 0;
+  font: var(--type-body-13-medium);
+}
+.shell-level-toggle[data-orientation='vertical'] button + button {
+  border-top: var(--stroke-1) solid var(--border-default);
+}
+.shell-level-toggle[data-orientation='vertical'] button[aria-pressed='true'] {
+  font: var(--type-body-13-semibold);
+}
 .shell-search-results {
   position: absolute;
   top: 52px;
@@ -344,7 +367,13 @@
   z-index: 20;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+}
+/* Figma: level toggle 12 above zoom-in, fit 16 below zoom-out. */
+.shell-map-controls > .shell-level-toggle + .shell-zoom-controls {
+  margin-top: var(--space-12);
+}
+.shell-map-controls > .shell-zoom-controls + .ui-map-control {
+  margin-top: var(--space-16);
 }
 .shell-zoom-controls {
   display: flex;

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MapControl, PanelHandle } from '../ui';
+import { LevelToggle } from './level-toggle';
 import { ShellNavigation } from './shell-navigation';
 import { DetailPanel, RailPanel, TimelinePanel } from './shell-panels';
 import { ShellSearchRow } from './shell-search';
@@ -333,6 +334,13 @@ export function AppShell({
           data-layout-region
           aria-label="지도 조작"
         >
+          {!compact && (
+            <LevelToggle
+              level={detail ? 'zone' : level}
+              onLevelChange={changeLevel}
+              orientation="vertical"
+            />
+          )}
           <div className="shell-zoom-controls">
             <MapControl
               icon="Plus"
