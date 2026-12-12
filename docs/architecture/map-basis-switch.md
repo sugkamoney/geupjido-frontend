@@ -35,7 +35,7 @@
 - 초기 급지가 없으면 기존처럼 `정보 없음`·중립색이다. 순위가 `null`이면 `순위 정보 없음`이다.
 - 프런트는 급지·순위·전환 여부·평균을 계산하지 않는다. `voteTier=null`을 초기 급지로 대체하지 않는다.
 - 선택 권역·검색 대상·상세 응답·랭킹 preload처럼 상태로 보관된 `Zone` 객체도 `views`를 함께 가지므로, 기준을 바꾸면 재요청 없이 즉시 같은 기준으로 다시 그린다.
-- 단지 순위(`zoneRank`)는 서버가 권역의 `rankingBasis`로 매긴 값이다. 화면 기준에 맞춰 다시 정렬하지 않고 안내 문구로 어떤 순위인지 밝힌다: `VOTE`면 투표 점수 순위, `INITIAL`이면 초기 기준에서 ㎡당 대표 가격 순위, 민심 기준에서는 `민심 순위는 표가 모이면 나와요 · 지금은 ㎡당 대표 가격 기준 순위`.
+- 단지 순위(`zoneRank`)는 서버가 권역의 `rankingBasis`로 매긴 값이다. 화면 기준에 맞춰 다시 정렬하지 않고 안내 문구로 어떤 순위인지 밝힌다: `VOTE`면 투표 점수 순위, `INITIAL`이면 넓이당 대표 가격 순위다. 문구는 [지도 탐색 요구사항](../product/specs/map-exploration/requirements.md#상세와-데이터가-없는-상태)의 목록 부제 표를 따른다.
 
 생성 타입([`generated.ts`](../../src/features/map-exploration/api/generated.ts), OpenAPI 사본 2026-11-20)에 `voteTier`·`voteRank`·`voteRankTotal`·`voteTierZoneCount`·`rankingBasis`가 이미 있고 런타임 검증도 이 필드를 확인한다. 타입 재생성은 필요하지 않았다.
 

@@ -57,8 +57,12 @@ export function buildZoneDetail({
     listTitle: (
       <>
         <h3>
-          권역 안 단지 순위{' '}
-          <span>{value ? `${value.apartments.length}곳` : ''}</span>
+          권역 안 단지 순위
+          {value && (
+            <span className="exploration-list-count">
+              {value.apartments.length}곳
+            </span>
+          )}
         </h3>
         {zone.live ? (
           <RankingNote zone={zone} />

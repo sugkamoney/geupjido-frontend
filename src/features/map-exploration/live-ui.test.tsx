@@ -264,7 +264,17 @@ describe('live data in the existing exploration screen', () => {
     await screen.findByRole('button', { name: '목록 단지 예시단지' });
     expect(screen.getByText('초기 급지')).toBeVisible();
     expect(screen.getByText('서울특별시 › 예시구')).toBeVisible();
-    expect(screen.getByText(/㎡당 대표 가격/)).toBeVisible();
+    expect(screen.getByText('넓이당 가격이 높은 순이에요.')).toBeVisible();
+    expect(
+      screen.getByText(
+        '초기 급지는 표가 모이기 전 서비스가 처음 매긴 급지예요.',
+      ),
+    ).toBeVisible();
+    const title = screen.getByRole('heading', { name: /권역 안 단지 순위/ });
+    expect(title).toHaveTextContent(/^권역 안 단지 순위1곳$/);
+    expect(title.querySelector('.exploration-list-count')).toHaveTextContent(
+      '1곳',
+    );
     expect(screen.queryByText('예시')).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: '이 권역 단지 비교하기' }),
