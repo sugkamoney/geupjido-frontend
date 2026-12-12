@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent, type RefObject } from 'react';
 import { CloseButton, SearchField } from '../ui';
+import { LevelToggle } from './level-toggle';
 import type { DisplayLevel, ShellSearch } from './types';
 
 export function ShellSearchRow({
@@ -117,25 +118,12 @@ export function ShellSearchRow({
         />
         {editing && <CloseButton label="검색 닫기" onClick={close} />}
       </div>
-      {!editing && (
-        <div
-          className="shell-level-toggle"
-          role="group"
-          aria-label="지도 표시 단위"
-        >
-          <button
-            aria-pressed={level === 'gu'}
-            onClick={() => onLevelChange('gu')}
-          >
-            구
-          </button>
-          <button
-            aria-pressed={level === 'zone'}
-            onClick={() => onLevelChange('zone')}
-          >
-            권역
-          </button>
-        </div>
+      {compact && !editing && (
+        <LevelToggle
+          level={level}
+          onLevelChange={onLevelChange}
+          orientation="horizontal"
+        />
       )}
       {(search.resultsOpen ?? (editing || !!search.value)) && (
         <div

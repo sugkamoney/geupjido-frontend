@@ -1,4 +1,5 @@
 import type { Grade } from '../../components/ui/grade';
+import { formatTier, tierGrade } from '../../components/ui/tier';
 
 /** 지도에서 급지를 읽는 기준. 사용자 노출 문구는 `초기 급지` / `민심 급지`. */
 export type MapBasis = 'initial' | 'vote';
@@ -33,14 +34,14 @@ export type BasisViews = Record<MapBasis, GradeView>;
 
 export const COLLECTING_VALUE = '—';
 
-/** Display a server tier value. The floor only selects the color band. */
+/**
+ * Display a server tier value: truncated to one decimal, colored by the shown
+ * value (`components/ui/tier.ts`). No tier → the neutral `—` chip (디자인 L1).
+ */
 export function tierValue(value: number | null) {
   return {
-    grade:
-      value !== null && value >= 1 && value < 6
-        ? (Math.floor(value) as Grade)
-        : undefined,
-    value: value === null ? '정보 없음' : value.toFixed(1),
+    grade: tierGrade(value),
+    value: value === null ? COLLECTING_VALUE : formatTier(value),
   };
 }
 

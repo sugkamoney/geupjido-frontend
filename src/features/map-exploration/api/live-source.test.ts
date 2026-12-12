@@ -39,14 +39,22 @@ describe('live exploration sources', () => {
       ne: { lat: 38, lng: 128 },
     });
     const zone = toZone(parseZones([{ ...zoneRecord, initialTier: null }])[0]!);
+    // 디자인 L1: 초기 급지가 없으면 글자 대신 회색 `—` 칩.
     expect(zone).toMatchObject({
-      value: '정보 없음',
+      value: '—',
       grade: undefined,
       rating: { initialTier: null, voteTier: null },
     });
     expect(zone.bounds).toBeUndefined();
     expect(zone.area).toBe(2685802.872975988);
     expect(zone.geometry).toBeUndefined();
+  });
+  it('shows tiers truncated to one decimal and colors by the shown value', () => {
+    const zone = toZone(
+      parseZones([{ ...zoneRecord, initialTier: 1.97, voteTier: 2.05 }])[0]!,
+    );
+    expect(zone).toMatchObject({ value: '1.9', grade: 1 });
+    expect(zone.views?.vote).toMatchObject({ value: '2.0', grade: 2 });
   });
   it('prioritizes selected then larger measured zones when live labels overlap', () => {
     const zones = parseZones([
@@ -161,7 +169,7 @@ describe('basis views', () => {
       },
       vote: {
         grade: 1,
-        value: '1.5',
+        value: '1.4',
         summary: '91곳 중 3위',
         detail: '급지가 나온 91곳 중 3위',
         collecting: false,

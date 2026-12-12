@@ -1,6 +1,6 @@
 # 디자인 시스템 코드 기반
 
-> 상태: develop 통합 완료 (PR #2 · 2c3a1f4) · 버전: 1.2 · 갱신: 2026-10-13
+> 상태: develop 통합 완료 (PR #2 · 2c3a1f4) · 버전: 1.3 · 갱신: 2026-12-12
 
 ## 목적과 경계
 
@@ -18,6 +18,10 @@ React·TS strict·Vite·Tailwind의 기존 구성을 유지한다.
 3. `src/components/ui/`에 Button, GradeChip, GradeStage, GradeCard,
    SearchField, CloseButton, PanelHandle, MapControl을 구현한다.
    native button/input의 속성·ref·이벤트를 유지하며 상태는 브라우저에서 유도한다.
+   2026-12-12 `VoteProgress`(Figma `Zone Row`의 `Votes`, "79 / 80표" + 72×4 막대)와
+   `leastFilled`(가장 덜 찬 조건 선택)를 더했다. 랭킹과 리포트의 모으는 중 행이 함께 쓴다.
+   행이 버튼이라 안쪽 `progressbar`는 노출되지 않으므로(버튼 자식은 presentational), `sr-only` 글자
+   `조건 이름 현재 / 목표`가 버튼 이름에 들어가고 보이는 글자와 막대는 `aria-hidden`이다.
 4. `/design-system` 카탈로그에서 variant와 키보드·터치·작은 화면을 검증한다.
    홈 제품 흐름은 초기화 상태를 유지한다.
 5. RTL 상호작용, 운영 빌드 Playwright, Figma 시각 대조 후 문서·커밋을 정리한다.
@@ -196,3 +200,4 @@ visible focus와 native 키보드 활성화를 제공하고 hover는 hover 가�
 | 1.0 | 2026-10-13 | 공통 UI 구현·토큰·원본 대응·사용법·검증과 후속 범위 기록 |
 | 1.1 | 2026-10-13 | 공통 UI를 components 레이어로 import하고 기본 스타일을 base로 정리, 유틸리티·반응형 회귀 검사 추가 |
 | 1.2 | 2026-10-13 | PR #2 develop 통합 완료 상태와 후속 앱 화면 틀/자산 안내 갱신 |
+| 1.3 | 2026-12-12 | 모으는 중 표 막대 `VoteProgress`·`leastFilled` 추가 |

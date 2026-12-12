@@ -293,7 +293,7 @@ test('existing map uses server search, real detail and list selection on desktop
   await expect(field).toHaveValue('a'.repeat(80));
   await field.fill('없는검색');
   await expect(
-    page.getByText("'없는검색'에 맞는 권역 · 구 · 단지가 없습니다"),
+    page.getByText("'없는검색'에 맞는 권역 · 구 · 단지가 없어요"),
   ).toBeVisible();
   if (isMobile) {
     await expect(page.locator('.exploration-status-card-slot')).toHaveCount(0);

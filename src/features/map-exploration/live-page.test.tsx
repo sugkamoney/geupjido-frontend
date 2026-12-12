@@ -9,7 +9,12 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LiveExplorationPage } from './live-page';
 import { createMapApi } from './api/client';
-import { cityRecord, detailRecord, zoneRecord } from './api/test-data';
+import {
+  cityRecord,
+  detailRecord,
+  pinRecord,
+  zoneRecord,
+} from './api/test-data';
 import { parseCities, parseZoneDetail, parseZones } from './api/validation';
 import { FixtureMapAdapter } from './fixture-adapter';
 import type { MapStatusCardProps } from './map-status-slot';
@@ -281,6 +286,152 @@ describe('live exploration route', () => {
       screen.queryByRole('button', { name: '권역 예시권역' }),
     ).not.toBeInTheDocument();
   });
+  it('keeps current zone and pin labels while the next viewport loads', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 1000,
+      bottom: 800,
+      width: 1000,
+      height: 800,
+      toJSON() {},
+    });
+    const pending = () => new Promise<never>(() => {});
+    const api = {
+      ...createMapApi(),
+      cities: async () => parseCities([cityRecord]),
+      zones: vi
+        .fn()
+        .mockResolvedValueOnce(parseZones([zoneRecord]))
+        .mockImplementation(pending),
+      complexes: vi
+        .fn()
+        .mockResolvedValueOnce([
+          { ...pinRecord, location: { longitude: 127.002, latitude: 37.499 } },
+        ])
+        .mockImplementation(pending),
+    };
+    const map = new FixtureMapAdapter();
+    map.center({ lat: 37.5, lng: 127 }, 15);
+    mount(api, map);
+    await screen.findByRole('button', { name: '권역 예시권역' });
+    await screen.findByRole('button', { name: /^지도 단지 / });
+    // A small pan: a new viewport and a new request that has not answered yet.
+    act(() => map.pan({ x: 20, y: 0 }));
+    await waitFor(() => expect(api.zones).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(api.complexes).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('button', { name: '권역 예시권역' })).toBeVisible();
+    expect(screen.getByRole('button', { name: /^지도 단지 / })).toBeVisible();
+  });
+  it('drops zone labels below the zone level even while a request is pending', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 1000,
+      bottom: 800,
+      width: 1000,
+      height: 800,
+      toJSON() {},
+    });
+    const api = {
+      ...createMapApi(),
+      cities: async () => parseCities([cityRecord]),
+      zones: vi.fn(async () => parseZones([zoneRecord])),
+    };
+    const map = new FixtureMapAdapter();
+    map.center({ lat: 37.5, lng: 127 }, 13);
+    mount(api, map);
+    await screen.findByRole('button', { name: '권역 예시권역' });
+    act(() => map.center({ lat: 37.5, lng: 127 }, 12));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: '권역 예시권역' }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole('button', { name: '구 예시구' })).toBeVisible();
+  });
+  describe('구→권역 first entry (사용자 결정 B)', () => {
+    function crossToZoneLevel(zones: ReturnType<typeof createMapApi>['zones']) {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+        x: 0,
+        y: 0,
+        top: 0,
+        left: 0,
+        right: 1000,
+        bottom: 800,
+        width: 1000,
+        height: 800,
+        toJSON() {},
+      });
+      const api = {
+        ...createMapApi(),
+        cities: async () => parseCities([cityRecord]),
+        zones,
+      };
+      const map = new FixtureMapAdapter();
+      map.center({ lat: 37.5, lng: 127 }, 12);
+      mount(api, map);
+      return { api, map };
+    }
+    it('keeps the 구 labels until the first zones response, then swaps', async () => {
+      let resolve!: (value: ReturnType<typeof parseZones>) => void;
+      const zones = vi.fn(
+        () =>
+          new Promise<ReturnType<typeof parseZones>>((done) => {
+            resolve = done;
+          }),
+      );
+      const { map } = crossToZoneLevel(zones);
+      await screen.findByRole('button', { name: '구 예시구' });
+      act(() => map.center({ lat: 37.5, lng: 127 }, 13));
+      await waitFor(() => expect(zones).toHaveBeenCalled());
+      expect(screen.getByRole('button', { name: '구 예시구' })).toBeVisible();
+      expect(
+        screen.queryByRole('button', { name: /^권역 / }),
+      ).not.toBeInTheDocument();
+      await act(async () => {
+        resolve(parseZones([zoneRecord]));
+      });
+      expect(
+        await screen.findByRole('button', { name: '권역 예시권역' }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole('button', { name: '구 예시구' }),
+      ).not.toBeInTheDocument();
+    });
+    it('drops the 구 labels when the zones request fails', async () => {
+      const zones = vi.fn(async () => {
+        throw new Error('offline');
+      });
+      const { map } = crossToZoneLevel(zones);
+      await screen.findByRole('button', { name: '구 예시구' });
+      act(() => map.center({ lat: 37.5, lng: 127 }, 13));
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('button', { name: '구 예시구' }),
+        ).not.toBeInTheDocument(),
+      );
+    });
+    it('drops the 구 labels after the hold timeout', async () => {
+      const zones = vi.fn(() => new Promise<never>(() => {}));
+      const { map } = crossToZoneLevel(zones);
+      await screen.findByRole('button', { name: '구 예시구' });
+      act(() => map.center({ lat: 37.5, lng: 127 }, 13));
+      await waitFor(() => expect(zones).toHaveBeenCalled());
+      expect(screen.getByRole('button', { name: '구 예시구' })).toBeVisible();
+      await waitFor(
+        () =>
+          expect(
+            screen.queryByRole('button', { name: '구 예시구' }),
+          ).not.toBeInTheDocument(),
+        { timeout: 3000 },
+      );
+    });
+  });
   it('switches labels, detail and status card to the vote basis without refetching status', async () => {
     vi.stubGlobal(
       'ResizeObserver',
@@ -361,7 +512,7 @@ describe('live exploration route', () => {
     await waitFor(() =>
       expect(api.zone).toHaveBeenCalledWith('zone-v', expect.anything()),
     );
-    expect(screen.getByText(/투표 점수 기준 순위/)).toBeVisible();
+    expect(screen.getByText('투표 점수가 높은 순이에요.')).toBeVisible();
 
     fireEvent.click(screen.getByRole('button', { name: '권역 예시권역' }));
     await waitFor(() =>
@@ -370,7 +521,11 @@ describe('live exploration route', () => {
       ),
     );
     expect(card()).not.toHaveAttribute('data-grade');
-    expect(screen.getByText(/민심 순위는 표가 모이면 나와요/)).toBeVisible();
+    expect(
+      screen.getByText(
+        '민심 순위는 표가 모이면 나와요. 지금은 넓이당 가격이 높은 순이에요.',
+      ),
+    ).toBeVisible();
 
     fireEvent.click(screen.getByRole('radio', { name: '초기 급지' }));
     expect(card()).toHaveTextContent('초기 급지2.110개 권역 중 2위');

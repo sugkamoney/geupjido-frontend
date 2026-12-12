@@ -89,12 +89,18 @@
   flex-wrap: wrap;
 }
 
+.map-status-reservation-badge,
 .map-status-reservation-note {
   color: var(--blue-800);
   background: var(--action-primary-subtle);
   border-radius: var(--radius-full);
   padding-inline: var(--space-8);
   font: var(--type-caption-12-semibold);
+}
+
+/* Figma 987:1417: the countdown pill sits at the line's right end. */
+.map-status-reservation-badge {
+  margin-inline-start: auto;
 }
 
 .map-status-distribution {

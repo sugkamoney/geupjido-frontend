@@ -53,6 +53,29 @@ describe('RankingPanel', () => {
     expect(screen.getByText(/11월 27일 12:00/)).toBeVisible();
   });
 
+  it('shows truncated tiers and the change between the shown values', () => {
+    render(
+      <RankingPanel
+        {...props()}
+        result={{
+          ...result,
+          zones: [{ ...zone, tier: 1.97, previousTier: 2.15, tierDelta: 0.18 }],
+        }}
+      />,
+    );
+    const row = within(screen.getByRole('list')).getByRole('button');
+    // 디자인 1-2: 1.97 → 1.9, 2.15 → 2.1. 변화는 보이는 두 값의 차이 0.2.
+    expect(row).toHaveTextContent(/▲ 0\.2.*1\.9$/);
+    expect(screen.getByLabelText('급지 1.9')).toHaveAttribute(
+      'data-grade',
+      '1',
+    );
+    expect(row.querySelector('[title]')).toHaveAttribute(
+      'title',
+      '이전 급지 2.1',
+    );
+  });
+
   it('emits the complete controlled query and resets collecting sort', async () => {
     const input = props();
     const user = userEvent.setup();
@@ -106,9 +129,17 @@ describe('RankingPanel', () => {
     );
     expect(screen.queryByRole('button', { name: '많이 오른 곳' })).toBeNull();
     expect(screen.queryByRole('button', { name: '많이 내린 곳' })).toBeNull();
-    expect(screen.getByText('유효표 49/50표')).toBeVisible();
-    expect(screen.getByText('참여자 9/10명')).toBeVisible();
-    expect(screen.getByText('권역 간 유효표 19/20표')).toBeVisible();
+    // Least-filled condition only: participants 9/10 (90%) < 19/20 < 49/50.
+    // The row button's name carries the condition and its value together.
+    const row = screen.getByRole('button', { name: /참여자 9 \/ 10명/ });
+    expect(row.querySelector('.ui-vote-progress-count')).toHaveTextContent(
+      '9 / 10명',
+    );
+    expect(row.querySelector('.ui-vote-progress-track [style]')).toHaveStyle({
+      width: '90%',
+    });
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.queryByText(/유효표/)).toBeNull();
     expect(screen.getByLabelText('순위 미정')).toBeVisible();
     expect(screen.getByLabelText('급지 미정')).toBeVisible();
     expect(screen.getByText(/아직 발표된 랭킹이 없어요/)).toBeVisible();

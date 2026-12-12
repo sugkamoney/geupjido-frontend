@@ -1,7 +1,7 @@
 import { GradeCard } from '../../components/ui';
 import type { Apartment, Zone } from './types';
 import { useMapBasis } from '../map-basis/context';
-import { basisLabel } from '../map-basis/model';
+import { basisLabel, COLLECTING_VALUE } from '../map-basis/model';
 
 /** Figma Grade Card: one card for the basis on screen; collecting is gray. */
 export function ZoneGradeCard({ zone }: { zone: Zone }) {
@@ -21,7 +21,14 @@ export function ZoneGradeCard({ zone }: { zone: Zone }) {
   return (
     <GradeCard
       grade={view.grade}
-      value={view.collecting ? '모으는 중' : view.value}
+      value={
+        view.collecting
+          ? '모으는 중'
+          : // 칩은 `—`(디자인 QA L1), 큰 급지 카드는 글자로 알린다.
+            view.value === COLLECTING_VALUE
+            ? '정보 없음'
+            : view.value
+      }
       label={basisLabel[basis]}
       rankText={view.detail}
       data-collecting={view.collecting || undefined}
@@ -39,10 +46,10 @@ export function RankingNote({ zone }: { zone: Zone }) {
   return (
     <p>
       {vote
-        ? '대표 거래가 · 투표 점수 기준 순위 · 순위 없는 단지도 표시'
+        ? '투표 점수가 높은 순이에요.'
         : basis === 'vote'
-          ? '대표 거래가 · 민심 순위는 표가 모이면 나와요 · 지금은 ㎡당 대표 가격 기준 순위'
-          : '대표 거래가 · ㎡당 대표 가격 기준 순위 · 순위 없는 단지도 표시'}
+          ? '민심 순위는 표가 모이면 나와요. 지금은 넓이당 가격이 높은 순이에요.'
+          : '넓이당 가격이 높은 순이에요.'}
     </p>
   );
 }
@@ -54,7 +61,7 @@ export function DataNote({ selected }: { selected?: Apartment }) {
       <p>
         {basis === 'vote'
           ? '민심 급지는 예약 집계에 반영된 투표로 정해져요.'
-          : '초기 급지는 현재 서비스의 편집값입니다.'}
+          : '초기 급지는 표가 모이기 전 서비스가 처음 매긴 급지예요.'}
       </p>
       {selected && !selected.point && (
         <p role="status">이 단지의 위치 정보가 없어 지도를 이동할 수 없어요.</p>

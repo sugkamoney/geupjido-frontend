@@ -69,7 +69,7 @@ async function expectClear(page: Page) {
   expect(own).not.toBeNull();
   for (const selector of [
     '.shell-search-input-row',
-    '.shell-level-toggle',
+    '.shell-map-controls',
     '.map-status',
     '.shell-detail',
     '.shell-left-panel',
@@ -156,6 +156,20 @@ test('basis switch sits top-center of the uncovered map without collisions', asy
       })
       .toBe(true);
     await expectClear(page);
+    if (width === 1920) {
+      // Figma 926:2897: switch centred in the uncovered map at y 16 (no level
+      // toggle beside search any more), status card kept at its (·, 16) home.
+      const both = (await switchBox(page))!;
+      expect(both.y).toBe(16);
+      expect(
+        Math.abs(both.x + both.width / 2 - (await uncoveredCenter(page))),
+      ).toBeLessThanOrEqual(1);
+      const card = (await page
+        .getByRole('button', { name: '초기 급지 지도 상태' })
+        .boundingBox())!;
+      expect(card.y).toBe(16);
+      expect(card.x + card.width).toBe(1904);
+    }
   }
 });
 
@@ -217,7 +231,7 @@ test('switching to the vote basis updates labels, hover card, detail and status 
   await voted.click();
   const grade = page.locator('.ui-grade-card');
   await expect(grade).toHaveText('민심 급지1.4급지가 나온 91곳 중 3위');
-  await expect(page.getByText(/투표 점수 기준 순위/)).toBeVisible();
+  await expect(page.getByText('투표 점수가 높은 순이에요.')).toBeVisible();
 
   await page.getByRole('button', { name: '권역 상세 닫기' }).click();
   const collecting = page.getByRole('button', { name: '권역 예시권역' });
@@ -226,7 +240,11 @@ test('switching to the vote basis updates labels, hover card, detail and status 
   await expect(grade).toHaveText(
     '민심 급지모으는 중표가 더 모이면 급지가 나와요',
   );
-  await expect(page.getByText(/민심 순위는 표가 모이면 나와요/)).toBeVisible();
+  await expect(
+    page.getByText(
+      /민심 순위는 표가 모이면 나와요\. 지금은 넓이당 가격이 높은 순이에요\./,
+    ),
+  ).toBeVisible();
 
   // The toast leaves after 2.4s; the region stays for later announcements.
   await expect(toast).toBeHidden({ timeout: 4000 });

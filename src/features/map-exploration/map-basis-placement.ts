@@ -8,7 +8,7 @@ const gap = 8;
  * uncovered map. Like the map frame, the uncovered map starts 8 after the
  * rightmost left rail or panel.
  *
- * A box on the switch's left half (search, level toggle) nudges it right while
+ * A box on the switch's left half (search) nudges it right while
  * it still fits; any other overlap moves it down and re-centers it.
  *
  * Returns the switch's left/top relative to the map, or undefined when the
