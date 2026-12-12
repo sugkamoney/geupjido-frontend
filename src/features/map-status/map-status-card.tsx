@@ -69,8 +69,48 @@ function reservationCountdown(remaining: number): string | null {
   return `${Math.floor(minutes / (24 * 60))}일 뒤`;
 }
 
-type Countdown = { elapsed: boolean; label: string | null };
+const koreanClock = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Seoul',
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  hourCycle: 'h23',
+});
+
+function koreanParts(time: number) {
+  const parts = koreanClock.formatToParts(new Date(time));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((x) => x.type === type)?.value);
+  const [year, month, date] = [part('year'), part('month'), part('day')];
+  return {
+    day: Date.UTC(year, month - 1, date) / 86_400_000,
+    month,
+    date,
+    hour: part('hour'),
+    minute: part('minute'),
+  };
+}
+
+/**
+ * Figma Map/Status Card time in KST: `오후 9시` today, `내일 오후 9시`
+ * tomorrow, `12월 14일 오후 9시` otherwise; minutes only off the hour.
+ */
+function reservationTime(deadline: number, now: number) {
+  const at = koreanParts(deadline);
+  const days = at.day - koreanParts(now).day;
+  const day =
+    days === 0 ? '' : days === 1 ? '내일 ' : `${at.month}월 ${at.date}일 `;
+  const period = at.hour < 12 ? '오전' : '오후';
+  const hour = at.hour % 12 || 12;
+  const minute = at.minute ? `:${String(at.minute).padStart(2, '0')}` : '시';
+  return `${day}${period} ${hour}${minute}`;
+}
+
+type Countdown = { elapsed: boolean; label: string | null; time: string };
 const ELAPSED = '\u0000elapsed';
+const SEPARATOR = '\u0001';
 
 /**
  * Re-reads the clock at each minute boundary of the remaining time (where the
@@ -101,22 +141,28 @@ function useReservationCountdown(instant?: string | null): Countdown {
     },
     [deadline],
   );
+  // One string snapshot, so the card re-renders only when the badge or the
+  // day word (오늘 → 내일 at midnight KST) actually changes.
   const snapshot = useSyncExternalStore(
     subscribe,
-    () =>
-      Number.isFinite(deadline)
-        ? (reservationCountdown(deadline - Date.now()) ?? ELAPSED)
-        : '',
+    () => {
+      if (!Number.isFinite(deadline)) return '';
+      const now = Date.now();
+      return `${reservationCountdown(deadline - now) ?? ELAPSED}${SEPARATOR}${reservationTime(deadline, now)}`;
+    },
     () => '',
   );
-  return snapshot === ELAPSED
-    ? { elapsed: true, label: null }
-    : { elapsed: false, label: snapshot || null };
+  const [label = '', time = ''] = snapshot.split(SEPARATOR);
+  return {
+    elapsed: label === ELAPSED,
+    label: label && label !== ELAPSED ? label : null,
+    time,
+  };
 }
 
 function Reservation({
   instant,
-  countdown: { elapsed, label },
+  countdown: { elapsed, label, time },
 }: {
   instant: string | null;
   countdown: Countdown;
@@ -128,7 +174,7 @@ function Reservation({
         <span>
           다음 반영{' '}
           <strong>
-            <Time instant={instant} />
+            <time dateTime={instant}>{time}</time>
           </strong>
         </span>
       ) : (
