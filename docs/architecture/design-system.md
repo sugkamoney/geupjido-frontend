@@ -20,7 +20,8 @@ React·TS strict·Vite·Tailwind의 기존 구성을 유지한다.
    native button/input의 속성·ref·이벤트를 유지하며 상태는 브라우저에서 유도한다.
    2026-12-12 `VoteProgress`(Figma `Zone Row`의 `Votes`, "79 / 80표" + 72×4 막대)와
    `leastFilled`(가장 덜 찬 조건 선택)를 더했다. 랭킹과 리포트의 모으는 중 행이 함께 쓴다.
-   글자는 `aria-hidden`이고 막대(`role="progressbar"`)가 조건 이름과 `aria-valuetext`를 낸다.
+   행이 버튼이라 안쪽 `progressbar`는 노출되지 않으므로(버튼 자식은 presentational), `sr-only` 글자
+   `조건 이름 현재 / 목표`가 버튼 이름에 들어가고 보이는 글자와 막대는 `aria-hidden`이다.
 4. `/design-system` 카탈로그에서 variant와 키보드·터치·작은 화면을 검증한다.
    홈 제품 흐름은 초기화 상태를 유지한다.
 5. RTL 상호작용, 운영 빌드 Playwright, Figma 시각 대조 후 문서·커밋을 정리한다.
