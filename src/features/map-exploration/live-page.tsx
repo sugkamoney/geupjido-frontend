@@ -173,6 +173,10 @@ function LiveMap({
         source={sources.source}
         searchSource={sources.searchSource}
         onViewportChange={onViewportChange}
+        zonesSettled={
+          zonesEnabled &&
+          ((zones.isSuccess && !zones.isPlaceholderData) || zones.isError)
+        }
         desktopMapOverlay={
           <>
             <MapBasisSlot basis={basis} onChange={setBasis} />

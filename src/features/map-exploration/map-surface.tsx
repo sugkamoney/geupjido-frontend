@@ -27,7 +27,11 @@ import {
   polygonOpacity,
   visibleApartments,
   visibleLabels,
+  ZONE_LEVEL,
 } from './model';
+
+/** 구 라벨을 붙잡아 두는 최대 시간: 카메라 이동 + 200ms 대기 + 보통 응답 시간보다 넉넉하게. */
+const HOLD_MS = 1500;
 import type {
   Apartment,
   ExplorationData,
@@ -49,6 +53,7 @@ export function MapSurface({
   live = false,
   onViewportChange,
   statusContent,
+  zonesSettled,
 }: {
   adapter: MapAdapter;
   frame: MapFrame;
@@ -63,6 +68,12 @@ export function MapSurface({
   live?: boolean;
   onViewportChange?: (bounds: GeoBounds, zoom: number) => void;
   statusContent?: ReactNode;
+  /**
+   * Live only: the zones query for the current range answered or failed. While
+   * false right after crossing into the zone level, the 구 labels stay instead of
+   * an empty map. Undefined (fixtures) never holds.
+   */
+  zonesSettled?: boolean;
 }) {
   const root = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLDivElement | null>(null);
@@ -152,6 +163,20 @@ export function MapSurface({
     naver ? 'observe' : 'drive',
   );
   const ready = status === 'ready';
+  const zoneLevel = camera.zoom >= ZONE_LEVEL;
+  // 구→권역 첫 진입 (사용자 결정 B): 권역 응답이 오거나 실패하거나 HOLD_MS가 지나면 권역으로
+  // 바꾼다. 권역 단계 안의 이동(새 범위 응답 대기)은 직전 권역 결과를 유지하므로 다시 붙잡지 않는다.
+  const [zoneLabelsReady, setZoneLabelsReady] = useState(true);
+  if (zonesSettled !== undefined) {
+    const next = !zoneLevel ? false : zonesSettled ? true : zoneLabelsReady;
+    if (next !== zoneLabelsReady) setZoneLabelsReady(next);
+  }
+  const holding = zoneLevel && !zoneLabelsReady && !zoneId;
+  useEffect(() => {
+    if (!holding) return;
+    const timer = setTimeout(() => setZoneLabelsReady(true), HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [holding]);
   useEffect(() => {
     if (!ready || !measured || !onViewportChange) return;
     const timer = setTimeout(() => {
@@ -183,7 +208,7 @@ export function MapSurface({
   const host = ready ? adapter.getOverlayHost?.() : undefined;
   const place = (node: ReactNode) => (host ? createPortal(node, host) : node);
   const layers = layoutOverlays(
-    visibleLabels(data, camera.zoom, zoneId),
+    visibleLabels(data, camera.zoom, zoneId, holding),
     visibleApartments(data, camera.zoom, apartmentId),
     adapter.project,
     size,

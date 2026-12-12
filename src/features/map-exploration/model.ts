@@ -7,13 +7,16 @@ import type {
   Size,
 } from './types';
 
+export const ZONE_LEVEL = 12.5;
 export function visibleLabels(
   data: ExplorationData,
   zoom: number,
   selected?: string,
+  /** 구→권역 첫 진입에서 권역 응답 전까지 구 라벨만 둔다 (사용자 결정 B). */
+  holdDistricts = false,
 ): MapLabel[] {
   const labels: MapLabel[] =
-    zoom < 12.5 ? [...data.districts] : [...data.zones];
+    zoom < ZONE_LEVEL || holdDistricts ? [...data.districts] : [...data.zones];
   const zone = data.zones.find((x) => x.id === selected);
   if (zone && !labels.some((x) => x.id === zone.id)) labels.push(zone);
   return labels;

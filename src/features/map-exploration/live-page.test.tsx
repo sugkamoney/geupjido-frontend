@@ -354,6 +354,84 @@ describe('live exploration route', () => {
     );
     expect(screen.getByRole('button', { name: '구 예시구' })).toBeVisible();
   });
+  describe('구→권역 first entry (사용자 결정 B)', () => {
+    function crossToZoneLevel(zones: ReturnType<typeof createMapApi>['zones']) {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+        x: 0,
+        y: 0,
+        top: 0,
+        left: 0,
+        right: 1000,
+        bottom: 800,
+        width: 1000,
+        height: 800,
+        toJSON() {},
+      });
+      const api = {
+        ...createMapApi(),
+        cities: async () => parseCities([cityRecord]),
+        zones,
+      };
+      const map = new FixtureMapAdapter();
+      map.center({ lat: 37.5, lng: 127 }, 12);
+      mount(api, map);
+      return { api, map };
+    }
+    it('keeps the 구 labels until the first zones response, then swaps', async () => {
+      let resolve!: (value: ReturnType<typeof parseZones>) => void;
+      const zones = vi.fn(
+        () =>
+          new Promise<ReturnType<typeof parseZones>>((done) => {
+            resolve = done;
+          }),
+      );
+      const { map } = crossToZoneLevel(zones);
+      await screen.findByRole('button', { name: '구 예시구' });
+      act(() => map.center({ lat: 37.5, lng: 127 }, 13));
+      await waitFor(() => expect(zones).toHaveBeenCalled());
+      expect(screen.getByRole('button', { name: '구 예시구' })).toBeVisible();
+      expect(
+        screen.queryByRole('button', { name: /^권역 / }),
+      ).not.toBeInTheDocument();
+      await act(async () => {
+        resolve(parseZones([zoneRecord]));
+      });
+      expect(
+        await screen.findByRole('button', { name: '권역 예시권역' }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole('button', { name: '구 예시구' }),
+      ).not.toBeInTheDocument();
+    });
+    it('drops the 구 labels when the zones request fails', async () => {
+      const zones = vi.fn(async () => {
+        throw new Error('offline');
+      });
+      const { map } = crossToZoneLevel(zones);
+      await screen.findByRole('button', { name: '구 예시구' });
+      act(() => map.center({ lat: 37.5, lng: 127 }, 13));
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('button', { name: '구 예시구' }),
+        ).not.toBeInTheDocument(),
+      );
+    });
+    it('drops the 구 labels after the hold timeout', async () => {
+      const zones = vi.fn(() => new Promise<never>(() => {}));
+      const { map } = crossToZoneLevel(zones);
+      await screen.findByRole('button', { name: '구 예시구' });
+      act(() => map.center({ lat: 37.5, lng: 127 }, 13));
+      await waitFor(() => expect(zones).toHaveBeenCalled());
+      expect(screen.getByRole('button', { name: '구 예시구' })).toBeVisible();
+      await waitFor(
+        () =>
+          expect(
+            screen.queryByRole('button', { name: '구 예시구' }),
+          ).not.toBeInTheDocument(),
+        { timeout: 3000 },
+      );
+    });
+  });
   it('switches labels, detail and status card to the vote basis without refetching status', async () => {
     vi.stubGlobal(
       'ResizeObserver',
