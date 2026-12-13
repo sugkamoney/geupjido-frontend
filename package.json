@@ -25,7 +25,10 @@
     "api:generate": "openapi-typescript docs/architecture/api/openapi-2026-11-20.json -o src/features/map-exploration/api/generated.ts && prettier --write src/features/map-exploration/api/generated.ts",
     "qa:validate": "node qa/scripts/validate.mjs",
     "qa:report": "node qa/scripts/report.mjs",
-    "qa:e2e": "playwright test -c playwright.usecase.config.ts"
+    "qa:e2e": "playwright test -c playwright.usecase.config.ts",
+    "qa:backend:up": "node --env-file-if-exists=.env.local qa/scripts/backend.mjs up",
+    "qa:backend:reset": "node --env-file-if-exists=.env.local qa/scripts/backend.mjs reset",
+    "qa:backend:down": "node --env-file-if-exists=.env.local qa/scripts/backend.mjs down"
   },
   "dependencies": {
     "@tanstack/react-query": "5.104.2",
