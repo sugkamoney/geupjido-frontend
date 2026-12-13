@@ -271,10 +271,26 @@ test('narrow desktop keeps map controls above an open panel and detail', async (
   isMobile,
 }) => {
   test.skip(isMobile, 'Narrow desktop map controls are a desktop scenario.');
-  await page.setViewportSize({ width: 800, height: 720 });
-  await page.goto('/app-shell');
-  await page.getByRole('button', { name: '월드컵', exact: true }).click();
-  await page.getByRole('button', { name: '검토 상세 열기' }).click();
+  // Timeline panel: detail x 476, search inside the detail at x 492, ending
+  // 8 left of the map controls (right 16 + 40) or at 328 wide.
+  for (const [width, field] of [
+    [1024, 328],
+    [800, 800 - 492 - 64],
+  ] as const) {
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto('/app-shell');
+    await page.getByRole('button', { name: '월드컵', exact: true }).click();
+    await page.getByRole('button', { name: '검토 상세 열기' }).click();
+    const search = (await page
+      .locator('.shell-search-input-row')
+      .boundingBox())!;
+    expect(search.x).toBe(492);
+    expect(search.width).toBe(field);
+    const controlsBox = (await page
+      .locator('.shell-map-controls')
+      .boundingBox())!;
+    expect(search.x + search.width).toBeLessThanOrEqual(controlsBox.x - 8);
+  }
   const controls = page.locator('.shell-map-controls');
   for (const name of [
     '구',
