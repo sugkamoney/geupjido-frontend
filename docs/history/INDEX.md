@@ -38,3 +38,4 @@
 - [ADR-011: 급지 기준은 두 기준 표시값을 미리 만들고 렌더 시점에 고른다](ADR-011-map-basis-render-time-views.md)
 - [ADR-012: 격리 HTTPS E2E 서버는 종료 시 받은 소켓을 모두 끊는다](ADR-012-e2e-https-server-socket-teardown.md)
 - [ADR-013: develop 대상 PR을 Claude로 자동 리뷰한다](ADR-013-auto-pr-review.md)
+- [ADR-014: 명세에서 뽑은 유즈케이스를 실제 백엔드 E2E로 실행한다](ADR-014-auto-qa-usecase-e2e.md)
