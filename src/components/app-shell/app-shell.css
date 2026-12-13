@@ -431,14 +431,16 @@
 }
 /* Review placement, awaiting the next design review; not a support minimum. */
 @media (min-width: 768px) and (max-width: 1100px) {
+  /* Stops 8 left of the 40-wide map controls at right 16 so it never runs
+     under them. */
   .shell-detail {
-    max-width: calc(100% - var(--shell-detail-x) - 16px);
+    max-width: calc(100% - var(--shell-detail-x) - 64px);
   }
   .app-shell[data-detail-open='true'] .shell-search-row {
     left: calc(var(--shell-detail-x) + 16px);
     right: auto;
-    /* Ends 8 left of the 40-wide map controls at right 16. */
-    width: min(328px, calc(100% - var(--shell-detail-x) - 16px - 64px));
+    /* 16 inside the detail, which itself ends 8 left of the map controls. */
+    width: min(328px, calc(100% - var(--shell-detail-x) - 64px - 32px));
     max-width: none;
     top: auto;
     bottom: 32px;
@@ -450,10 +452,7 @@
     top: auto;
     bottom: 100%;
   }
-  /* The detail reaches the right edge here, so keep search and map controls
-     (level toggle, zoom, fit) above it. */
-  .app-shell[data-detail-open='true'] .shell-search-input-row,
-  .app-shell[data-detail-open='true'] .shell-map-controls {
+  .app-shell[data-detail-open='true'] .shell-search-input-row {
     z-index: 40;
   }
 }

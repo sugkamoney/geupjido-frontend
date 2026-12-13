@@ -98,12 +98,18 @@ export function AppShell({
   const previousDetail = useRef<string | undefined>(undefined);
   const interactionOrigin = useRef<HTMLElement | null>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
+  // The level toggle is swapped (vertical ↔ horizontal) at the breakpoint.
+  const levelFocus = useRef<string | null>(null);
   const compact = useCompactLayout((next) => {
     // CSS may hide a list before the media change callback runs.
     const active =
       document.activeElement === document.body
         ? lastFocused.current
         : document.activeElement;
+    levelFocus.current =
+      active
+        ?.closest('.shell-level-toggle [data-level]')
+        ?.getAttribute('data-level') ?? null;
     // The report has no compact menu, so only pull focus out of it when the
     // user was inside it or on its menu; ranking keeps its mobile menu as the
     // return target.
@@ -130,6 +136,16 @@ export function AppShell({
     setSearchEditing(false);
     setMobileNotice(false);
   });
+  useLayoutEffect(() => {
+    const level = levelFocus.current;
+    if (!level) return;
+    levelFocus.current = null;
+    const button = rootRef.current?.querySelector<HTMLElement>(
+      `.shell-level-toggle [data-level="${level}"]`,
+    );
+    // Hidden while compact search is being edited: fall back to the input.
+    (button ?? inputRef.current)?.focus({ preventScroll: true });
+  }, [compact]);
   const mobileRanking = compact && activeRail?.panel === 'ranking';
   const editing = compact && searchEditing;
   const panelOpen = !compact && (timelineOpen || !!activeRail);
