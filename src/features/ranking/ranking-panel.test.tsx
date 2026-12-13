@@ -76,6 +76,30 @@ describe('RankingPanel', () => {
     );
   });
 
+  it.each([
+    ['UP', 2.98, 2.91],
+    ['DOWN', 2.91, 2.98],
+  ] as const)(
+    'shows %s with no visible tier change as unchanged',
+    (movement, tier, previousTier) => {
+      render(
+        <RankingPanel
+          {...props()}
+          result={{
+            ...result,
+            zones: [{ ...zone, movement, tier, previousTier, tierDelta: 0.07 }],
+          }}
+        />,
+      );
+      const row = within(screen.getByRole('list')).getByRole('button');
+      // 2.98·2.91 모두 2.9로 보이므로 '▲ 0.0'이 아니라 대시·변동 없음.
+      expect(row).not.toHaveTextContent(/[▲▼]/);
+      expect(row).not.toHaveTextContent('0.0');
+      expect(within(row).getByText('–')).toBeInTheDocument();
+      expect(within(row).getByText('변동 없음')).toHaveClass('sr-only');
+    },
+  );
+
   it('emits the complete controlled query and resets collecting sort', async () => {
     const input = props();
     const user = userEvent.setup();
