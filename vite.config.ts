@@ -10,6 +10,7 @@ export default defineConfig(({ mode }) => ({
       // Playwright builds HTML inside the workspace; it must not reload a running dev app.
       ignored: [
         '**/dist-e2e/**',
+        '**/dist-usecase/**',
         '**/test-results/**',
         '**/playwright-report/**',
       ],

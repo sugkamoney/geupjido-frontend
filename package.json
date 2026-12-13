@@ -24,7 +24,8 @@
     "tokens:check": "node scripts/generate-design-tokens.mjs --check",
     "api:generate": "openapi-typescript docs/architecture/api/openapi-2026-11-20.json -o src/features/map-exploration/api/generated.ts && prettier --write src/features/map-exploration/api/generated.ts",
     "qa:validate": "node qa/scripts/validate.mjs",
-    "qa:report": "node qa/scripts/report.mjs"
+    "qa:report": "node qa/scripts/report.mjs",
+    "qa:e2e": "playwright test -c playwright.usecase.config.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "5.104.2",

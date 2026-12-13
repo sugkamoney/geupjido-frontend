@@ -11,3 +11,4 @@ test-results/
 .superpowers/
 .pr-review/
 qa/report/playwright.json
+dist-usecase/

@@ -12,6 +12,8 @@ const serve = (env: string, dir: string, p: number) =>
 
 export default defineConfig({
   testDir: './e2e',
+  // 유즈케이스 E2E는 playwright.usecase.config.ts가 로컬 백엔드로 따로 실행한다.
+  testIgnore: ['**/usecases/**'],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -21,7 +23,7 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop-chromium',
-      testIgnore: /naver-error/,
+      testIgnore: [/naver-error/, /usecases\//],
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },
@@ -29,22 +31,24 @@ export default defineConfig({
     },
     {
       name: 'mobile-chromium',
-      testIgnore: /naver-error/,
+      testIgnore: [/naver-error/, /usecases\//],
       use: { ...devices['Pixel 7'] },
     },
     {
       name: 'mobile-webkit',
-      testIgnore: /naver-error/,
+      testIgnore: [/naver-error/, /usecases\//],
       use: { ...devices['iPhone 13'] },
     },
     {
       name: 'naver-error-chromium',
       testMatch: /naver-error/,
+      testIgnore: /usecases\//,
       use: { ...devices['Desktop Chrome'], baseURL: errorUrl },
     },
     {
       name: 'naver-error-webkit',
       testMatch: /naver-error/,
+      testIgnore: /usecases\//,
       use: { ...devices['iPhone 13'], baseURL: errorUrl },
     },
   ],
