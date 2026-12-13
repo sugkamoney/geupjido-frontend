@@ -5,7 +5,7 @@
 
 - id: UC-WC-001
   title: 처음 방문자가 월드컵을 시작하면 설명 뒤 첫 대진을 본다
-  status: draft
+  status: approved
   kind: main
   sources:
     - figma: VB4hekcKLXEAyuFPu4zhVU#729:7131
@@ -41,7 +41,7 @@
 
 - id: UC-WC-002
   title: 모바일 방문자는 메뉴에서 바로 일반 월드컵에 들어간다
-  status: draft
+  status: approved
   kind: alternate
   sources:
     - ac: worldcup#1
@@ -63,7 +63,7 @@
 
 - id: UC-WC-003
   title: 대진에서 한 곳을 고르면 선택이 확정되고 다음 판으로 넘어간다
-  status: draft
+  status: approved
   kind: main
   sources:
     - figma: VB4hekcKLXEAyuFPu4zhVU#444:954
@@ -128,7 +128,7 @@
 
 - id: UC-WC-004
   title: 잘 모르겠어요로 넘기면 담기지 않고 다음 판으로 간다
-  status: draft
+  status: approved
   kind: main
   sources:
     - figma: VB4hekcKLXEAyuFPu4zhVU#378:8378
@@ -156,7 +156,7 @@
 
 - id: UC-WC-005
   title: 새로고침 뒤 다시 열면 저장된 다음 판부터 이어간다
-  status: draft
+  status: approved
   kind: main
   sources:
     - api: GET /api/v1/worldcup/games/current
@@ -208,7 +208,7 @@
 
 - id: UC-WC-007
   title: 일반 한 게임 10판 중 4판은 같은 권역 단지끼리 붙는다
-  status: draft
+  status: approved
   kind: alternate
   sources:
     - figma: VB4hekcKLXEAyuFPu4zhVU#444:955
@@ -226,7 +226,7 @@
 
 - id: UC-WC-008
   title: 권역 상세에서 그 권역 단지끼리 비교를 시작한다
-  status: draft
+  status: approved
   kind: main
   sources:
     - figma: VB4hekcKLXEAyuFPu4zhVU#378:8381
@@ -396,7 +396,7 @@
 
 - id: UC-WC-015
   title: 창을 닫으면 지도로 돌아가고 포커스가 원래 버튼으로 돌아온다
-  status: draft
+  status: approved
   kind: alternate
   sources:
     - figma: VB4hekcKLXEAyuFPu4zhVU#729:7131
@@ -418,7 +418,7 @@
 
 - id: UC-WC-016
   title: 데스크톱 타임라인에 최근 선택을 보여 준다
-  status: draft
+  status: approved
   kind: main
   sources:
     - figma: VB4hekcKLXEAyuFPu4zhVU#841:7118
