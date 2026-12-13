@@ -117,3 +117,46 @@ test('loadCatalog treats an empty file as no entries', async () => {
   await writeFile(join(dir, 'a.yaml'), '');
   expect(await loadCatalog(dir)).toEqual([]);
 });
+
+test('an edge may be needs-review with open questions inside an approved entry', () => {
+  const e = entry({
+    edges: [
+      {
+        id: 'UC-WC-001-E1',
+        technique: 'motion',
+        case: 'c',
+        status: 'needs-review',
+        open_questions: ['?'],
+      },
+    ],
+  });
+  expect(validateCatalog([e])).toEqual([]);
+});
+
+test('edge open questions require edge status needs-review', () => {
+  const e = entry({
+    edges: [
+      {
+        id: 'UC-WC-001-E1',
+        technique: 'motion',
+        case: 'c',
+        open_questions: ['?'],
+      },
+    ],
+  });
+  expect(validateCatalog([e]).join()).toMatch(/엣지 UC-WC-001-E1.*열린 질문/);
+});
+
+test('edge status accepts only needs-review or retired', () => {
+  const e = entry({
+    edges: [
+      {
+        id: 'UC-WC-001-E1',
+        technique: 'motion',
+        case: 'c',
+        status: 'approved',
+      },
+    ],
+  });
+  expect(validateCatalog([e]).join()).toMatch(/엣지 UC-WC-001-E1 status/);
+});

@@ -103,27 +103,6 @@ test(
 );
 
 test(
-  'UC-WC-003-E5 선택 피드백 문구는 2.4초 뒤 평소 문구로 돌아간다',
-  uc('UC-WC-003-E5'),
-  async ({ page, isMobile }) => {
-    await page.clock.install();
-    const game = await openGeneralWithGame(page, isMobile);
-    await pauseClock(page);
-    await pick(page, 0);
-    const feedback = page.locator('.worldcup-picks-feedback');
-    const message = new RegExp(
-      `‘${game.matchups[0].left.name}’(을|를) 담았어요`,
-    );
-    await expect(feedback).toHaveText(message);
-    await page.clock.runFor(2_300);
-    await expect(feedback).toHaveText(message);
-    await page.clock.runFor(200);
-    await expect(feedback).not.toHaveText(message);
-    await expect(page.getByText('1개의 선택이 담겼어요')).toBeVisible();
-  },
-);
-
-test(
   'UC-WC-003-E6 선택 요청이 500이면 선택·담기·다음 판이 생기지 않는다',
   uc('UC-WC-003-E6'),
   async ({ page, isMobile }) => {

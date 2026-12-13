@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 
 export const STATUSES = ['draft', 'approved', 'needs-review', 'retired'];
+// 엣지는 부모 상태를 따르고, 부모와 따로 검토하거나 폐기할 때만 status를 둔다.
+export const EDGE_STATUSES = ['needs-review', 'retired'];
 export const KINDS = ['main', 'alternate', 'exception', 'edge'];
 export const SOURCE_KEYS = ['figma', 'api', 'be-doc', 'ac', 'fe-doc'];
 export const TECHNIQUES = [
@@ -76,6 +78,13 @@ export function validateCatalog(entries) {
       if (!TECHNIQUES.includes(edge?.technique))
         err(`엣지 ${edge?.id} technique 값 오류: ${edge?.technique}`);
       if (!edge?.case) err(`엣지 ${edge?.id} case 없음`);
+      if (edge?.status !== undefined && !EDGE_STATUSES.includes(edge.status))
+        err(`엣지 ${edge.id} status 값 오류: ${edge.status}`);
+      if (
+        list(edge?.open_questions).length > 0 &&
+        edge.status !== 'needs-review'
+      )
+        err(`엣지 ${edge.id}에 열린 질문이 있으면 status: needs-review여야 함`);
       if (edge?.blocked !== undefined && !BLOCKED.includes(edge.blocked))
         err(`엣지 ${edge.id} blocked 값 오류: ${edge.blocked}`);
     }

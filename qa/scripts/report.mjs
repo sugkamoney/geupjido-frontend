@@ -77,6 +77,7 @@ export function buildReport(entries, results, lock) {
       knownIssue: e.known_issue,
     });
     for (const edge of e.edges ?? []) {
+      if (edge.status) continue; // needs-review·retired 엣지는 테스트 대상이 아니다.
       place(edge.id, edge.case, {
         blocked: edge.blocked ?? e.blocked,
         required: false,
@@ -101,12 +102,25 @@ export function buildReport(entries, results, lock) {
       );
     });
 
-  const review = entries
-    .filter((e) => e.status === 'needs-review')
-    .map((e) => line(e.id, e.title));
-  const questions = entries
-    .filter((e) => e.status !== 'retired')
-    .flatMap((e) => (e.open_questions ?? []).map((q) => `- ${e.id}: ${q}`));
+  const live = entries.filter((e) => e.status !== 'retired');
+  const review = [
+    ...entries
+      .filter((e) => e.status === 'needs-review')
+      .map((e) => line(e.id, e.title)),
+    ...live.flatMap((e) =>
+      (e.edges ?? [])
+        .filter((edge) => edge.status === 'needs-review')
+        .map((edge) => line(edge.id, edge.case)),
+    ),
+  ];
+  const questions = live.flatMap((e) => [
+    ...(e.open_questions ?? []).map((q) => `- ${e.id}: ${q}`),
+    ...(e.edges ?? [])
+      .filter((edge) => edge.status !== 'retired')
+      .flatMap((edge) =>
+        (edge.open_questions ?? []).map((q) => `- ${edge.id}: ${q}`),
+      ),
+  ]);
 
   const versions = Object.entries(lock ?? {}).map(([key, value]) => {
     const detail =

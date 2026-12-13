@@ -225,3 +225,44 @@ test('prints source versions from the lock file', () => {
     /## 소스 버전[\s\S]*backendDocs[\s\S]*abc1234[\s\S]*def5678/,
   );
 });
+
+test('needs-review edges are listed for review, not as missing tests', () => {
+  const e = entry({
+    edges: [
+      {
+        id: 'UC-WC-001-E1',
+        technique: 'motion',
+        case: 'c',
+        status: 'needs-review',
+        open_questions: ['평소 문구 출처 없음'],
+      },
+    ],
+  });
+  const r = buildReport([e], new Map([['UC-WC-001', passed()]]), {});
+  expect(r.markdown).not.toMatch(/## 경고/);
+  expect(r.markdown).toMatch(
+    /## 검토 필요[\s\S]*UC-WC-001-E1[\s\S]*평소 문구 출처 없음/,
+  );
+});
+
+test('a test for a needs-review edge is reported as outside the catalog', () => {
+  const e = entry({
+    edges: [
+      {
+        id: 'UC-WC-001-E1',
+        technique: 'motion',
+        case: 'c',
+        status: 'needs-review',
+      },
+    ],
+  });
+  const r = buildReport(
+    [e],
+    new Map([
+      ['UC-WC-001', passed()],
+      ['UC-WC-001-E1', passed(['UC-WC-001-E1 x'])],
+    ]),
+    {},
+  );
+  expect(r.markdown).toMatch(/## 카탈로그에 없는 테스트[\s\S]*UC-WC-001-E1/);
+});
