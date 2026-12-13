@@ -64,9 +64,16 @@ test(
   },
 );
 
+/** 대진이 뜬 뒤 가짜 시계를 멈춘다. 이후 선택 응답이 잡는 타이머는 runFor로만 진행된다. */
+async function pauseClock(page: Page) {
+  const now = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(now + 1_000);
+}
+
 async function expectAdvanceAfter(page: Page, isMobile: boolean, ms: number) {
   await page.clock.install();
   await openGeneralWithGame(page, isMobile);
+  await pauseClock(page);
   const decision = (await (await pick(page, 0)).json()) as Decision;
   expect(decision.roundResult?.available, '비율 비공개 판이어야 함').toBe(
     false,
@@ -101,6 +108,7 @@ test(
   async ({ page, isMobile }) => {
     await page.clock.install();
     const game = await openGeneralWithGame(page, isMobile);
+    await pauseClock(page);
     await pick(page, 0);
     const feedback = page.locator('.worldcup-picks-feedback');
     const message = new RegExp(

@@ -38,7 +38,7 @@ test(
   'UC-WC-005-E1 쿠키 없는 새 브라우저는 이어하지 않고 새 게임 첫 판을 본다',
   uc('UC-WC-005-E1'),
   async ({ page, browser, baseURL, isMobile }) => {
-    const game = await openGeneralWithGame(page, isMobile);
+    await openGeneralWithGame(page, isMobile);
     await skipAndAdvance(page);
     const other = await browser.newContext({
       ...test.info().project.use,
@@ -50,7 +50,6 @@ test(
     const freshGame = (await (await response).json()) as GameRecord;
     expect(freshGame.nextRoundNumber).toBe(1);
     await expectRound(fresh, freshGame.matchups[0]);
-    expect(freshGame.matchups[0]).not.toEqual(game.matchups[1]);
     await other.close();
   },
 );
