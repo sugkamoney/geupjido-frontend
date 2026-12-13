@@ -46,6 +46,39 @@ export async function waitForHealth({
   );
 }
 
+// 데몬 없이 실행해야 gradle 프로세스 그룹을 끌 때 그 아래 앱(java)도 함께 꺼진다.
+export const BOOT_RUN = ['./gradlew', ['bootRun', '--no-daemon']];
+
+async function healthAnswers(fetchImpl) {
+  try {
+    return (await fetchImpl(HEALTH_URL)).ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function assertPortFree(fetchImpl = fetch) {
+  if (await healthAnswers(fetchImpl))
+    throw new Error(
+      'localhost:8080에서 이미 다른 백엔드가 응답합니다. 끈 뒤 다시 실행하세요.',
+    );
+}
+
+export async function waitForShutdown({
+  fetchImpl = fetch,
+  timeoutMs = 30_000,
+  intervalMs = 500,
+} = {}) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (!(await healthAnswers(fetchImpl))) return;
+    await new Promise((r) => setTimeout(r, intervalMs));
+  }
+  throw new Error(
+    `백엔드가 ${timeoutMs / 1000}초 안에 꺼지지 않았습니다. localhost:8080 프로세스를 확인하세요.`,
+  );
+}
+
 export async function recordBackendVersion(lockFile, sha, startedAt) {
   let lock = {};
   try {
@@ -69,6 +102,7 @@ async function stopBootRun() {
     if (err.code !== 'ESRCH') throw err;
   }
   await rm(PID_FILE, { force: true });
+  await waitForShutdown();
 }
 
 async function up(dir) {
@@ -76,9 +110,10 @@ async function up(dir) {
     throw new Error(
       '이미 실행 중입니다(qa/.backend.pid). pnpm qa:backend:down 후 다시 실행하세요.',
     );
+  await assertPortFree();
   compose(dir, 'up', '-d', '--wait');
   const log = openSync(LOG_FILE, 'w');
-  const child = spawn('./gradlew', ['bootRun'], {
+  const child = spawn(BOOT_RUN[0], BOOT_RUN[1], {
     cwd: dir,
     detached: true,
     stdio: ['ignore', log, log],

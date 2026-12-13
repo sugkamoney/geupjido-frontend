@@ -55,3 +55,42 @@ test('recordBackendVersion keeps other lock keys and writes backend sha', async 
     backend: { sha: 'def', startedAt: '2026-12-13T00:00:00Z' },
   });
 });
+
+test('bootRun runs without the Gradle daemon so stopping the process group stops the app', async () => {
+  const { BOOT_RUN } = await import('./backend.mjs');
+  expect(BOOT_RUN).toEqual(['./gradlew', ['bootRun', '--no-daemon']]);
+});
+
+test('assertPortFree fails when something already answers health', async () => {
+  const { assertPortFree } = await import('./backend.mjs');
+  await expect(assertPortFree(async () => ({ ok: true }))).rejects.toThrow(
+    /8080/,
+  );
+  await expect(
+    assertPortFree(async () => {
+      throw new Error('ECONNREFUSED');
+    }),
+  ).resolves.toBeUndefined();
+});
+
+test('waitForShutdown fails if health keeps answering', async () => {
+  const { waitForShutdown } = await import('./backend.mjs');
+  await expect(
+    waitForShutdown({
+      fetchImpl: async () => ({ ok: true }),
+      timeoutMs: 20,
+      intervalMs: 5,
+    }),
+  ).rejects.toThrow(/꺼지지/);
+  let calls = 0;
+  await waitForShutdown({
+    fetchImpl: async () => {
+      calls += 1;
+      if (calls > 2) throw new Error('ECONNREFUSED');
+      return { ok: true };
+    },
+    timeoutMs: 1000,
+    intervalMs: 1,
+  });
+  expect(calls).toBe(3);
+});
