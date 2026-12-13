@@ -23,7 +23,12 @@ export default defineConfig({
         viewport: { width: 1280, height: 720 },
       },
     },
-    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } },
+    {
+      name: 'mobile-chromium',
+      use: { ...devices['Pixel 7'] },
+      // 타임라인 표시 경계(전체 선택 0→4→5건)는 데스크톱이 빈 DB에서 먼저 확인한다.
+      dependencies: ['desktop-chromium'],
+    },
   ],
   webServer: {
     command: `pnpm exec cross-env NODE_ENV=production VITE_MAP_PROVIDER=naver VITE_E2E_HOOKS=1 MAP_API_PROXY_TARGET=http://localhost:8080 pnpm exec vite build --outDir dist-usecase && pnpm exec cross-env MAP_API_PROXY_TARGET=http://localhost:8080 vite preview --outDir dist-usecase --host localhost --port ${port} --strictPort`,
