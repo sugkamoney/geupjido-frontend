@@ -437,7 +437,9 @@
   .app-shell[data-detail-open='true'] .shell-search-row {
     left: calc(var(--shell-detail-x) + 16px);
     right: auto;
-    width: min(328px, calc(100% - var(--shell-detail-x) - 32px));
+    /* Ends 8 left of the 40-wide map controls at right 16. */
+    width: min(328px, calc(100% - var(--shell-detail-x) - 16px - 64px));
+    max-width: none;
     top: auto;
     bottom: 32px;
   }
