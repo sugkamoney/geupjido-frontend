@@ -26,7 +26,7 @@ description: 기능 이름을 받아 Figma·백엔드 문서/OpenAPI·프런트 
 1. 행위자·목표·화면 목록.
 2. 유즈케이스 흐름: 주요(`main`)·대안(`alternate`)·예외(`exception`).
 3. 항목마다 `given` / `when` / `then`. `then`은 소스 문장을 옮긴 관찰 가능한 결과만.
-4. 소스끼리 다르거나 소스가 말하지 않으면 `then`에 넣지 않고 `open_questions`에 적고 `status: needs-review`.
+4. 소스끼리 다르거나 소스가 말하지 않으면 `then`에 넣지 않고 `open_questions`에 적고 `status: needs-review`. 엣지 하나만 해당하면 그 엣지에 `status: needs-review`와 `open_questions`를 둔다.
 5. 엣지 확장 규칙(`edges[].technique`):
    - `boundary`: API·문서 수치 경계 앞뒤(예: 0·1·9·10판, 29·30판, 59·60판, 5건 미만/이상, 정확히 30%·70%).
    - `state`: 연속 클릭, 처리 중 닫기, 중간 뒤로 가기, 새로고침 후 이어하기.
