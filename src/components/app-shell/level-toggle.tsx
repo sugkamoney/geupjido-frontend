@@ -20,10 +20,15 @@ export function LevelToggle({
       role="group"
       aria-label="지도 표시 단위"
     >
-      <button aria-pressed={level === 'gu'} onClick={() => onLevelChange('gu')}>
+      <button
+        data-level="gu"
+        aria-pressed={level === 'gu'}
+        onClick={() => onLevelChange('gu')}
+      >
         구
       </button>
       <button
+        data-level="zone"
         aria-pressed={level === 'zone'}
         onClick={() => onLevelChange('zone')}
       >

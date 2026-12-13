@@ -254,6 +254,29 @@ test('responsive transitions rescue focus from removed mobile controls', async (
   await expect(page.getByRole('searchbox')).toBeFocused();
 });
 
+test('level toggle focus follows the toggle across the compact breakpoint', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Resize focus continuity uses desktop Chromium.');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/app-shell');
+  for (const name of ['권역', '구']) {
+    await page.getByRole('button', { name, exact: true }).focus();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const compactButton = page
+      .locator('.shell-level-toggle[data-orientation="horizontal"]')
+      .getByRole('button', { name, exact: true });
+    await expect(compactButton).toBeFocused();
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(
+      page
+        .locator('.shell-level-toggle[data-orientation="vertical"]')
+        .getByRole('button', { name, exact: true }),
+    ).toBeFocused();
+  }
+});
+
 test('narrow desktop search inside a detail does not obscure the remaining map frame', async ({
   page,
   isMobile,
@@ -266,16 +289,16 @@ test('narrow desktop search inside a detail does not obscure the remaining map f
   expect((await frame.boundingBox())!.height).toBe(600);
 });
 
-test('narrow desktop keeps map controls above an open panel and detail', async ({
+test('narrow desktop keeps the detail and search clear of the map controls', async ({
   page,
   isMobile,
 }) => {
   test.skip(isMobile, 'Narrow desktop map controls are a desktop scenario.');
-  // Timeline panel: detail x 476, search inside the detail at x 492, ending
-  // 8 left of the map controls (right 16 + 40) or at 328 wide.
+  // Timeline panel: detail x 476 ending 8 left of the map controls (right
+  // 16 + 40); search 16 inside it at x 492, 328 wide or to the detail's inset.
   for (const [width, field] of [
     [1024, 328],
-    [800, 800 - 492 - 64],
+    [800, 800 - 476 - 64 - 32],
   ] as const) {
     await page.setViewportSize({ width, height: 720 });
     await page.goto('/app-shell');
@@ -290,6 +313,17 @@ test('narrow desktop keeps map controls above an open panel and detail', async (
       .locator('.shell-map-controls')
       .boundingBox())!;
     expect(search.x + search.width).toBeLessThanOrEqual(controlsBox.x - 8);
+    const detailBox = (await page.locator('.shell-detail').boundingBox())!;
+    expect(detailBox.x + detailBox.width).toBeLessThanOrEqual(
+      controlsBox.x - 8,
+    );
+    // The last list row stays clear of the map controls once scrolled to.
+    const list = page.getByLabel('권역 단지 목록', { exact: true });
+    await list.evaluate(
+      (element) => (element.scrollTop = element.scrollHeight),
+    );
+    const last = (await list.locator(':scope > *').last().boundingBox())!;
+    expect(last.x + last.width).toBeLessThanOrEqual(controlsBox.x);
   }
   const controls = page.locator('.shell-map-controls');
   for (const name of [

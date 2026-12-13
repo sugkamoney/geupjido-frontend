@@ -99,6 +99,23 @@ async function uncoveredCenter(page: Page) {
   return (Math.max(...rights) + 8 + width) / 2;
 }
 
+test('narrow desktop ranking + zone detail stops before the map controls', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'The ranking panel and detail are desktop-only here.');
+  await page.setViewportSize({ width: 800, height: 720 });
+  await page.goto('/');
+  await page.getByRole('button', { name: '구 예시구' }).click();
+  await page.getByRole('button', { name: '권역 투표권역' }).click();
+  await page.getByRole('button', { name: '랭킹', exact: true }).click();
+  await expect(page.locator('.shell-left-panel')).toBeVisible();
+  const detail = (await rectOf(page.locator('.shell-detail')))!;
+  const controls = (await rectOf(page.locator('.shell-map-controls')))!;
+  expect(detail.x).toBe(470);
+  expect(detail.right).toBeLessThanOrEqual(controls.x - 8);
+});
+
 test('basis switch sits top-center of the uncovered map without collisions', async ({
   page,
   isMobile,
