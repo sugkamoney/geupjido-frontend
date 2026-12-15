@@ -18,6 +18,12 @@ test('shell panels, focus and search work without API or map keys', async ({
   ).toBeFocused();
   if (isMobile) {
     await expect(page.locator('.shell-fixture-stage')).toBeHidden();
+    // Compact keeps the fit button at the map controls' top 130 (no desktop gap).
+    expect(
+      (await page
+        .getByRole('button', { name: '지도 전체 보기' })
+        .boundingBox())!.y,
+    ).toBe(130);
     await expect(
       page.getByRole('button', { name: '이 권역 단지 비교하기' }),
     ).toBeVisible();
