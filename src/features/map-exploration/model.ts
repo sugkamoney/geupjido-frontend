@@ -111,5 +111,5 @@ export function formatPrice(value?: number | null) {
   return value == null ? '—' : `${(value / 10000).toFixed(2)}억`;
 }
 export function formatArea(value?: number | null) {
-  return value == null ? '—' : `${Math.round(value)}㎡`;
+  return value == null ? '—' : `${Math.round(value)}m²`;
 }

@@ -77,7 +77,7 @@ describe('search interaction in exploration', () => {
     const field = screen.getByRole('combobox');
     await user.type(field, '없는 이름');
     expect(
-      await screen.findByText("'없는 이름'에 맞는 권역 · 구 · 단지가 없습니다"),
+      await screen.findByText("'없는 이름'에 맞는 권역 · 구 · 단지가 없어요"),
     ).toBeVisible();
     await user.keyboard('{Escape}');
     expect(field).toHaveFocus();

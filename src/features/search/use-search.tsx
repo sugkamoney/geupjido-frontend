@@ -192,7 +192,7 @@ export function useSearch(
           <p
             className="search-message"
             role="status"
-          >{`'${query}'에 맞는 권역 · 구 · 단지가 없습니다`}</p>
+          >{`'${query}'에 맞는 권역 · 구 · 단지가 없어요`}</p>
         );
       return (
         <SearchResults

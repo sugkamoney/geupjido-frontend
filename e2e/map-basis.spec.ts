@@ -217,7 +217,7 @@ test('switching to the vote basis updates labels, hover card, detail and status 
   await voted.click();
   const grade = page.locator('.ui-grade-card');
   await expect(grade).toHaveText('민심 급지1.4급지가 나온 91곳 중 3위');
-  await expect(page.getByText(/투표 점수 기준 순위/)).toBeVisible();
+  await expect(page.getByText('투표 점수가 높은 순이에요.')).toBeVisible();
 
   await page.getByRole('button', { name: '권역 상세 닫기' }).click();
   const collecting = page.getByRole('button', { name: '권역 예시권역' });
@@ -226,7 +226,11 @@ test('switching to the vote basis updates labels, hover card, detail and status 
   await expect(grade).toHaveText(
     '민심 급지모으는 중표가 더 모이면 급지가 나와요',
   );
-  await expect(page.getByText(/민심 순위는 표가 모이면 나와요/)).toBeVisible();
+  await expect(
+    page.getByText(
+      /민심 순위는 표가 모이면 나와요\. 지금은 넓이당 가격이 높은 순이에요\./,
+    ),
+  ).toBeVisible();
 
   // The toast leaves after 2.4s; the region stays for later announcements.
   await expect(toast).toBeHidden({ timeout: 4000 });

@@ -147,7 +147,7 @@ it('marks an elapsed reservation without inventing a completion or new reservati
     <MapStatusCard basis="vote" data={data} phase="ready" onRetry={onRetry} />,
   );
   const trigger = screen.getByRole('button', { name: '민심 급지 지도 상태' });
-  expect(trigger).toHaveTextContent('다음 반영 11월 27일 오후 3:00');
+  expect(trigger).toHaveTextContent('다음 반영 오후 3시');
   fireEvent.click(trigger);
   const panel = screen.getByRole('region');
   expect(panel).toHaveTextContent('마지막 집계 11월 27일 오후 12:00');
@@ -161,11 +161,165 @@ it('marks an elapsed reservation without inventing a completion or new reservati
       onRetry={onRetry}
     />,
   );
-  expect(panel).toHaveTextContent('11월 27일 오후 3:00');
+  expect(panel).toHaveTextContent('다음 반영 오후 3시');
   expect(panel).toHaveTextContent('예약 시각 경과');
   expect(panel).toHaveTextContent('마지막 집계 11월 27일 오후 12:00');
-  expect(panel).not.toHaveTextContent('오후 6:00');
+  expect(panel).not.toHaveTextContent('오후 6시');
   expect(onRetry).not.toHaveBeenCalled();
+});
+
+it('counts down to the reservation in minutes and hides the badge once it passes', () => {
+  vi.useFakeTimers();
+  // 14:20 KST; reservation 15:00 KST.
+  vi.setSystemTime(new Date('2026-11-27T05:20:00Z'));
+  render(
+    <MapStatusCard basis="vote" data={data} phase="ready" onRetry={vi.fn()} />,
+  );
+  const trigger = screen.getByRole('button', { name: '민심 급지 지도 상태' });
+  expect(trigger).toHaveTextContent('다음 반영 오후 3시');
+  expect(trigger).toHaveTextContent('40분 뒤');
+  fireEvent.click(trigger);
+  const panel = screen.getByRole('region');
+  expect(panel).toHaveTextContent('40분 뒤');
+  // Partial minutes round up so the badge never says 0분.
+  act(() => vi.advanceTimersByTime(30_000));
+  expect(trigger).toHaveTextContent('40분 뒤');
+  act(() => vi.advanceTimersByTime(30_000));
+  expect(trigger).toHaveTextContent('39분 뒤');
+  act(() => vi.advanceTimersByTime(38 * 60_000 + 59_000));
+  expect(trigger).toHaveTextContent('1분 뒤');
+  act(() => vi.advanceTimersByTime(1_000));
+  expect(trigger).not.toHaveTextContent(/분 뒤/);
+  expect(panel).not.toHaveTextContent(/분 뒤/);
+  expect(trigger).toHaveTextContent('예약 시각 경과');
+});
+
+it('formats hours ahead and refreshes when the tab becomes visible', () => {
+  vi.useFakeTimers();
+  // 12:00 KST; reservation 15:00 KST.
+  vi.setSystemTime(new Date('2026-11-27T03:00:00Z'));
+  render(
+    <MapStatusCard basis="vote" data={data} phase="ready" onRetry={vi.fn()} />,
+  );
+  const trigger = screen.getByRole('button', { name: '민심 급지 지도 상태' });
+  expect(trigger).toHaveTextContent('3시간 뒤');
+  // A throttled background tab skips timers; visibility must re-read the clock.
+  // 59분 59초 rounds up to 60분, which reads as 1시간.
+  vi.setSystemTime(new Date('2026-11-27T05:00:01Z'));
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(trigger).toHaveTextContent('1시간 뒤');
+  vi.setSystemTime(new Date('2026-11-27T05:15:00Z'));
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(trigger).toHaveTextContent('45분 뒤');
+});
+
+it('shows days for reservations a day or more away and no badge for initial', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-11-25T06:00:00Z'));
+  const { rerender } = render(
+    <MapStatusCard basis="vote" data={data} phase="ready" onRetry={vi.fn()} />,
+  );
+  const trigger = screen.getByRole('button', { name: '민심 급지 지도 상태' });
+  expect(trigger).toHaveTextContent('다음 반영 11월 27일 오후 3시');
+  expect(trigger).toHaveTextContent('2일 뒤');
+  rerender(
+    <MapStatusCard
+      basis="initial"
+      data={data}
+      phase="ready"
+      onRetry={vi.fn()}
+    />,
+  );
+  expect(screen.getByRole('button')).not.toHaveTextContent(/뒤/);
+});
+
+it('names the reservation day by the Korean calendar date around midnight KST', () => {
+  vi.useFakeTimers();
+  // 23:59 KST on 11/26; reservation 15:00 KST on 11/27.
+  vi.setSystemTime(new Date('2026-11-26T14:59:00Z'));
+  render(
+    <MapStatusCard basis="vote" data={data} phase="ready" onRetry={vi.fn()} />,
+  );
+  const trigger = screen.getByRole('button', { name: '민심 급지 지도 상태' });
+  expect(trigger).toHaveTextContent('다음 반영 내일 오후 3시');
+  fireEvent.click(trigger);
+  expect(screen.getByRole('region')).toHaveTextContent(
+    '다음 반영 내일 오후 3시',
+  );
+  // Midnight KST (still 11/26 in UTC) turns 내일 into today without a refetch.
+  act(() => vi.advanceTimersByTime(60_000));
+  expect(trigger).toHaveTextContent(/다음 반영 오후 3시/);
+  expect(trigger).not.toHaveTextContent('내일');
+});
+
+it('dates an elapsed reservation once KST midnight passes without a refetch', () => {
+  vi.useFakeTimers();
+  // 14:59 KST on 11/27; reservation 15:00 KST the same day.
+  vi.setSystemTime(new Date('2026-11-27T05:59:00Z'));
+  render(
+    <MapStatusCard basis="vote" data={data} phase="ready" onRetry={vi.fn()} />,
+  );
+  const trigger = screen.getByRole('button', { name: '민심 급지 지도 상태' });
+  act(() => vi.advanceTimersByTime(60_000));
+  expect(trigger).toHaveTextContent('다음 반영 오후 3시');
+  expect(trigger).toHaveTextContent('예약 시각 경과');
+  // Just before midnight KST the reservation is still today's.
+  act(() => vi.advanceTimersByTime(9 * 60 * 60_000 - 1_000));
+  expect(trigger).not.toHaveTextContent('11월 27일');
+  act(() => vi.advanceTimersByTime(1_000));
+  expect(trigger).toHaveTextContent('다음 반영 11월 27일 오후 3시');
+  expect(trigger).toHaveTextContent('예약 시각 경과');
+});
+
+it('keeps dating an elapsed reservation mounted after it passed, every midnight', () => {
+  vi.useFakeTimers();
+  // 20:00 KST on 11/27, already past the 15:00 KST reservation.
+  vi.setSystemTime(new Date('2026-11-27T11:00:00Z'));
+  render(
+    <MapStatusCard basis="vote" data={data} phase="ready" onRetry={vi.fn()} />,
+  );
+  const trigger = screen.getByRole('button', { name: '민심 급지 지도 상태' });
+  expect(trigger).toHaveTextContent('다음 반영 오후 3시');
+  expect(trigger).toHaveTextContent('예약 시각 경과');
+  act(() => vi.advanceTimersByTime(4 * 60 * 60_000));
+  expect(trigger).toHaveTextContent('다음 반영 11월 27일 오후 3시');
+  act(() => vi.advanceTimersByTime(24 * 60 * 60_000));
+  expect(trigger).toHaveTextContent('다음 반영 11월 27일 오후 3시');
+  expect(trigger).toHaveTextContent('예약 시각 경과');
+  expect(vi.getTimerCount()).toBe(1);
+});
+
+it('writes minutes only off the hour and midnight as 오전 12시', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-11-27T05:20:00Z'));
+  const { rerender } = render(
+    <MapStatusCard
+      basis="vote"
+      data={{ ...data, nextScheduledAt: '2026-11-27T06:30:00Z' }}
+      phase="ready"
+      onRetry={vi.fn()}
+    />,
+  );
+  const trigger = screen.getByRole('button', { name: '민심 급지 지도 상태' });
+  expect(trigger).toHaveTextContent('다음 반영 오후 3:30');
+  // 00:00 KST on 11/28 is tomorrow even though it is 11/27 in UTC.
+  rerender(
+    <MapStatusCard
+      basis="vote"
+      data={{ ...data, nextScheduledAt: '2026-11-27T15:00:00Z' }}
+      phase="ready"
+      onRetry={vi.fn()}
+    />,
+  );
+  expect(trigger).toHaveTextContent('다음 반영 내일 오전 12시');
+  expect(trigger.querySelector('time')).toHaveAttribute(
+    'dateTime',
+    '2026-11-27T15:00:00Z',
+  );
 });
 
 it('keeps popover scrolling keys from reaching the map without canceling their default', () => {

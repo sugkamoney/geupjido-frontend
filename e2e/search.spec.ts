@@ -58,7 +58,7 @@ test('no results, whitespace, clear, IME and two-stage Escape', async ({
 }) => {
   await field(page).fill('없는 이름');
   await expect(page.getByRole('status')).toHaveText(
-    "'없는 이름'에 맞는 권역 · 구 · 단지가 없습니다",
+    "'없는 이름'에 맞는 권역 · 구 · 단지가 없어요",
   );
   await field(page).press('Escape');
   await expect(field(page)).toBeFocused();
@@ -278,7 +278,7 @@ test('desktop result geometry and original assets match Figma search slots', asy
   await page.screenshot({ path: 'test-results/search-desktop.png' });
   await field(page).fill('부산');
   await expect(page.getByRole('status')).toHaveText(
-    "'부산'에 맞는 권역 · 구 · 단지가 없습니다",
+    "'부산'에 맞는 권역 · 구 · 단지가 없어요",
   );
   await page.screenshot({ path: 'test-results/search-empty-desktop.png' });
 });

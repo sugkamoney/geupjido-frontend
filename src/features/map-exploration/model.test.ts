@@ -161,3 +161,11 @@ it('reserves the complete selected apartment name before placing neighboring nam
   expect(placed.pins.find((x) => x.item.id === 'long')?.showName).toBe(true);
   expect(placed.pins.find((x) => x.item.id === 'other')?.showName).toBe(false);
 });
+
+describe('formatArea', () => {
+  it('rounds to whole square meters with the m² unit used across the app', async () => {
+    const { formatArea } = await import('./model');
+    expect(formatArea(84.96)).toBe('85m²');
+    expect(formatArea(null)).toBe('—');
+  });
+});

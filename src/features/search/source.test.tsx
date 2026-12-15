@@ -98,7 +98,7 @@ it.each(['청', ''])(
     expect(field).toHaveValue('압');
     await act(async () => requests.at(-1)!.resolve([]));
     expect(screen.getByRole('status')).toHaveTextContent(
-      "'압'에 맞는 권역 · 구 · 단지가 없습니다",
+      "'압'에 맞는 권역 · 구 · 단지가 없어요",
     );
   },
 );
