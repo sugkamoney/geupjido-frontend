@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures';
+import { setProgress } from '../helpers/control';
 import { uc } from '../helpers/uc';
 import {
   openGeneral,
@@ -7,8 +8,8 @@ import {
   readZones,
 } from '../helpers/worldcup';
 
-// 파일 이름 a-로 데스크톱 프로젝트에서 가장 먼저 돈다(전체 선택 수 0에서 시작해야 함).
-// mobile-chromium은 playwright.usecase.config.ts에서 desktop-chromium 뒤에 돈다.
+// 테스트마다 /__e2e/reset으로 전체 선택 수 0에서 시작한다(fixtures.ts). 공개 타임라인이 필요한 테스트는
+// 제어 API로 현재 방문자의 일반 월드컵 5판(모두 왼쪽 선택)을 만들어 둔다.
 
 const heading = (page: Page) =>
   page.getByRole('heading', { name: '월드컵 타임라인', exact: true });
@@ -30,6 +31,14 @@ async function pickRounds(page: Page, rounds: number) {
   await page.getByRole('button', { name: '월드컵 닫기' }).click();
 }
 
+/** 전체 선택 5건(현재 방문자)을 만들어 타임라인이 보이는 상태로 둔다. */
+async function seedTimeline(page: Page) {
+  await page.goto('/');
+  await setProgress(page, 5);
+  expect(await publicCount(page)).toBe(5);
+  await page.reload(); // 첫 로드 때 받은 빈 타임라인을 버린다.
+}
+
 async function openPanel(page: Page) {
   await page.reload();
   await page.getByRole('button', { name: '월드컵', exact: true }).click();
@@ -38,20 +47,31 @@ async function openPanel(page: Page) {
 
 test.describe('desktop timeline', () => {
   test.skip(({ isMobile }) => isMobile, '모바일 타임라인은 UC-WC-016-E5');
-  test.describe.configure({ mode: 'serial' });
 
   test(
     'UC-WC-016-E1 전체 선택이 4건이면 타임라인 영역이 보이지 않는다',
     uc('UC-WC-016-E1'),
     async ({ page }) => {
       await page.goto('/');
-      expect(
-        await publicCount(page),
-        'pnpm qa:backend:reset 직후 첫 실행이어야 함',
-      ).toBe(0);
+      expect(await publicCount(page), '초기화 직후 전체 선택 0건').toBe(0);
       await pickRounds(page, 4);
       expect(await publicCount(page)).toBe(4);
+      // 불러오는 중에도 제목·행이 없으므로, 타임라인 조회 응답을 받고 그 결과가 그려진 뒤에 단언한다.
+      const loaded = page.waitForResponse(
+        (r) =>
+          new URL(r.url()).pathname === '/api/v1/worldcup/timeline' && r.ok(),
+      );
       await openPanel(page);
+      await loaded;
+      await page.evaluate(
+        () =>
+          new Promise((r) =>
+            requestAnimationFrame(() => requestAnimationFrame(r)),
+          ),
+      );
+      await expect(
+        page.getByLabel('월드컵 타임라인 패널').getByRole('alert'),
+      ).toHaveCount(0);
       await expect(heading(page)).toHaveCount(0);
       await expect(page.locator('.worldcup-timeline-row')).toHaveCount(0);
     },
@@ -62,8 +82,8 @@ test.describe('desktop timeline', () => {
     uc('UC-WC-016'),
     async ({ page }) => {
       await page.goto('/');
-      expect(await publicCount(page)).toBeGreaterThanOrEqual(4);
-      await pickRounds(page, 1);
+      await pickRounds(page, 5);
+      expect(await publicCount(page)).toBe(5);
       await openPanel(page);
       await expect(heading(page)).toBeVisible();
       const rows = page.locator('.worldcup-timeline-row');
@@ -83,6 +103,7 @@ test.describe('desktop timeline', () => {
     'UC-WC-016-E2 선택 권역 결과가 비면 그 권역의 빈 목록을 안내한다',
     uc('UC-WC-016-E2'),
     async ({ page }) => {
+      await seedTimeline(page);
       const empty = (await readZones(page)).find(
         (z) => z.activeComplexCount === 0,
       );
@@ -108,13 +129,14 @@ test.describe('desktop timeline', () => {
     'UC-WC-016-E3 조회가 실패하면 재시도를 제공하고 예시 활동을 보이지 않는다',
     uc('UC-WC-016-E3'),
     async ({ page }) => {
+      await seedTimeline(page);
       await page.route('**/api/v1/worldcup/timeline*', (route) =>
         route.fulfill({
           status: 500,
           json: { code: 'INTERNAL', message: 'x' },
         }),
       );
-      await page.goto('/');
+      await page.reload();
       await page.getByRole('button', { name: '월드컵', exact: true }).click();
       await expect(page.getByRole('alert')).toBeVisible();
       await expect(
@@ -133,7 +155,7 @@ test.describe('desktop timeline', () => {
     'UC-WC-016-E4 타임라인 항목의 권역을 누르면 그 권역 상세가 열린다',
     uc('UC-WC-016-E4'),
     async ({ page }) => {
-      await page.goto('/');
+      await seedTimeline(page);
       await page.getByRole('button', { name: '월드컵', exact: true }).click();
       const cell = page.locator('.worldcup-timeline-cell').first();
       await expect(cell).toBeVisible();

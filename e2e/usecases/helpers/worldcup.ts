@@ -21,6 +21,13 @@ export const dialog = (page: Page) =>
   page.getByRole('dialog', { name: '어디 살고 싶으세요?' });
 export const cards = (page: Page) => page.locator('.worldcup-card');
 
+/** 대진 창이 불러오기(loading)를 끝낼 때까지 기다린다. 열자마자 '없음' 단언이 로딩 화면에서 통과하지 않게 한다. */
+export async function waitForPlaySettled(page: Page) {
+  const play = page.locator('.worldcup-play');
+  await expect(play).toBeVisible();
+  await expect(play).not.toHaveAttribute('data-phase', 'loading');
+}
+
 /** 게임 시작·재조회 응답(성공)을 기다린다. 이 helper를 조작 전에 호출해 둔다. */
 export function nextGameResponse(page: Page): Promise<Response> {
   return page.waitForResponse(

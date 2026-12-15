@@ -1,6 +1,6 @@
 # 자동 QA(유즈케이스 E2E) 구조
 
-> 상태: 구조·월드컵 spec 작성, 백엔드 시드 대기로 실행 검증 전 · 버전: 0.2 · 갱신: 2026-12-15
+> 상태: 백엔드 격리 E2E 환경 연결, 월드컵 승인 34개 실행·통과 · 버전: 0.3 · 갱신: 2026-12-15
 
 설계: [자동 QA 설계](../superpowers/specs/2026-12-12-auto-qa-design.md) · 계획: [구현 계획](../superpowers/plans/2026-12-12-auto-qa.md) · 결정: [ADR-014](../history/ADR-014-auto-qa-usecase-e2e.md)
 
@@ -19,7 +19,7 @@
 | `qa/sources.lock.json` | 추출·실행 당시 Figma 추출 시각, 백엔드 문서·실행 커밋, 프런트 커밋 |
 | `qa/scripts/catalog.mjs`·`validate.mjs` | 카탈로그 로더와 형식 검사 |
 | `qa/scripts/report.mjs` | Playwright JSON + 카탈로그 → `qa/report/latest.md` |
-| `qa/scripts/backend.mjs` | 로컬 백엔드 실행(`GJD_BACKEND_DIR`, 이 저장소 밖 clone) |
+| `qa/scripts/backend.mjs` | 백엔드 격리 E2E 환경(`compose.e2e.yml`) 실행·초기화(`GJD_BACKEND_DIR`, 이 저장소 밖 clone) |
 | `.claude/skills/qa-extract/` | 카탈로그 초안 추출 절차(Claude Code skill) |
 | `playwright.usecase.config.ts` | 유즈케이스 전용 설정 |
 | `e2e/usecases/helpers/` | `uc()` annotation, 지도 훅 읽기, 모션 측정, 월드컵 조작 |
@@ -29,10 +29,11 @@
 
 ```bash
 pnpm qa:validate         # 카탈로그 형식 검사
-pnpm qa:backend:up       # 로컬 백엔드(compose + bootRun) 실행, health 대기, 백엔드 커밋 기록
-pnpm qa:backend:reset    # bootRun 종료 → compose down -v → up (DB 초기화)
-pnpm qa:backend:down
-pnpm qa:e2e              # 유즈케이스 E2E (실행 전 qa:backend:reset 한 번)
+pnpm qa:backend:up       # compose.e2e.yml up --build --wait(localhost:18080), health 대기, 백엔드 커밋 기록
+pnpm qa:backend:reset    # POST /__e2e/reset (게임·투표·집계·제어 시각 초기화, 고정 시드 유지)
+pnpm qa:backend:wipe     # E2E 볼륨 삭제 후 up (백엔드 시드 SQL 변경 시)
+pnpm qa:backend:down     # E2E 프로젝트만 정지
+pnpm qa:e2e              # 유즈케이스 E2E (테스트마다 /__e2e/reset)
 pnpm qa:report           # qa/report/latest.md 작성, 실패가 있으면 exit 1
 ```
 
@@ -47,20 +48,23 @@ pnpm qa:report           # qa/report/latest.md 작성, 실패가 있으면 exit 
 
 ## 실행 환경
 
+- 백엔드: 백엔드 저장소가 제공하는 격리 E2E 환경(`compose.e2e.yml`, 프로젝트 `geupjido-e2e`, `e2e` 프로필)을 `http://localhost:18080`(`E2E_API_PORT`)에 띄운다. 고정 가상 시드(권역 6곳·단지 22곳)와 제어 API(`/__e2e/*`)가 있다. 공유 개발 서버·운영 API에는 붙지 않는다.
 - 앱: `VITE_MAP_PROVIDER=naver VITE_E2E_HOOKS=1` 프로덕션 빌드를 `vite preview`로 `http://localhost:5173`에 띄운다.
-  NAVER Client ID 등록 origin과 백엔드 CORS가 `localhost` 기준이라 `127.0.0.1`을 쓰지 않는다. `/api`는 `MAP_API_PROXY_TARGET=http://localhost:8080`으로 프록시한다(`.env.local`의 값보다 우선).
+  NAVER Client ID 등록 origin과 백엔드 E2E CORS 허용 출처(5173·5175)가 `localhost` 기준이라 `127.0.0.1`을 쓰지 않는다. `/api`는 `MAP_API_PROXY_TARGET=http://localhost:18080`으로 프록시한다(`.env.local`의 값보다 우선). 페이지와 같은 출처라 `gjd_uid` 쿠키가 그대로 쓰인다.
 - 지도 훅: `VITE_E2E_HOOKS=1` 빌드에서만 `window.__GJD_MAP__ = { kind, camera(), status() }`를 노출한다. 일반 빌드에는 없다.
-- 프로젝트: desktop Chromium(1280×720), mobile Chromium(Pixel 7). worker 1개에서 선언 순서대로 desktop이 먼저 돈다. 타임라인 표시 경계(`a-timeline.spec.ts`)가 빈 DB의 전체 선택 수에서 시작해야 하기 때문이다. 프로젝트 `dependencies`는 쓰지 않는다. desktop에 실패(알려진 결함 포함)가 하나라도 있으면 Playwright가 mobile 전체를 skip하기 때문이다.
-- 로컬 백엔드 하나의 DB를 공유하므로 worker 1개로 순서대로 실행한다. 각 테스트는 새 브라우저 context(새 익명 방문자)다.
-- global setup이 `http://localhost:8080/actuator/health`를 5초 안에 확인하고, 꺼져 있으면 바로 멈춘다.
+- 프로젝트: desktop Chromium(1280×720), mobile Chromium(Pixel 7). 프로젝트 `dependencies`는 쓰지 않는다. desktop에 실패(알려진 결함 포함)가 하나라도 있으면 Playwright가 mobile 전체를 skip하기 때문이다.
+- 격리 인스턴스 하나를 공유하고 제어 시각·대진 난수가 인스턴스 전체에 걸리므로 worker 1개로 실행한다. 모든 spec은 `e2e/usecases/fixtures.ts`의 `test`를 쓰고, 자동 fixture가 테스트마다 시작 전에 `POST /__e2e/reset`을 부른다. 그래서 테스트 사이 순서 의존이 없다. 각 테스트는 새 브라우저 context(새 익명 방문자)다.
+- 상태·시간 조건은 `e2e/usecases/helpers/control.ts`의 제어 helper(`resetBackend`·`setClock`·`setProgress`·`setPairVisitors`·`setPublication`)로 만든다. `progress`·`pairs`는 현재 방문자 기준이라 테스트 페이지의 `page.request`로 부른다(쿠키는 host 기준이라 5173에서 받은 `gjd_uid`가 18080 호출에도 실린다).
+- global setup이 `http://localhost:18080/actuator/health`를 5초 안에 확인하고, `POST /__e2e/reset`이 성공하는지(=e2e 프로필 격리 인스턴스인지) 확인한다. 아니면 바로 멈춘다.
 - 백엔드가 만들 수 없는 장애(500·409 응답, 지연)는 `page.route`로 해당 요청만 바꾼다. 모션 시간은 `page.clock`으로 ±100ms를 확인한다.
 - `QA_PORT`는 helper 자체 테스트처럼 실제 지도·백엔드를 쓰지 않는 실행에서 5173이 점유됐을 때만 바꾼다.
 
 ## 현재 상태와 알려진 한계
 
-- 월드컵 카탈로그 16개 중 9개 승인. 승인 대상은 엣지 포함 34개다(엣지 단위 `needs-review`인 UC-WC-003-E5 제외, 평소 문구 출처 없음). 이 중 5개(UC-WC-003-E3·E4, UC-WC-008-E2·E3·E4)는 `backend-control` 대기라 실행 대상은 29개다, 4개 `needs-review`(10판 완료 화면, 카드 급지·가격 문구, 진행 표시 문구, 30판 결과).
-- **로컬 백엔드 데이터가 없어 아직 한 번도 실행하지 못했다.** 적재에는 공공데이터포털·VWorld API 키와 Git 제외 원본이 필요하고 고정 시드가 없다([조사](../../qa/README.md#로컬-백엔드)). 사용자 결정으로 임시 시드 없이 백엔드 시드를 기다린다([요청](auto-qa-backend-request.md), [백엔드 #245](https://github.com/sugkamoney/geupjido-backend/issues/245)). 시드가 오면 첫 실행에서 선택자·타이밍을 고칠 수 있다.
-- mobile WebKit 미포함(HTTPS 동일 출처 필요), 상태·시간 엣지 대기, 공유 서버 조회 확인 세트·CI 미편입.
+- 월드컵 카탈로그 16개 중 9개 승인. 승인 대상은 엣지 포함 34개다(엣지 단위 `needs-review`인 UC-WC-003-E5 제외, 평소 문구 출처 없음). 34개 모두 실행 대상이고 `backend-control` 대기는 없다. 4개 `needs-review`(10판 완료 화면, 카드 급지·가격 문구, 진행 표시 문구, 30판 결과).
+- 2026-12-15 첫 실행(백엔드 `8af2c59`): desktop·mobile Chromium 60 테스트 통과, 보고서 통과 34·실패 0·알려진 결함 0. 같은 결과를 두 번 연속 재현했다. 첫 실행 실패는 모두 테스트 문제였다(처리 중 닫기 테스트의 route 중복 처리, 첫 로드 타임라인 캐시, 선택 피드백 이름이 판 유형에 따라 권역명이 되는 경우).
+- 대기였던 5개는 백엔드 시드·제어 API로 풀었다. UC-WC-003-E3·E4는 `setPairVisitors(9, 9)` 뒤 오른쪽을 골라 왼쪽 90%·오른쪽 10% 공개 판을 만든다. UC-WC-008-E2·E3·E4는 시드의 시작 불가 권역(검증미달: 대체 검증가, 검증고립: 대체 없음)을 쓰므로 제어 API가 필요 없다. 권역·대체 권역 이름은 API에서 읽고 코드에만 있는 안내 문구는 확인하지 않는다.
+- mobile WebKit 미포함(HTTPS 동일 출처 필요, 백엔드 Caddy 절차 있음), 공유 서버 조회 확인 세트·CI 미편입.
 
 ## 변경 이력
 
@@ -68,3 +72,4 @@ pnpm qa:report           # qa/report/latest.md 작성, 실패가 있으면 exit 
 | --- | --- | --- |
 | 0.1 | 2026-12-13 | 초안 |
 | 0.2 | 2026-12-15 | PR #32 리뷰 반영: 실행 순서(dependencies 제거), 엣지 단위 needs-review, 승인·실행 대상 수 정리 |
+| 0.3 | 2026-12-15 | 백엔드 격리 E2E 환경(compose.e2e.yml·18080·`/__e2e/*`) 연결, 테스트별 reset으로 순서 의존 제거, 첫 실행 결과와 대기 5개 해제 |

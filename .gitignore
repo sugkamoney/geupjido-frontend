@@ -11,6 +11,5 @@ test-results/
 .superpowers/
 .pr-review/
 qa/report/playwright.json
+qa/report/latest.md
 dist-usecase/
-qa/.backend.pid
-qa/.backend.log

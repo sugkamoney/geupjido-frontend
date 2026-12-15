@@ -4,7 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import {
+  apiBaseUrl,
+  assertBackendRepo,
+  composeArgs,
   recordBackendVersion,
+  resetBackend,
   resolveBackendDir,
   waitForHealth,
 } from './backend.mjs';
@@ -27,22 +31,77 @@ test('accepts an absolute path outside the repository', () => {
   );
 });
 
-test('waitForHealth resolves once health returns 200', async () => {
-  let calls = 0;
-  const fetchImpl = async () => {
-    calls += 1;
-    if (calls < 3) throw new Error('ECONNREFUSED');
+test('apiBaseUrl uses the isolated E2E port 18080 unless E2E_API_PORT is set', () => {
+  expect(apiBaseUrl({})).toBe('http://localhost:18080');
+  expect(apiBaseUrl({ E2E_API_PORT: '18081' })).toBe('http://localhost:18081');
+});
+
+test('composeArgs always targets compose.e2e.yml and the geupjido-e2e project only', () => {
+  expect(composeArgs('up', '-d', '--build', '--wait')).toEqual([
+    '-f',
+    'compose.e2e.yml',
+    '-p',
+    'geupjido-e2e',
+    'up',
+    '-d',
+    '--build',
+    '--wait',
+  ]);
+});
+
+test('waitForHealth polls the given URL until it returns 200', async () => {
+  const urls = [];
+  const fetchImpl = async (url) => {
+    urls.push(url);
+    if (urls.length < 3) throw new Error('ECONNREFUSED');
     return { ok: true };
   };
-  await waitForHealth({ fetchImpl, timeoutMs: 1000, intervalMs: 1 });
-  expect(calls).toBe(3);
+  await waitForHealth({
+    url: 'http://localhost:18080/actuator/health',
+    fetchImpl,
+    timeoutMs: 1000,
+    intervalMs: 1,
+  });
+  expect(urls).toEqual(Array(3).fill('http://localhost:18080/actuator/health'));
 });
 
 test('waitForHealth fails after the timeout', async () => {
   const fetchImpl = async () => ({ ok: false });
   await expect(
-    waitForHealth({ fetchImpl, timeoutMs: 20, intervalMs: 5 }),
+    waitForHealth({ url: 'x', fetchImpl, timeoutMs: 20, intervalMs: 5 }),
   ).rejects.toThrow(/health/);
+});
+
+test('resetBackend POSTs /__e2e/reset on the isolated instance', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push([url, init.method]);
+    return {
+      ok: true,
+      json: async () => ({ fixtureZoneCount: 6, fixtureComplexCount: 22 }),
+    };
+  };
+  await expect(
+    resetBackend({ baseUrl: 'http://localhost:18080', fetchImpl }),
+  ).resolves.toEqual({ fixtureZoneCount: 6, fixtureComplexCount: 22 });
+  expect(calls).toEqual([['http://localhost:18080/__e2e/reset', 'POST']]);
+});
+
+test('resetBackend explains how to start the backend when it is down or not the e2e profile', async () => {
+  await expect(
+    resetBackend({
+      baseUrl: 'http://localhost:18080',
+      fetchImpl: async () => {
+        throw new Error('ECONNREFUSED');
+      },
+    }),
+  ).rejects.toThrow(/qa:backend:up/);
+  await expect(
+    resetBackend({
+      baseUrl: 'http://localhost:18080',
+      fetchImpl: async () => ({ ok: false, status: 404 }),
+    }),
+  ).rejects.toThrow(/404/);
 });
 
 test('recordBackendVersion keeps other lock keys and writes backend sha', async () => {
@@ -56,47 +115,7 @@ test('recordBackendVersion keeps other lock keys and writes backend sha', async 
   });
 });
 
-test('bootRun runs without the Gradle daemon so stopping the process group stops the app', async () => {
-  const { BOOT_RUN } = await import('./backend.mjs');
-  expect(BOOT_RUN).toEqual(['./gradlew', ['bootRun', '--no-daemon']]);
-});
-
-test('assertPortFree fails when something already answers health', async () => {
-  const { assertPortFree } = await import('./backend.mjs');
-  await expect(assertPortFree(async () => ({ ok: true }))).rejects.toThrow(
-    /8080/,
-  );
-  await expect(
-    assertPortFree(async () => {
-      throw new Error('ECONNREFUSED');
-    }),
-  ).resolves.toBeUndefined();
-});
-
-test('waitForShutdown fails if health keeps answering', async () => {
-  const { waitForShutdown } = await import('./backend.mjs');
-  await expect(
-    waitForShutdown({
-      fetchImpl: async () => ({ ok: true }),
-      timeoutMs: 20,
-      intervalMs: 5,
-    }),
-  ).rejects.toThrow(/꺼지지/);
-  let calls = 0;
-  await waitForShutdown({
-    fetchImpl: async () => {
-      calls += 1;
-      if (calls > 2) throw new Error('ECONNREFUSED');
-      return { ok: true };
-    },
-    timeoutMs: 1000,
-    intervalMs: 1,
-  });
-  expect(calls).toBe(3);
-});
-
-test('assertBackendRepo accepts a geupjido-backend clone with compose.yml', async () => {
-  const { assertBackendRepo } = await import('./backend.mjs');
+test('assertBackendRepo accepts a geupjido-backend clone with compose.e2e.yml', () => {
   for (const url of [
     'https://github.com/sugkamoney/geupjido-backend.git',
     'git@github.com:sugkamoney/geupjido-backend.git',
@@ -105,41 +124,39 @@ test('assertBackendRepo accepts a geupjido-backend clone with compose.yml', asyn
     expect(() =>
       assertBackendRepo('/be', {
         remoteUrl: () => url,
-        hasCompose: () => true,
+        hasComposeFile: () => true,
       }),
     ).not.toThrow();
 });
 
-test('assertBackendRepo rejects another repository before touching docker', async () => {
-  const { assertBackendRepo } = await import('./backend.mjs');
+test('assertBackendRepo rejects another repository before touching docker', () => {
   expect(() =>
     assertBackendRepo('/other', {
       remoteUrl: () => 'https://github.com/sugkamoney/geupjido-frontend.git',
-      hasCompose: () => true,
+      hasComposeFile: () => true,
     }),
   ).toThrow(/geupjido-backend/);
   expect(() =>
     assertBackendRepo('/other', {
       remoteUrl: () => 'https://github.com/someone/geupjido-backend-fork.git',
-      hasCompose: () => true,
+      hasComposeFile: () => true,
     }),
   ).toThrow(/geupjido-backend/);
 });
 
-test('assertBackendRepo rejects a folder that is not a git clone or has no compose.yml', async () => {
-  const { assertBackendRepo } = await import('./backend.mjs');
+test('assertBackendRepo rejects a folder that is not a git clone or has no compose.e2e.yml', () => {
   expect(() =>
     assertBackendRepo('/x', {
       remoteUrl: () => {
         throw new Error('not a git repository');
       },
-      hasCompose: () => true,
+      hasComposeFile: () => true,
     }),
   ).toThrow(/geupjido-backend/);
   expect(() =>
     assertBackendRepo('/x', {
       remoteUrl: () => 'https://github.com/sugkamoney/geupjido-backend.git',
-      hasCompose: () => false,
+      hasComposeFile: () => false,
     }),
-  ).toThrow(/compose\.yml/);
+  ).toThrow(/compose\.e2e\.yml/);
 });
