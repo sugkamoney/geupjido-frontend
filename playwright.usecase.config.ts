@@ -15,6 +15,8 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: [['list'], ['json', { outputFile: 'qa/report/playwright.json' }]],
   use: { baseURL, trace: 'retain-on-failure' },
+  // workers 1에서 프로젝트는 선언 순서대로 돈다. desktop이 먼저 돌아 a-timeline.spec.ts가 빈 DB(전체 선택 0건)에서 시작한다.
+  // dependencies는 쓰지 않는다: desktop에 실패(known_issue 포함)가 하나라도 있으면 mobile 전체가 skip된다.
   projects: [
     {
       name: 'desktop-chromium',
@@ -26,8 +28,6 @@ export default defineConfig({
     {
       name: 'mobile-chromium',
       use: { ...devices['Pixel 7'] },
-      // 타임라인 표시 경계(전체 선택 0→4→5건)는 데스크톱이 빈 DB에서 먼저 확인한다.
-      dependencies: ['desktop-chromium'],
     },
   ],
   webServer: {

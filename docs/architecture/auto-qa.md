@@ -50,7 +50,7 @@ pnpm qa:report           # qa/report/latest.md 작성, 실패가 있으면 exit 
 - 앱: `VITE_MAP_PROVIDER=naver VITE_E2E_HOOKS=1` 프로덕션 빌드를 `vite preview`로 `http://localhost:5173`에 띄운다.
   NAVER Client ID 등록 origin과 백엔드 CORS가 `localhost` 기준이라 `127.0.0.1`을 쓰지 않는다. `/api`는 `MAP_API_PROXY_TARGET=http://localhost:8080`으로 프록시한다(`.env.local`의 값보다 우선).
 - 지도 훅: `VITE_E2E_HOOKS=1` 빌드에서만 `window.__GJD_MAP__ = { kind, camera(), status() }`를 노출한다. 일반 빌드에는 없다.
-- 프로젝트: desktop Chromium(1280×720), mobile Chromium(Pixel 7). mobile은 desktop 뒤에 돈다(타임라인 표시 경계가 빈 DB의 전체 선택 수에 의존).
+- 프로젝트: desktop Chromium(1280×720), mobile Chromium(Pixel 7). worker 1개에서 선언 순서대로 desktop이 먼저 돈다. 타임라인 표시 경계(`a-timeline.spec.ts`)가 빈 DB의 전체 선택 수에서 시작해야 하기 때문이다. 프로젝트 `dependencies`는 쓰지 않는다. desktop에 실패(알려진 결함 포함)가 하나라도 있으면 Playwright가 mobile 전체를 skip하기 때문이다.
 - 로컬 백엔드 하나의 DB를 공유하므로 worker 1개로 순서대로 실행한다. 각 테스트는 새 브라우저 context(새 익명 방문자)다.
 - global setup이 `http://localhost:8080/actuator/health`를 5초 안에 확인하고, 꺼져 있으면 바로 멈춘다.
 - 백엔드가 만들 수 없는 장애(500·409 응답, 지연)는 `page.route`로 해당 요청만 바꾼다. 모션 시간은 `page.clock`으로 ±100ms를 확인한다.
