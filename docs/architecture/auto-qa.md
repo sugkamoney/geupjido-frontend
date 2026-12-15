@@ -19,7 +19,7 @@
 | `qa/sources.lock.json` | 추출·실행 당시 Figma 추출 시각, 백엔드 문서·실행 커밋, 프런트 커밋 |
 | `qa/scripts/catalog.mjs`·`validate.mjs` | 카탈로그 로더와 형식 검사 |
 | `qa/scripts/report.mjs` | Playwright JSON + 카탈로그 → `qa/report/latest.md` |
-| `qa/scripts/backend.mjs` | 로컬 백엔드 실행(`GJD_BACKEND_DIR`, 이 저장소 밖 clone) |
+| `qa/scripts/backend.mjs` | 백엔드 격리 E2E 환경(`compose.e2e.yml`) 실행·초기화(`GJD_BACKEND_DIR`, 이 저장소 밖 clone) |
 | `.claude/skills/qa-extract/` | 카탈로그 초안 추출 절차(Claude Code skill) |
 | `playwright.usecase.config.ts` | 유즈케이스 전용 설정 |
 | `e2e/usecases/helpers/` | `uc()` annotation, 지도 훅 읽기, 모션 측정, 월드컵 조작 |
@@ -29,10 +29,11 @@
 
 ```bash
 pnpm qa:validate         # 카탈로그 형식 검사
-pnpm qa:backend:up       # 로컬 백엔드(compose + bootRun) 실행, health 대기, 백엔드 커밋 기록
-pnpm qa:backend:reset    # bootRun 종료 → compose down -v → up (DB 초기화)
-pnpm qa:backend:down
-pnpm qa:e2e              # 유즈케이스 E2E (실행 전 qa:backend:reset 한 번)
+pnpm qa:backend:up       # compose.e2e.yml up --build --wait(localhost:18080), health 대기, 백엔드 커밋 기록
+pnpm qa:backend:reset    # POST /__e2e/reset (게임·투표·집계·제어 시각 초기화, 고정 시드 유지)
+pnpm qa:backend:wipe     # E2E 볼륨 삭제 후 up (백엔드 시드 SQL 변경 시)
+pnpm qa:backend:down     # E2E 프로젝트만 정지
+pnpm qa:e2e              # 유즈케이스 E2E (테스트마다 /__e2e/reset)
 pnpm qa:report           # qa/report/latest.md 작성, 실패가 있으면 exit 1
 ```
 

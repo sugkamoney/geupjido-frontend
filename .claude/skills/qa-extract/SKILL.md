@@ -16,7 +16,7 @@ description: 기능 이름을 받아 Figma·백엔드 문서/OpenAPI·프런트 
    - 목록 밖에서 관련 프레임을 찾으면 카탈로그에 넣지 말고 요약의 "추가 후보"로만 제안한다.
 2. **백엔드 문서·API** — 기준 커밋을 정한다: `gh api repos/sugkamoney/geupjido-backend/commits/develop --jq .sha`.
    - 문서: `gh api "repos/sugkamoney/geupjido-backend/contents/docs/architecture/<file>.md?ref=<sha>" -H "Accept: application/vnd.github.raw"`.
-   - OpenAPI: 로컬 백엔드(`pnpm qa:backend:up`)의 `http://localhost:8080/v3/api-docs` 또는 백엔드 테스트 환경. 공유 개발 서버에는 쓰기 요청을 보내지 않는다.
+   - OpenAPI: 격리 E2E 백엔드(`pnpm qa:backend:up`)의 `http://localhost:18080/v3/api-docs` 또는 백엔드 테스트 환경. 공유 개발 서버에는 쓰기 요청을 보내지 않는다.
 3. **프런트 명세** — `docs/product/specs/<feature>/*.md`. 인수 기준은 번호로 인용한다(`ac: <feature>#<번호>`).
 4. **프런트 코드** — `src/features/<feature>`는 흐름·화면 문구 위치·선택자를 찾는 데만 쓴다.
 5. `qa/sources.lock.json`에 `figma: { fileKey, extractedAt, motionData }`, `backendDocs: { repo, sha }`, `frontend: { sha }`를 기록한다. `backend`(로컬 실행 버전)는 `qa:backend:up`이 쓴다.

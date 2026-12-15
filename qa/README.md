@@ -15,25 +15,25 @@
 
 ```bash
 pnpm qa:validate   # 카탈로그 형식 검사
-pnpm qa:e2e        # 유즈케이스 E2E 실행 (로컬 백엔드 필요)
+pnpm qa:e2e        # 유즈케이스 E2E 실행 (격리 E2E 백엔드 필요)
 pnpm qa:report     # 결과와 카탈로그를 합쳐 report/latest.md 작성
 ```
 
 ## 로컬 백엔드
 
-유즈케이스 E2E는 백엔드 저장소(`sugkamoney/geupjido-backend`)를 로컬로 띄워 `http://localhost:8080`에 붙는다.
-백엔드 README 방식은 `docker compose up -d`(PostGIS 16·Redis 7) + `./gradlew bootRun`(Java 21)이다.
+유즈케이스 E2E는 백엔드가 제공하는 **격리 E2E 환경**(백엔드 저장소 `compose.e2e.yml`, 프로젝트 `geupjido-e2e`)에 붙는다.
+PostGIS·Redis·API가 모두 Docker로 뜨고 API만 `http://localhost:18080`(`E2E_API_PORT`)에 열린다. 공유 개발 서버·외부 API 키를 쓰지 않는다.
 
-### 데이터 적재 조사 (2026-12-13, 백엔드 `f3f33ae`)
+```bash
+git clone https://github.com/sugkamoney/geupjido-backend.git ~/somewhere/geupjido-backend-e2e  # 이 저장소 밖, 수정하지 않음
+# .env.local 에 GJD_BACKEND_DIR=<그 절대 경로>
+pnpm qa:backend:up      # compose.e2e.yml up -d --build --wait, health 확인, 백엔드 커밋을 sources.lock.json에 기록
+pnpm qa:backend:reset   # POST /__e2e/reset: 게임·투표·집계·제어 시각 초기화(고정 시드 유지)
+pnpm qa:backend:wipe    # E2E 볼륨 삭제 후 다시 up (백엔드 시드 SQL이 바뀌었을 때)
+pnpm qa:backend:down    # E2E 프로젝트 컨테이너만 정지
+```
 
-빈 DB는 Flyway 마이그레이션으로 표만 생기고 권역·단지·급지·대표 거래가 없다. 그래서 대진을 만들 수 없다(`409 GAME_UNAVAILABLE`).
-백엔드 저장소에서 확인한 적재 경로는 다음과 같고, 모두 이 저장소에서 그대로 쓰기 어렵다.
-
-| 경로                                                        | 필요한 것                                                                            | 판단                             |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------- |
-| `scripts/complex/import_complexes.py`·`complete_import.py`  | 공공데이터포털 공동주택 목록·기본정보 API 키(`.env`), 법정동 수백 개 배치, 호출 한도 | API 키가 필요하고 수 시간 걸린다 |
-| `scripts/complex/import_locations.py`, `scripts/location/*` | VWorld 키, Git 제외된 `data/location/source`·`boundary` 원본                         | 비공개·외부 파일 필요            |
-| `data/trade/README.md` 실거래 소급                          | `DATA_GO_KR_SERVICE_KEY`, 계약월별 API 조회                                          | API 키 필요                      |
-| `scripts/test/worldcup-*-smoke`                             | 이미 채워진 로컬 `geupjido` DB를 복제                                                | 원본 DB가 전제                   |
-
-고정 시드·테스트 fixture SQL은 없다. 이 내용은 백엔드 요청(설계 6.8 2번 시드)에 넣는다.
+`docker compose` 플러그인이 없으면 standalone `docker-compose`를 쓴다.
+고정 시드(가상 권역 6곳·단지 22곳)와 제어 API(`/__e2e/*`)는 백엔드 문서
+`docs/architecture/worldcup-e2e-fixture.md`, `worldcup-e2e-control-api.md`가 원본이다.
+2026-12-13 조사(빈 DB에 적재 경로 없음)는 백엔드 #245·#246·#250으로 해결됐다.

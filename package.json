@@ -28,6 +28,7 @@
     "qa:e2e": "playwright test -c playwright.usecase.config.ts",
     "qa:backend:up": "node --env-file-if-exists=.env.local qa/scripts/backend.mjs up",
     "qa:backend:reset": "node --env-file-if-exists=.env.local qa/scripts/backend.mjs reset",
+    "qa:backend:wipe": "node --env-file-if-exists=.env.local qa/scripts/backend.mjs wipe",
     "qa:backend:down": "node --env-file-if-exists=.env.local qa/scripts/backend.mjs down"
   },
   "dependencies": {
