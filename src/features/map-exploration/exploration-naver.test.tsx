@@ -254,6 +254,26 @@ describe('NAVER map surface status', () => {
     expect(region()).toHaveAttribute('data-provider', 'naver');
   });
 
+  it('real NAVER map with service data shows no notice box but keeps the page heading', () => {
+    // 디자인 5-1: 실제 지도의 왼쪽 아래 안내 상자(급지도 / 기준 · 서비스 데이터 / 줌)를 없앤다.
+    const { adapter } = statusAdapter('naver');
+    render(
+      <MapSurface
+        adapter={adapter}
+        frame={FRAME}
+        data={fixtures}
+        onLabel={vi.fn()}
+        onApartment={vi.fn()}
+        live
+      />,
+    );
+    expect(document.querySelector('.exploration-fixture-notice')).toBeNull();
+    expect(screen.queryByText(/줌 \d/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: '급지도' }),
+    ).toHaveClass('sr-only');
+  });
+
   it('fixture adapter keeps the fixture notice copy', () => {
     const adapter = new FixtureMapAdapter(fixtures.overview);
     adapter.setViewport(SIZE, FRAME);

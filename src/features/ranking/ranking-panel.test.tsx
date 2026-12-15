@@ -53,6 +53,53 @@ describe('RankingPanel', () => {
     expect(screen.getByText(/11월 27일 12:00/)).toBeVisible();
   });
 
+  it('shows truncated tiers and the change between the shown values', () => {
+    render(
+      <RankingPanel
+        {...props()}
+        result={{
+          ...result,
+          zones: [{ ...zone, tier: 1.97, previousTier: 2.15, tierDelta: 0.18 }],
+        }}
+      />,
+    );
+    const row = within(screen.getByRole('list')).getByRole('button');
+    // 디자인 1-2: 1.97 → 1.9, 2.15 → 2.1. 변화는 보이는 두 값의 차이 0.2.
+    expect(row).toHaveTextContent(/▲ 0\.2.*1\.9$/);
+    expect(screen.getByLabelText('급지 1.9')).toHaveAttribute(
+      'data-grade',
+      '1',
+    );
+    expect(row.querySelector('[title]')).toHaveAttribute(
+      'title',
+      '이전 급지 2.1',
+    );
+  });
+
+  it.each([
+    ['UP', 2.98, 2.91],
+    ['DOWN', 2.91, 2.98],
+  ] as const)(
+    'shows %s with no visible tier change as unchanged',
+    (movement, tier, previousTier) => {
+      render(
+        <RankingPanel
+          {...props()}
+          result={{
+            ...result,
+            zones: [{ ...zone, movement, tier, previousTier, tierDelta: 0.07 }],
+          }}
+        />,
+      );
+      const row = within(screen.getByRole('list')).getByRole('button');
+      // 2.98·2.91 모두 2.9로 보이므로 '▲ 0.0'이 아니라 대시·변동 없음.
+      expect(row).not.toHaveTextContent(/[▲▼]/);
+      expect(row).not.toHaveTextContent('0.0');
+      expect(within(row).getByText('–')).toBeInTheDocument();
+      expect(within(row).getByText('변동 없음')).toHaveClass('sr-only');
+    },
+  );
+
   it('emits the complete controlled query and resets collecting sort', async () => {
     const input = props();
     const user = userEvent.setup();

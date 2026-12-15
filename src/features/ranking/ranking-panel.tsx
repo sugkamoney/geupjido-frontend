@@ -1,5 +1,12 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Button, GradeChip, VoteProgress } from '../../components/ui';
+import {
+  Button,
+  formatTier,
+  GradeChip,
+  tierGrade,
+  truncateTier,
+  VoteProgress,
+} from '../../components/ui';
 import chevronDown from './assets/chevron-down.svg?no-inline';
 import homeHeart from './assets/home-heart.svg?no-inline';
 import './ranking-panel.css';
@@ -82,16 +89,33 @@ function RankingMovement({
   hasPreviousPublication: boolean;
 }) {
   const { movement, tierDelta, previousTier, tier } = zone;
-  if ((movement === 'UP' || movement === 'DOWN') && tierDelta !== null) {
+  // 보이는 두 급지(버린 값)의 차이(0.1 단위 정수). 둘 다 있을 때만 계산한다.
+  const visibleSteps =
+    tier !== null && previousTier !== null
+      ? Math.abs(
+          Math.round((truncateTier(tier) - truncateTier(previousTier)) * 10),
+        )
+      : null;
+  // 서버가 UP/DOWN이어도 보이는 값이 같으면(2.98 vs 2.91 → 둘 다 2.9) 변동 없음으로 보인다.
+  const unchanged = movement === 'SAME' || visibleSteps === 0;
+  if (
+    (movement === 'UP' || movement === 'DOWN') &&
+    tierDelta !== null &&
+    !unchanged
+  ) {
     const up = movement === 'UP';
-    const delta = tierDelta.toFixed(1);
+    // 이전 급지가 없으면 서버 변동 폭을 버려 쓴다.
+    const delta =
+      visibleSteps !== null
+        ? formatTier(visibleSteps / 10)
+        : formatTier(tierDelta);
     return (
       <span
         className="ranking-movement"
         title={
           previousTier === null
             ? undefined
-            : `이전 급지 ${previousTier.toFixed(1)}`
+            : `이전 급지 ${formatTier(previousTier)}`
         }
       >
         <span aria-hidden="true">
@@ -115,7 +139,7 @@ function RankingMovement({
     <span className="ranking-movement ranking-movement-muted">
       <span aria-hidden="true">–</span>
       <span className="sr-only">
-        {movement === 'SAME' ? '변동 없음' : '이전 급지 비교 없음'}
+        {unchanged ? '변동 없음' : '이전 급지 비교 없음'}
       </span>
     </span>
   );
@@ -134,9 +158,7 @@ function RankingZoneRow({
   hasPreviousPublication: boolean;
   onSelectZone: RankingPanelProps['onSelectZone'];
 }) {
-  const grade = tiers.find(
-    ({ grade }) => grade === Math.floor(zone.tier ?? 0),
-  )?.grade;
+  const grade = tierGrade(zone.tier);
   return (
     <li>
       <button
@@ -191,10 +213,10 @@ function RankingZoneRow({
         )}
         <GradeChip
           className="ranking-grade"
-          grade={grade ?? undefined}
-          value={zone.tier?.toFixed(1) ?? '–'}
+          grade={grade}
+          value={zone.tier === null ? '–' : formatTier(zone.tier)}
           aria-label={
-            zone.tier === null ? '급지 미정' : `급지 ${zone.tier.toFixed(1)}`
+            zone.tier === null ? '급지 미정' : `급지 ${formatTier(zone.tier)}`
           }
         />
       </button>

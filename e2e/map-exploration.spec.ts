@@ -228,6 +228,30 @@ test('desktop hover waits, swaps immediately and closes when camera moves', asyn
   await expect(page.getByRole('tooltip')).toHaveCount(0);
 });
 
+test('desktop labels keep a four-character minimum width and the hover card draws above map controls', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'hover card is desktop-only');
+  await zoneView(page);
+  const label = page.getByRole('button', { name: '권역 압구정', exact: true });
+  await expect.poll(async () => (await label.boundingBox())?.width).toBe(108);
+  await label.hover();
+  const card = page.getByRole('tooltip');
+  await expect(card).toContainText('압구정');
+  // 디자인 3-4: the card lives in the page top layer, above every map control layer.
+  const layer = await card.evaluate((node) => ({
+    parent: node.parentElement?.tagName,
+    position: getComputedStyle(node).position,
+    z: Number(getComputedStyle(node).zIndex),
+    controls: Number(
+      getComputedStyle(document.querySelector('.shell-map-controls')!).zIndex,
+    ),
+  }));
+  expect(layer).toMatchObject({ parent: 'BODY', position: 'fixed' });
+  expect(layer.z).toBeGreaterThan(layer.controls);
+});
+
 test('a map pin opening detail leaves camera unchanged while list scrolling stays independent', async ({
   page,
   isMobile,

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { formatTier, tierGrade } from '../../components/ui/tier';
 import type { WorldcupApi } from './api/client';
 import { WorldcupApiError } from './api/client';
 import { WorldcupContractError } from './api/validation';
@@ -28,8 +29,8 @@ function gameCard(card: GameCard, scope?: string): MatchCard {
       id: scope ?? '',
       name: card.zoneName,
       district: card.cityName,
-      value: card.zoneTier.toFixed(1),
-      grade: Math.floor(card.zoneTier) as 1 | 2 | 3 | 4 | 5,
+      value: formatTier(card.zoneTier),
+      grade: tierGrade(card.zoneTier),
     },
     apartment: {
       id: card.complexId,

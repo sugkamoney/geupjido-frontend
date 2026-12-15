@@ -56,6 +56,7 @@ export function ExplorationPage({
   onViewportChange,
   statusContent,
   desktopMapOverlay,
+  zonesSettled,
 }: {
   adapter?: MapAdapter;
   source?: ExplorationSource;
@@ -66,6 +67,8 @@ export function ExplorationPage({
   onViewportChange?: (bounds: GeoBounds, zoom: number) => void;
   statusContent?: ReactNode;
   desktopMapOverlay?: ReactNode;
+  /** Live only: zones for the current range answered (or failed). See MapSurface. */
+  zonesSettled?: boolean;
 }) {
   const worldcupSource =
     providedWorldcupSource ??
@@ -423,6 +426,7 @@ export function ExplorationPage({
             live={live}
             onViewportChange={onViewportChange}
             statusContent={statusContent}
+            zonesSettled={zonesSettled}
             frame={frame}
             data={mapData}
             zoneId={zoneId}

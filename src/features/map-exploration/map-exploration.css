@@ -128,12 +128,13 @@
   z-index: 1;
 }
 .exploration-label {
-  width: 86px;
+  /* 폭은 이름 길이로 정한다(인라인 style, model.ts labelWidth): 최소 108 = 4글자. */
+  width: 108px;
   height: 53px;
 }
 .exploration-label-house {
   position: relative;
-  width: 86px;
+  width: 100%;
   height: 41px;
   padding-top: 12px;
   filter: drop-shadow(0 1px 1.5px rgb(16 18 22 / 22%));
@@ -143,10 +144,13 @@
   top: 0.305px;
   left: 0;
   max-width: none;
+  fill: var(--bg-surface);
 }
+/* Figma label-selected: 파란 집 + 흰 테두리 2. 테두리는 path 바깥으로 1 나간다. */
 .exploration-label[data-selected='true'] .exploration-house-asset {
-  left: -1px;
-  top: -0.7px;
+  fill: var(--action-primary);
+  stroke: var(--bg-surface);
+  stroke-width: 2;
 }
 .exploration-label-body {
   position: relative;
@@ -227,6 +231,15 @@
 .exploration-pin-name[data-show='true'] {
   display: block;
 }
+/* 디자인 5-3: 선택 단지 이름표가 라벨을 가리면 핀 아래(꼬리 끝 + 4)로 옮긴다.
+   흐름에서 빼서 핀 기준점(꼬리 끝)은 그대로 둔다. */
+.exploration-pin-name[data-placement='below'] {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  margin-bottom: 0;
+  transform: translateX(-50%);
+}
 .exploration-pin-body {
   display: grid;
   place-items: center;
@@ -276,8 +289,9 @@
   border: 2px solid var(--bg-surface);
 }
 .exploration-hover-card {
-  position: absolute;
-  z-index: 6;
+  /* 디자인 3-4: body에 fixed로 두고 지도 위 모든 컨트롤(최대 40)보다 위에 그린다. */
+  position: fixed;
+  z-index: 45;
   pointer-events: none;
   padding: 10px 12px;
   border-radius: var(--radius-8);

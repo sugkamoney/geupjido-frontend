@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { useLiveWorldcup } from './use-live-worldcup';
+import { gameMatch, useLiveWorldcup } from './use-live-worldcup';
+import { parseGame } from './api/validation';
 import { createWorldcupApi } from './api/client';
 import { gameRecord, zoneSelectionRecord } from './api/test-data';
 const api = createWorldcupApi();
@@ -310,4 +311,11 @@ it('keeps the same zone game across Korean midnight instead of using general day
     'PUT /api/v1/worldcup/zones/zone-a/games/current/rounds/1/vote',
   ]);
   expect(onSuccess).toHaveBeenCalledTimes(1);
+});
+it('shows card tiers truncated to one decimal with the matching color band', async () => {
+  const record = gameRecord();
+  record.matchups[0]!.left.zoneTier = 1.97;
+  const game = parseGame(record);
+  const [left] = gameMatch(game, game.matchups[0]!).cards;
+  expect(left!.zone).toMatchObject({ value: '1.9', grade: 1 });
 });
