@@ -14,10 +14,12 @@
 
 중간 프레임 스크린샷은 Web Animations API로 멈춰서 찍을 수 있지만 불안정해서 핵심 전환에만 경고로 쓴다.
 
-급지도는 모션 값 검사를 포함하기로 했다(2026-12-12). 기대값은 Figma MCP의 `get_motion_context`·
-`get_interaction_context`와 컴포넌트 설명에서 가져온다. 예를 들어 기준 토스트는 2.4초 뒤 사라지고,
-투표함 테두리는 3초에 한 바퀴(마우스를 올리면 1.5초) 돈다. 지도 클릭 줌은 최종 줌·중심과 줌 변경 이벤트 순서로
+급지도는 모션 값 검사를 포함하기로 했다(2026-12-12). 처음에는 Figma MCP의 `get_motion_context`·
+`get_interaction_context`에서 기대값을 가져오려 했지만, 2026-12-12 월드컵 추출에서는 두 도구 결과가 비어 있었다
+(`qa/sources.lock.json`). 그래서 지금 모션 기대값 출처는 프런트 인수 기준이다. 예를 들어 월드컵 비율 공개 선택은
+1.1초, 비공개 선택은 0.6초 뒤 다음 대진으로 넘어가고, 선택 피드백은 2.4초 뒤 평소 문구로 돌아간다. Figma 도구에
+모션 데이터가 생기면 그쪽을 출처로 쓴다. 지도 클릭 줌은 최종 줌·중심과 줌 변경 이벤트 순서로
 확인한다. 현재 월드컵·지도 E2E 일부가 이미 `page.clock`과 `emulateMedia({ reducedMotion })`을 쓰고 있어
 출발점이 된다.
 
-관련 문서: [자동 QA 방법 리서치](../auto-qa-research.md) · `e2e/worldcup.spec.ts` · `e2e/map-exploration.spec.ts`
+관련 문서: [자동 QA 방법 리서치](../auto-qa-research.md) · [자동 QA 구조](../../../architecture/auto-qa.md) · `e2e/worldcup.spec.ts` · `e2e/map-exploration.spec.ts`

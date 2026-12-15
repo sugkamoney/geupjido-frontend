@@ -1,6 +1,6 @@
 # 자동 QA 방법 리서치
 
-> 상태: 리서치 완료, 구조 설계 전 · 버전: 1.0 · 최종 갱신: 2026-12-12
+> 상태: 리서치 완료, 구조 설계·1차 구현 반영 · 버전: 1.1 · 최종 갱신: 2026-12-15
 
 디자인(Figma)·백엔드(OpenAPI·문서)·프런트(코드·SDD 문서)에서 유즈케이스와 엣지케이스를
 뽑아 스스로 QA하는 시스템을 만들기 전에, 자동 QA를 어떻게 운영하는지 조사한 결과다.
@@ -161,7 +161,10 @@ DOM 스냅샷 기반 에이전트는 지도 내용을 보지 못한다. 신호 �
 - 월드컵·지도 E2E 일부가 이미 `page.clock`과 `emulateMedia({ reducedMotion })`을 쓴다.
 - NAVER 지도 SDK 실패는 `page.route`로 재현한다(`e2e/naver-error.spec.ts`).
 
-### 비어 있는 것
+### 비어 있던 것 (2026-12-12 리서치 당시)
+
+아래는 리서치 당시 상태다. 지도 테스트 훅·유즈케이스 카탈로그·모션 값 검사는 이후 [자동 QA 구조](../../architecture/auto-qa.md)에서 만들었다.
+
 
 - 생성 타입의 원본이 `docs/architecture/api/openapi-2026-11-20.json`으로 고정돼 있어 2026-12-12 백엔드에 추가된
   `results/30`·`results/60`이 없다. 스펙 드리프트 검사가 필요하다는 실제 사례다.
@@ -172,14 +175,12 @@ DOM 스냅샷 기반 에이전트는 지도 내용을 보지 못한다. 신호 �
 
 ### 현재 방향
 
-설계·계획·구조: [자동 QA 설계](../../superpowers/specs/2026-12-12-auto-qa-design.md), [구현 계획](../../superpowers/plans/2026-12-12-auto-qa.md), [자동 QA 구조](../../architecture/auto-qa.md).
+지금 구조와 실행 방식은 [자동 QA 구조](../../architecture/auto-qa.md)가 기준이다. 근거는 [자동 QA 설계](../../superpowers/specs/2026-12-12-auto-qa-design.md)와 [구현 계획](../../superpowers/plans/2026-12-12-auto-qa.md), 결정은 [ADR-014](../../history/ADR-014-auto-qa-usecase-e2e.md)에 있다.
 
-- 기본 구조는 1절 A(에이전트가 결정적 테스트를 작성)로 두고, 야간 AI 탐색은 막지 않는 보고용으로 검토한다.
-- 파이프라인: 소스 버전 고정 → 출처를 단 유즈케이스 카탈로그 + 사람 승인(근거 없는 항목은 열린 질문) →
-  스크립트 중심 엣지케이스 확장 → 계층별 테스트 → 추적성 표.
-- **모션 값 검사를 포함한다**(2026-12-12 결정). 흐름·시간·포커스·움직임 줄이기와 함께 PR마다 돌리고,
-  모션 값은 디자인 적합성 검사의 일부로 본다. 중간 프레임 스크린샷은 핵심 전환에만 경고로 둔다.
-- 구조 설계와 구현은 이 문서를 근거로 별도 진행하고, 확정된 결정은 `docs/history/`에 남긴다.
+- 기본 구조는 1절 A(에이전트가 결정적 테스트를 작성)다. 야간 AI 탐색은 막지 않는 보고용 후보로 남아 있다.
+- 갖춘 것: 출처를 단 유즈케이스 카탈로그(`qa/catalog/`)와 사람 승인, 카탈로그 검증·보고서 스크립트, 지도 테스트 훅(`window.__GJD_MAP__`), 모션 값 검사 helper, 로컬 백엔드에 붙는 유즈케이스 E2E(월드컵부터).
+- **모션 값 검사를 포함한다**(2026-12-12 결정). 기대값 출처는 지금 인수 기준이다(Figma 모션 데이터가 비어 있음). 중간 프레임 스크린샷은 핵심 전환에만 경고로 둔다.
+- 실행: 처음에는 로컬에서 수동·야간으로 돌리고 병합을 막지 않는다. CI에는 아직 넣지 않았다(설계 6.10 8단계). 유즈케이스 E2E는 백엔드 시드([geupjido-backend#245](https://github.com/sugkamoney/geupjido-backend/issues/245))를 기다리느라 아직 실행되지 않았다.
 
 ## 출처
 
@@ -205,3 +206,10 @@ DOM 스냅샷 기반 에이전트는 지도 내용을 보지 못한다. 신호 �
   [OpenAI design-qa skill](https://github.com/openai/plugins/blob/main/plugins/product-design/skills/design-qa/SKILL.md)
 - 지도: [Mapbox testing](https://docs.mapbox.com/mapbox-gl-js/guides/browsers-and-testing), [geowright](https://github.com/geowright/geowright),
   [SwiftShader](https://chromium.googlesource.com/chromium/src/+/main/docs/gpu/swiftshader.md)
+
+## 변경 이력
+
+| 버전 | 날짜 | 내용 |
+| --- | --- | --- |
+| 1.0 | 2026-12-12 | 리서치 완료 |
+| 1.1 | 2026-12-15 | 7절 현재 방향과 상태를 1차 구현 기준으로 정정, 자동 QA 구조 문서 연결 |
