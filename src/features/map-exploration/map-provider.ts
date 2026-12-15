@@ -1,3 +1,4 @@
+import { installMapHook } from './e2e-hook';
 import { FixtureMapAdapter } from './fixture-adapter';
 import { createNaverLoader } from './naver/loader';
 import { NaverMapAdapter } from './naver/naver-adapter';
@@ -8,12 +9,15 @@ import type { ExplorationData, MapAdapter } from './types';
  * `VITE_MAP_PROVIDER=fixture`이면 fixture, 그 외(미설정 포함)는 NAVER.
  */
 export function createDefaultMapAdapter(data: ExplorationData): MapAdapter {
-  if (import.meta.env.VITE_MAP_PROVIDER === 'fixture')
-    return new FixtureMapAdapter(data.overview);
-  return new NaverMapAdapter({
-    loader: createNaverLoader({
-      clientId: import.meta.env.VITE_NAVER_MAP_CLIENT_ID,
-    }),
-    overview: data.overview,
-  });
+  const adapter: MapAdapter =
+    import.meta.env.VITE_MAP_PROVIDER === 'fixture'
+      ? new FixtureMapAdapter(data.overview)
+      : new NaverMapAdapter({
+          loader: createNaverLoader({
+            clientId: import.meta.env.VITE_NAVER_MAP_CLIENT_ID,
+          }),
+          overview: data.overview,
+        });
+  installMapHook(adapter);
+  return adapter;
 }

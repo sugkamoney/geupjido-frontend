@@ -10,6 +10,7 @@ export default defineConfig(({ mode }) => ({
       // Playwright builds HTML inside the workspace; it must not reload a running dev app.
       ignored: [
         '**/dist-e2e/**',
+        '**/dist-usecase/**',
         '**/test-results/**',
         '**/playwright-report/**',
       ],
@@ -26,7 +27,7 @@ export default defineConfig(({ mode }) => ({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'qa/**/*.test.mjs'],
     restoreMocks: true,
   },
 }));

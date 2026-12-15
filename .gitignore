@@ -10,3 +10,7 @@ test-results/
 .DS_Store
 .superpowers/
 .pr-review/
+qa/report/playwright.json
+dist-usecase/
+qa/.backend.pid
+qa/.backend.log

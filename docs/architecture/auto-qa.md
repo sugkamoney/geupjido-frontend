@@ -1,0 +1,70 @@
+# 자동 QA(유즈케이스 E2E) 구조
+
+> 상태: 구조·월드컵 spec 작성, 백엔드 시드 대기로 실행 검증 전 · 버전: 0.2 · 갱신: 2026-12-15
+
+설계: [자동 QA 설계](../superpowers/specs/2026-12-12-auto-qa-design.md) · 계획: [구현 계획](../superpowers/plans/2026-12-12-auto-qa.md) · 결정: [ADR-014](../history/ADR-014-auto-qa-usecase-e2e.md)
+
+## 목적
+
+디자인(Figma)·백엔드 문서/OpenAPI·프런트 SDD에서 출처를 단 유즈케이스를 뽑고, 사람이 승인한 항목만
+실제 앱과 실제 백엔드에 붙는 Playwright E2E로 실행한다. 판정은 모델 없이 Playwright가 하고, AI는 카탈로그 초안과
+테스트 작성·수리만 한다. 기존 fixture E2E(`e2e/*.spec.ts`, `pnpm test:e2e`)는 프런트 단독 회귀용으로 그대로 둔다.
+
+## 폴더
+
+| 위치 | 역할 |
+|---|---|
+| `qa/catalog/<feature>.yaml` | 유즈케이스 카탈로그. `status: approved`만 테스트 대상 |
+| `qa/sources.yaml` | 기능별 Figma 노드 범위 |
+| `qa/sources.lock.json` | 추출·실행 당시 Figma 추출 시각, 백엔드 문서·실행 커밋, 프런트 커밋 |
+| `qa/scripts/catalog.mjs`·`validate.mjs` | 카탈로그 로더와 형식 검사 |
+| `qa/scripts/report.mjs` | Playwright JSON + 카탈로그 → `qa/report/latest.md` |
+| `qa/scripts/backend.mjs` | 로컬 백엔드 실행(`GJD_BACKEND_DIR`, 이 저장소 밖 clone) |
+| `.claude/skills/qa-extract/` | 카탈로그 초안 추출 절차(Claude Code skill) |
+| `playwright.usecase.config.ts` | 유즈케이스 전용 설정 |
+| `e2e/usecases/helpers/` | `uc()` annotation, 지도 훅 읽기, 모션 측정, 월드컵 조작 |
+| `e2e/usecases/<feature>/` | 유즈케이스 spec |
+
+## 명령
+
+```bash
+pnpm qa:validate         # 카탈로그 형식 검사
+pnpm qa:backend:up       # 로컬 백엔드(compose + bootRun) 실행, health 대기, 백엔드 커밋 기록
+pnpm qa:backend:reset    # bootRun 종료 → compose down -v → up (DB 초기화)
+pnpm qa:backend:down
+pnpm qa:e2e              # 유즈케이스 E2E (실행 전 qa:backend:reset 한 번)
+pnpm qa:report           # qa/report/latest.md 작성, 실패가 있으면 exit 1
+```
+
+## 카탈로그 규칙
+
+- ID `UC-<기능>-<세 자리>`, 엣지 `<부모 ID>-E<번호>`. 발급 뒤 바꾸지 않고, 없어진 동작은 `retired`.
+- 출처(`figma`·`api`·`be-doc`·`ac`·`fe-doc`)가 하나 이상 있어야 한다. 프런트 코드에만 있는 값은 `then`이 되지 않고 열린 질문으로 간다.
+- 소스가 서로 다르면 `then`을 비우고 `needs-review`. 승인 항목에는 `then`이 있고 열린 질문이 없어야 한다.
+- 엣지는 부모 상태를 따른다. 부모와 따로 검토하거나 폐기할 때만 엣지에 `status: needs-review|retired`와 `open_questions`를 두고, 그 엣지는 테스트 대상이 아니다.
+- 상태·시간 제어가 필요한 항목은 `blocked: backend-control`로 두고 보고서가 "대기"로 보여 준다.
+- 실제 제품 결함으로 실패하는 승인 테스트는 고치거나 skip하지 않고 `known_issue: <이슈 링크>`를 단다.
+
+## 실행 환경
+
+- 앱: `VITE_MAP_PROVIDER=naver VITE_E2E_HOOKS=1` 프로덕션 빌드를 `vite preview`로 `http://localhost:5173`에 띄운다.
+  NAVER Client ID 등록 origin과 백엔드 CORS가 `localhost` 기준이라 `127.0.0.1`을 쓰지 않는다. `/api`는 `MAP_API_PROXY_TARGET=http://localhost:8080`으로 프록시한다(`.env.local`의 값보다 우선).
+- 지도 훅: `VITE_E2E_HOOKS=1` 빌드에서만 `window.__GJD_MAP__ = { kind, camera(), status() }`를 노출한다. 일반 빌드에는 없다.
+- 프로젝트: desktop Chromium(1280×720), mobile Chromium(Pixel 7). worker 1개에서 선언 순서대로 desktop이 먼저 돈다. 타임라인 표시 경계(`a-timeline.spec.ts`)가 빈 DB의 전체 선택 수에서 시작해야 하기 때문이다. 프로젝트 `dependencies`는 쓰지 않는다. desktop에 실패(알려진 결함 포함)가 하나라도 있으면 Playwright가 mobile 전체를 skip하기 때문이다.
+- 로컬 백엔드 하나의 DB를 공유하므로 worker 1개로 순서대로 실행한다. 각 테스트는 새 브라우저 context(새 익명 방문자)다.
+- global setup이 `http://localhost:8080/actuator/health`를 5초 안에 확인하고, 꺼져 있으면 바로 멈춘다.
+- 백엔드가 만들 수 없는 장애(500·409 응답, 지연)는 `page.route`로 해당 요청만 바꾼다. 모션 시간은 `page.clock`으로 ±100ms를 확인한다.
+- `QA_PORT`는 helper 자체 테스트처럼 실제 지도·백엔드를 쓰지 않는 실행에서 5173이 점유됐을 때만 바꾼다.
+
+## 현재 상태와 알려진 한계
+
+- 월드컵 카탈로그 16개 중 9개 승인. 승인 대상은 엣지 포함 34개다(엣지 단위 `needs-review`인 UC-WC-003-E5 제외, 평소 문구 출처 없음). 이 중 5개(UC-WC-003-E3·E4, UC-WC-008-E2·E3·E4)는 `backend-control` 대기라 실행 대상은 29개다, 4개 `needs-review`(10판 완료 화면, 카드 급지·가격 문구, 진행 표시 문구, 30판 결과).
+- **로컬 백엔드 데이터가 없어 아직 한 번도 실행하지 못했다.** 적재에는 공공데이터포털·VWorld API 키와 Git 제외 원본이 필요하고 고정 시드가 없다([조사](../../qa/README.md#로컬-백엔드)). 사용자 결정으로 임시 시드 없이 백엔드 시드를 기다린다([요청](auto-qa-backend-request.md), [백엔드 #245](https://github.com/sugkamoney/geupjido-backend/issues/245)). 시드가 오면 첫 실행에서 선택자·타이밍을 고칠 수 있다.
+- mobile WebKit 미포함(HTTPS 동일 출처 필요), 상태·시간 엣지 대기, 공유 서버 조회 확인 세트·CI 미편입.
+
+## 변경 이력
+
+| 버전 | 날짜 | 내용 |
+| --- | --- | --- |
+| 0.1 | 2026-12-13 | 초안 |
+| 0.2 | 2026-12-15 | PR #32 리뷰 반영: 실행 순서(dependencies 제거), 엣지 단위 needs-review, 승인·실행 대상 수 정리 |

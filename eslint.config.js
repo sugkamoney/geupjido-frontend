@@ -10,6 +10,7 @@ export default tseslint.config(
     ignores: [
       'dist',
       'dist-e2e',
+      'dist-usecase',
       'node_modules',
       'playwright-report',
       'test-results',
@@ -25,7 +26,7 @@ export default tseslint.config(
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
   },
   {
-    files: ['*.config.{js,ts}', 'e2e/**/*.ts'],
+    files: ['*.config.{js,ts}', 'e2e/**/*.ts', 'qa/**/*.mjs'],
     languageOptions: { globals: globals.node },
   },
   prettier,

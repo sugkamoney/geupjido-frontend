@@ -39,6 +39,8 @@
 - [디자인 시스템 코드 기반과 사용법](design-system.md)
 - [PR 작성 규칙](pull-request-convention.md)
 - [PR 자동 리뷰(Claude GitHub Action)](pr-auto-review.md)
+- [자동 QA(유즈케이스 E2E) 구조](auto-qa.md)
+- [BE 요청: 유즈케이스 E2E용 격리 테스트 환경과 제어 API(#245 등록)](auto-qa-backend-request.md)
 
 - [앱 화면 틀 구조·구현 계획·검증](app-shell.md)
 
