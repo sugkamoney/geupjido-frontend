@@ -94,3 +94,52 @@ test('waitForShutdown fails if health keeps answering', async () => {
   });
   expect(calls).toBe(3);
 });
+
+test('assertBackendRepo accepts a geupjido-backend clone with compose.yml', async () => {
+  const { assertBackendRepo } = await import('./backend.mjs');
+  for (const url of [
+    'https://github.com/sugkamoney/geupjido-backend.git',
+    'git@github.com:sugkamoney/geupjido-backend.git',
+    'https://github.com/sugkamoney/geupjido-backend',
+  ])
+    expect(() =>
+      assertBackendRepo('/be', {
+        remoteUrl: () => url,
+        hasCompose: () => true,
+      }),
+    ).not.toThrow();
+});
+
+test('assertBackendRepo rejects another repository before touching docker', async () => {
+  const { assertBackendRepo } = await import('./backend.mjs');
+  expect(() =>
+    assertBackendRepo('/other', {
+      remoteUrl: () => 'https://github.com/sugkamoney/geupjido-frontend.git',
+      hasCompose: () => true,
+    }),
+  ).toThrow(/geupjido-backend/);
+  expect(() =>
+    assertBackendRepo('/other', {
+      remoteUrl: () => 'https://github.com/someone/geupjido-backend-fork.git',
+      hasCompose: () => true,
+    }),
+  ).toThrow(/geupjido-backend/);
+});
+
+test('assertBackendRepo rejects a folder that is not a git clone or has no compose.yml', async () => {
+  const { assertBackendRepo } = await import('./backend.mjs');
+  expect(() =>
+    assertBackendRepo('/x', {
+      remoteUrl: () => {
+        throw new Error('not a git repository');
+      },
+      hasCompose: () => true,
+    }),
+  ).toThrow(/geupjido-backend/);
+  expect(() =>
+    assertBackendRepo('/x', {
+      remoteUrl: () => 'https://github.com/sugkamoney/geupjido-backend.git',
+      hasCompose: () => false,
+    }),
+  ).toThrow(/compose\.yml/);
+});

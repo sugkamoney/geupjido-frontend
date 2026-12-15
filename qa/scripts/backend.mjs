@@ -46,6 +46,36 @@ export async function waitForHealth({
   );
 }
 
+const BACKEND_REMOTE = /[/:]sugkamoney\/geupjido-backend(\.git)?$/;
+
+/** compose down -v 같은 파괴적 명령 전에 대상이 geupjido-backend clone인지 확인한다. */
+export function assertBackendRepo(
+  dir,
+  {
+    remoteUrl = () =>
+      execFileSync('git', ['-C', dir, 'remote', 'get-url', 'origin'], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim(),
+    hasCompose = () => existsSync(resolve(dir, 'compose.yml')),
+  } = {},
+) {
+  let url;
+  try {
+    url = remoteUrl();
+  } catch {
+    url = '';
+  }
+  if (!BACKEND_REMOTE.test(url))
+    throw new Error(
+      `${dir}는 sugkamoney/geupjido-backend clone이 아닙니다(origin: ${url || '없음'}). GJD_BACKEND_DIR을 확인하세요.`,
+    );
+  if (!hasCompose())
+    throw new Error(
+      `${dir}에 compose.yml이 없습니다. GJD_BACKEND_DIR을 확인하세요.`,
+    );
+}
+
 // 데몬 없이 실행해야 gradle 프로세스 그룹을 끌 때 그 아래 앱(java)도 함께 꺼진다.
 export const BOOT_RUN = ['./gradlew', ['bootRun', '--no-daemon']];
 
@@ -140,6 +170,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const cmd = process.argv[2];
   try {
     const dir = resolveBackendDir();
+    assertBackendRepo(dir);
     if (cmd === 'up') await up(dir);
     else if (cmd === 'down') await down(dir);
     else if (cmd === 'reset') {
