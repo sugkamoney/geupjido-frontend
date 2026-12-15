@@ -52,8 +52,9 @@ pnpm qa:report           # qa/report/latest.md 작성, 실패가 있으면 exit 
 - 앱: `VITE_MAP_PROVIDER=naver VITE_E2E_HOOKS=1` 프로덕션 빌드를 `vite preview`로 `http://localhost:5173`에 띄운다.
   NAVER Client ID 등록 origin과 백엔드 E2E CORS 허용 출처(5173·5175)가 `localhost` 기준이라 `127.0.0.1`을 쓰지 않는다. `/api`는 `MAP_API_PROXY_TARGET=http://localhost:18080`으로 프록시한다(`.env.local`의 값보다 우선). 페이지와 같은 출처라 `gjd_uid` 쿠키가 그대로 쓰인다.
 - 지도 훅: `VITE_E2E_HOOKS=1` 빌드에서만 `window.__GJD_MAP__ = { kind, camera(), status() }`를 노출한다. 일반 빌드에는 없다.
-- 프로젝트: desktop Chromium(1280×720), mobile Chromium(Pixel 7). worker 1개에서 선언 순서대로 desktop이 먼저 돈다. 타임라인 표시 경계(`a-timeline.spec.ts`)가 빈 DB의 전체 선택 수에서 시작해야 하기 때문이다. 프로젝트 `dependencies`는 쓰지 않는다. desktop에 실패(알려진 결함 포함)가 하나라도 있으면 Playwright가 mobile 전체를 skip하기 때문이다.
-- 로컬 백엔드 하나의 DB를 공유하므로 worker 1개로 순서대로 실행한다. 각 테스트는 새 브라우저 context(새 익명 방문자)다.
+- 프로젝트: desktop Chromium(1280×720), mobile Chromium(Pixel 7). 프로젝트 `dependencies`는 쓰지 않는다. desktop에 실패(알려진 결함 포함)가 하나라도 있으면 Playwright가 mobile 전체를 skip하기 때문이다.
+- 격리 인스턴스 하나를 공유하고 제어 시각·대진 난수가 인스턴스 전체에 걸리므로 worker 1개로 실행한다. 모든 spec은 `e2e/usecases/fixtures.ts`의 `test`를 쓰고, 자동 fixture가 테스트마다 시작 전에 `POST /__e2e/reset`을 부른다. 그래서 테스트 사이 순서 의존이 없다. 각 테스트는 새 브라우저 context(새 익명 방문자)다.
+- 상태·시간 조건은 `e2e/usecases/helpers/control.ts`의 제어 helper(`resetBackend`·`setClock`·`setProgress`·`setPairVisitors`·`setPublication`)로 만든다. `progress`·`pairs`는 현재 방문자 기준이라 테스트 페이지의 `page.request`로 부른다(쿠키는 host 기준이라 5173에서 받은 `gjd_uid`가 18080 호출에도 실린다).
 - global setup이 `http://localhost:18080/actuator/health`를 5초 안에 확인하고, `POST /__e2e/reset`이 성공하는지(=e2e 프로필 격리 인스턴스인지) 확인한다. 아니면 바로 멈춘다.
 - 백엔드가 만들 수 없는 장애(500·409 응답, 지연)는 `page.route`로 해당 요청만 바꾼다. 모션 시간은 `page.clock`으로 ±100ms를 확인한다.
 - `QA_PORT`는 helper 자체 테스트처럼 실제 지도·백엔드를 쓰지 않는 실행에서 5173이 점유됐을 때만 바꾼다.

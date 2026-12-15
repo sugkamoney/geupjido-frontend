@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures';
 import { uc } from '../helpers/uc';
 import { cards, dialog, openGeneral } from '../helpers/worldcup';
 

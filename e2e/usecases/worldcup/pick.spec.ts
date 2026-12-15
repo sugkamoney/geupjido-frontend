@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures';
 import { uc } from '../helpers/uc';
 import {
   cards,
@@ -159,7 +159,7 @@ test(
     await cards(page).nth(0).getByRole('button').click();
     await page.getByRole('button', { name: '월드컵 닫기' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.unroute('**/api/v1/worldcup/games/current/rounds/*/vote');
+    // 지연된 vote 요청은 그대로 두고(unroute하면 대기 중인 handler와 겹쳐 route가 두 번 처리된다) 다시 연다.
     await page
       .getByRole('button', {
         name: isMobile ? '월드컵' : '월드컵 시작',
