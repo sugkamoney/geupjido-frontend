@@ -1,6 +1,6 @@
 # 자동 QA(유즈케이스 E2E) 구조
 
-> 상태: 구조·월드컵 spec 작성, 백엔드 시드 대기로 실행 검증 전 · 버전: 0.1 · 갱신: 2026-12-13
+> 상태: 구조·월드컵 spec 작성, 백엔드 시드 대기로 실행 검증 전 · 버전: 0.2 · 갱신: 2026-12-15
 
 설계: [자동 QA 설계](../superpowers/specs/2026-12-12-auto-qa-design.md) · 계획: [구현 계획](../superpowers/plans/2026-12-12-auto-qa.md) · 결정: [ADR-014](../history/ADR-014-auto-qa-usecase-e2e.md)
 
@@ -58,6 +58,13 @@ pnpm qa:report           # qa/report/latest.md 작성, 실패가 있으면 exit 
 
 ## 현재 상태와 알려진 한계
 
-- 월드컵 카탈로그 16개 중 9개 승인(엣지 포함 29개 테스트 대상, UC-WC-003-E5는 평소 문구 출처가 없어 엣지 단위 `needs-review`, UC-WC-003-E4는 비율 공개 판이 필요해 `backend-control` 대기), 4개 `needs-review`(10판 완료 화면, 카드 급지·가격 문구, 진행 표시 문구, 30판 결과).
+- 월드컵 카탈로그 16개 중 9개 승인. 승인 대상은 엣지 포함 34개다(엣지 단위 `needs-review`인 UC-WC-003-E5 제외, 평소 문구 출처 없음). 이 중 5개(UC-WC-003-E3·E4, UC-WC-008-E2·E3·E4)는 `backend-control` 대기라 실행 대상은 29개다, 4개 `needs-review`(10판 완료 화면, 카드 급지·가격 문구, 진행 표시 문구, 30판 결과).
 - **로컬 백엔드 데이터가 없어 아직 한 번도 실행하지 못했다.** 적재에는 공공데이터포털·VWorld API 키와 Git 제외 원본이 필요하고 고정 시드가 없다([조사](../../qa/README.md#로컬-백엔드)). 사용자 결정으로 임시 시드 없이 백엔드 시드를 기다린다([요청](auto-qa-backend-request.md), [백엔드 #245](https://github.com/sugkamoney/geupjido-backend/issues/245)). 시드가 오면 첫 실행에서 선택자·타이밍을 고칠 수 있다.
 - mobile WebKit 미포함(HTTPS 동일 출처 필요), 상태·시간 엣지 대기, 공유 서버 조회 확인 세트·CI 미편입.
+
+## 변경 이력
+
+| 버전 | 날짜 | 내용 |
+| --- | --- | --- |
+| 0.1 | 2026-12-13 | 초안 |
+| 0.2 | 2026-12-15 | PR #32 리뷰 반영: 실행 순서(dependencies 제거), 엣지 단위 needs-review, 승인·실행 대상 수 정리 |
