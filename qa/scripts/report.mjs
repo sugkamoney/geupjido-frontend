@@ -89,7 +89,8 @@ export function buildReport(entries, results, lock) {
   const statusById = new Map();
   for (const e of entries) {
     statusById.set(e.id, e.status);
-    for (const edge of e.edges ?? []) statusById.set(edge.id, e.status);
+    for (const edge of e.edges ?? [])
+      statusById.set(edge.id, edge.status ?? e.status);
   }
   const orphans = [...results.entries()]
     .filter(([id]) => !approvedIds.has(id))

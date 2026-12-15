@@ -266,3 +266,25 @@ test('a test for a needs-review edge is reported as outside the catalog', () => 
   );
   expect(r.markdown).toMatch(/## 카탈로그에 없는 테스트[\s\S]*UC-WC-001-E1/);
 });
+
+test('a test for a needs-review edge shows the edge status, not the parent status', () => {
+  const e = entry({
+    edges: [
+      {
+        id: 'UC-WC-001-E1',
+        technique: 'motion',
+        case: 'c',
+        status: 'needs-review',
+      },
+    ],
+  });
+  const r = buildReport(
+    [e],
+    new Map([
+      ['UC-WC-001', passed()],
+      ['UC-WC-001-E1', passed(['UC-WC-001-E1 x'])],
+    ]),
+    {},
+  );
+  expect(r.markdown).toMatch(/UC-WC-001-E1[^\n]*카탈로그 상태 needs-review/);
+});
