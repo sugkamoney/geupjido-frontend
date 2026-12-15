@@ -1,5 +1,5 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
-import { E2E_API_URL } from './backend-url';
+import { e2eApiUrl } from './backend-url';
 
 // 백엔드 격리 E2E 제어 API(/__e2e/*, e2e 프로필 전용) helper.
 // 계약: geupjido-backend docs/architecture/worldcup-e2e-control-api.md
@@ -15,7 +15,7 @@ async function call<T>(
   path: string,
   data?: unknown,
 ): Promise<T> {
-  const res = await req(r)[method](`${E2E_API_URL}/__e2e${path}`, {
+  const res = await req(r)[method](`${e2eApiUrl()}/__e2e${path}`, {
     ...(data === undefined ? {} : { data }),
   });
   expect(

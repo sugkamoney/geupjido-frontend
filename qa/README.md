@@ -22,7 +22,8 @@ pnpm qa:report     # 결과와 카탈로그를 합쳐 report/latest.md 작성
 ## 로컬 백엔드
 
 유즈케이스 E2E는 백엔드가 제공하는 **격리 E2E 환경**(백엔드 저장소 `compose.e2e.yml`, 프로젝트 `geupjido-e2e`)에 붙는다.
-PostGIS·Redis·API가 모두 Docker로 뜨고 API만 `http://localhost:18080`(`E2E_API_PORT`)에 열린다. 공유 개발 서버·외부 API 키를 쓰지 않는다.
+PostGIS·Redis·API가 모두 Docker로 뜨고 API만 `http://localhost:18080`에 열린다. 공유 개발 서버·외부 API 키를 쓰지 않는다.
+포트를 바꾸려면 `.env.local`(또는 셸)에 `E2E_API_PORT`를 둔다. `qa:backend:*`와 `qa:e2e` 모두 `.env.local`을 읽으므로 같은 포트를 쓴다(셸 값 우선).
 
 ```bash
 git clone https://github.com/sugkamoney/geupjido-backend.git ~/somewhere/geupjido-backend-e2e  # 이 저장소 밖, 수정하지 않음

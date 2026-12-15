@@ -1,10 +1,11 @@
-import { E2E_API_URL } from './helpers/backend-url';
+import { e2eApiUrl } from './helpers/backend-url';
 
 // 유즈케이스 스위트는 백엔드 격리 E2E 환경(localhost:18080)에만 붙는다.
 // 꺼져 있으면 테스트마다 timeout을 기다리지 않고 바로 이유를 알리고 멈춘다.
 
 export default async function globalSetup() {
   if (process.env.QA_SKIP_BACKEND_CHECK === '1') return;
+  const E2E_API_URL = e2eApiUrl();
   let ok: boolean;
   try {
     const res = await fetch(`${E2E_API_URL}/actuator/health`, {

@@ -1,12 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
 
-import { E2E_API_URL } from './e2e/usecases/helpers/backend-url';
+import { e2eApiUrl } from './e2e/usecases/helpers/backend-url';
 
 // 유즈케이스 E2E: 실제 NAVER 지도 빌드 + 백엔드 격리 E2E 환경(compose.e2e.yml, localhost:18080).
 // 기존 fixture E2E(playwright.config.ts)와 분리한다.
 // origin은 NAVER Client ID 등록·백엔드 E2E CORS 허용 출처인 localhost:5173이다(127.0.0.1 아님).
 // /api는 vite preview 프록시로 격리 API에 보내 페이지와 같은 출처 쿠키(gjd_uid)를 쓴다.
 // QA_PORT는 helper 자체 테스트처럼 실제 지도·백엔드를 쓰지 않는 실행에서 5173이 점유됐을 때만 바꾼다.
+const E2E_API_URL = e2eApiUrl(); // .env.local을 먼저 읽는다(qa:backend:*와 같은 포트).
 const port = Number(process.env.QA_PORT ?? 5173);
 const baseURL = `http://localhost:${port}`;
 
