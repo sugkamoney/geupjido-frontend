@@ -92,11 +92,9 @@
     - id: UC-WC-003-E3
       technique: motion
       case: 비율 공개 선택 뒤 1.1초에 다음 대진으로 넘어가고 그동안 두 비율 칩(합 100)이 보인다
-      blocked: backend-control
     - id: UC-WC-003-E4
       technique: motion
       case: reduced motion이면 공개 여부와 상관없이 0.6초에 다음 대진으로 넘어간다
-      blocked: backend-control
     - id: UC-WC-003-E5
       technique: motion
       case: 선택 피드백은 2.4초 뒤 평소 문구로 돌아간다
@@ -253,15 +251,12 @@
     - id: UC-WC-008-E2
       technique: state
       case: 시작할 수 없는 권역이면 서버가 준 인접 대체 권역을 고를 수 있다
-      blocked: backend-control
     - id: UC-WC-008-E3
       technique: state
       case: 시작할 수 없고 대체 권역도 없으면 빈 상태를 안내한다
-      blocked: backend-control
     - id: UC-WC-008-E4
       technique: network
       case: 대체 권역 조회가 실패하면 재시도를 제공한다
-      blocked: backend-control
   motion: []
   open_questions: []
 

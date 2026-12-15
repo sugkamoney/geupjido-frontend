@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '../fixtures';
+import { setPairVisitors } from '../helpers/control';
 import { uc } from '../helpers/uc';
 import {
   cards,
@@ -8,7 +9,13 @@ import {
   shownNames,
 } from '../helpers/worldcup';
 
-type Decision = { roundResult: { available: boolean } | null };
+type Decision = {
+  roundResult: {
+    available: boolean;
+    leftPercent?: number | null;
+    rightPercent?: number | null;
+  } | null;
+};
 
 const picked = (page: Page) => page.locator('.worldcup-card[data-picked=true]');
 
@@ -75,14 +82,25 @@ async function pauseClock(page: Page) {
   await page.clock.pauseAt(now + 1_000);
 }
 
-async function expectAdvanceAfter(page: Page, isMobile: boolean, ms: number) {
+async function expectAdvanceAfter(
+  page: Page,
+  isMobile: boolean,
+  ms: number,
+  { ratioPublic = false } = {},
+) {
   await page.clock.install();
   await openGeneralWithGame(page, isMobile);
+  // 비율 공개 판: 제어 API로 첫 판 단지 쌍에 다른 방문자 9명(모두 왼쪽)을 넣고, 이 방문자가 오른쪽을 골라
+  // 10명이 되면 왼쪽 90%·오른쪽 10%가 공개된다(백엔드 worldcup-e2e-control-api.md).
+  if (ratioPublic) await setPairVisitors(page, 9, 9);
   await pauseClock(page);
-  const decision = (await (await pick(page, 0)).json()) as Decision;
-  expect(decision.roundResult?.available, '비율 비공개 판이어야 함').toBe(
-    false,
-  );
+  const decision = (await (
+    await pick(page, ratioPublic ? 1 : 0)
+  ).json()) as Decision;
+  expect(
+    decision.roundResult?.available,
+    ratioPublic ? '비율 공개 판이어야 함' : '비율 비공개 판이어야 함',
+  ).toBe(ratioPublic);
   await expect(picked(page)).toHaveCount(1);
   await page.clock.runFor(ms - 100);
   await expect(picked(page)).toHaveCount(1);
@@ -98,7 +116,42 @@ test(
   },
 );
 
-// UC-WC-003-E4(reduced motion 0.6초)는 비율 공개 판에서만 비공개 판과 구분되므로 E3처럼 backend-control 대기다.
+test(
+  'UC-WC-003-E3 비율 공개 선택 뒤 1.1초에 다음 대진으로 넘어가고 그동안 두 비율 칩(합 100)이 보인다',
+  uc('UC-WC-003-E3'),
+  async ({ page, isMobile }) => {
+    await page.clock.install();
+    await openGeneralWithGame(page, isMobile);
+    await setPairVisitors(page, 9, 9);
+    await pauseClock(page);
+    const decision = (await (await pick(page, 1)).json()) as Decision;
+    expect(decision.roundResult?.available, '비율 공개 판이어야 함').toBe(true);
+    const chips = dialog(page).locator('.worldcup-ratio');
+    await expect(chips).toHaveCount(2);
+    const values = (await chips.allTextContents()).map((t) =>
+      Number(t.replace(/[^0-9.]/g, '')),
+    );
+    expect(values[0] + values[1]).toBe(100);
+    expect(values).toEqual([
+      decision.roundResult!.leftPercent,
+      decision.roundResult!.rightPercent,
+    ]);
+    await page.clock.runFor(1_000);
+    await expect(picked(page)).toHaveCount(1);
+    await expect(chips).toHaveCount(2);
+    await page.clock.runFor(200);
+    await expect(picked(page)).toHaveCount(0);
+  },
+);
+
+test(
+  'UC-WC-003-E4 reduced motion이면 비율 공개 판도 0.6초에 다음 대진으로 넘어간다',
+  uc('UC-WC-003-E4'),
+  async ({ page, isMobile }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expectAdvanceAfter(page, isMobile, 600, { ratioPublic: true });
+  },
+);
 
 test(
   'UC-WC-003-E6 선택 요청이 500이면 선택·담기·다음 판이 생기지 않는다',
