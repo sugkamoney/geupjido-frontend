@@ -71,6 +71,7 @@ test(
     await page
       .getByRole('button', { name: '월드컵 시작', exact: true })
       .click();
+    await expect(cards(page)).toHaveCount(2);
     await expect(
       page.getByRole('button', { name: '시작하기', exact: true }),
     ).toHaveCount(0);

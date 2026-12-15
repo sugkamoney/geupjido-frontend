@@ -56,7 +56,22 @@ test.describe('desktop timeline', () => {
       expect(await publicCount(page), '초기화 직후 전체 선택 0건').toBe(0);
       await pickRounds(page, 4);
       expect(await publicCount(page)).toBe(4);
+      // 불러오는 중에도 제목·행이 없으므로, 타임라인 조회 응답을 받고 그 결과가 그려진 뒤에 단언한다.
+      const loaded = page.waitForResponse(
+        (r) =>
+          new URL(r.url()).pathname === '/api/v1/worldcup/timeline' && r.ok(),
+      );
       await openPanel(page);
+      await loaded;
+      await page.evaluate(
+        () =>
+          new Promise((r) =>
+            requestAnimationFrame(() => requestAnimationFrame(r)),
+          ),
+      );
+      await expect(
+        page.getByLabel('월드컵 타임라인 패널').getByRole('alert'),
+      ).toHaveCount(0);
       await expect(heading(page)).toHaveCount(0);
       await expect(page.locator('.worldcup-timeline-row')).toHaveCount(0);
     },

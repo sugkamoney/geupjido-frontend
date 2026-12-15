@@ -6,6 +6,7 @@ import {
   readProgress,
   readZones,
   skipAndAdvance,
+  waitForPlaySettled,
   type ZoneOption,
 } from '../helpers/worldcup';
 
@@ -102,11 +103,12 @@ test(
     expect(alternatives.length, '대체 권역이 있어야 함').toBeGreaterThan(0);
     const alt = alternatives[0];
     await startZoneCompare(page);
-    await expect(cards(page)).toHaveCount(0);
+    await waitForPlaySettled(page);
     const option = page.getByRole('button', {
       name: new RegExp(alt.zoneName),
     });
     await expect(option).toHaveCount(alternatives.length);
+    await expect(cards(page)).toHaveCount(0);
     await option.first().click();
     await expect(cards(page)).toHaveCount(2);
     await expect(cards(page).locator('.worldcup-band strong')).toHaveText([
@@ -123,6 +125,8 @@ test(
     const { alternatives } = await openBlockedZone(page, withoutAlternative);
     expect(alternatives).toEqual([]);
     await startZoneCompare(page);
+    // 로딩 화면에도 status·카드 0·alert 0이 참이므로 불러오기가 끝난 최종 상태에서 단언한다.
+    await waitForPlaySettled(page);
     const play = page.getByRole('dialog');
     await expect(play.getByRole('status').first()).toBeVisible();
     await expect(cards(page)).toHaveCount(0);

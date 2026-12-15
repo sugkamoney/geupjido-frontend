@@ -197,7 +197,10 @@ function Play({
   const blocked = state.phase !== 'ready';
   return (
     <div ref={center} className="worldcup-center">
-      <section className="worldcup-window worldcup-play">
+      <section
+        className="worldcup-window worldcup-play"
+        data-phase={state.phase}
+      >
         <div className="worldcup-header">
           <CloseButton label="월드컵 닫기" onClick={onClose} />
         </div>
