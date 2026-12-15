@@ -14,7 +14,12 @@ test(
   'UC-WC-004 잘 모르겠어요로 넘기면 담기지 않고 다음 판으로 간다',
   uc('UC-WC-004'),
   async ({ page, isMobile }) => {
+    // 넘긴 뒤 피드백 구간에서 흐림이 없는지를 봐야 한다. 시계를 멈춰 다음 판 전환 전에 확인한다
+    // (멈추지 않으면 toHaveCount(0)가 재시도 중 다음 판으로 넘어간 화면에서 통과해 회귀를 놓친다).
+    await page.clock.install();
     const game = await openGeneralWithGame(page, isMobile);
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(now + 1_000);
     await skip(page);
     const play = dialog(page);
     await expect(play.locator('[aria-label^="권역 급지"]')).toHaveCount(2);
@@ -25,6 +30,9 @@ test(
     await expect(play.locator('.worldcup-picks-feedback')).toHaveText(
       '넘긴 판은 담기지 않아요',
     );
+    // 아직 전환 전: 같은 판에서 급지 공개·흐림 없음이 확인됐다.
+    await expectRound(page, game.matchups[0]);
+    await page.clock.runFor(1_200);
     await expectRound(page, game.matchups[1]);
   },
 );

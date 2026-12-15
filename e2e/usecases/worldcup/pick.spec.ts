@@ -29,8 +29,13 @@ test(
     if (decision.roundResult?.available === false)
       await expect(play.locator('.worldcup-ratio')).toHaveCount(0);
     await expect(play.getByText('1개의 선택이 담겼어요')).toBeVisible();
+    // 명세는 ‘{이름}’만 정한다. 판 유형(같은 권역/다른 권역)에 따라 단지명 또는 권역명이 올 수 있으므로
+    // 고른(왼쪽) 카드의 두 이름 중 하나인지 본다. 다른 카드 이름이면 실패한다.
+    const names = [first.left.name, first.left.zoneName].map((n) =>
+      n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+    );
     await expect(play.locator('.worldcup-picks-feedback')).toHaveText(
-      new RegExp(`^‘${first.left.name}’(을|를) 담았어요$`),
+      new RegExp(`^‘(${names.join('|')})’(을|를) 담았어요$`),
     );
     await expect(cards(page).locator('h3')).toHaveText([
       game.matchups[1].left.name,
