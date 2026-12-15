@@ -223,23 +223,6 @@ button.weekly-report__row:focus-visible,
   font: var(--type-body-13-medium);
 }
 
-.weekly-report__conditions {
-  display: grid;
-  gap: var(--space-4);
-  color: var(--text-secondary);
-  font: var(--type-caption-12-regular);
-}
-
-.weekly-report__conditions > span {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-8);
-}
-
-.weekly-report__conditions > span > :last-child {
-  white-space: nowrap;
-}
-
 .weekly-report__compare.ui-button {
   width: 100%;
   min-height: 48px;
@@ -257,17 +240,5 @@ button.weekly-report__row:focus-visible,
   .weekly-report__body {
     flex-basis: auto;
     overflow: visible;
-  }
-}
-
-@media (max-width: 380px) {
-  .weekly-report__row:has(.weekly-report__conditions) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .weekly-report__conditions {
-    grid-column: 1 / -1;
-    grid-row: 2;
   }
 }

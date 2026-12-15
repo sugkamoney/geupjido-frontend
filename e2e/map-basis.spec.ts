@@ -69,7 +69,7 @@ async function expectClear(page: Page) {
   expect(own).not.toBeNull();
   for (const selector of [
     '.shell-search-input-row',
-    '.shell-level-toggle',
+    '.shell-map-controls',
     '.map-status',
     '.shell-detail',
     '.shell-left-panel',
@@ -98,6 +98,23 @@ async function uncoveredCenter(page: Page) {
   const width = page.viewportSize()!.width;
   return (Math.max(...rights) + 8 + width) / 2;
 }
+
+test('narrow desktop ranking + zone detail stops before the map controls', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'The ranking panel and detail are desktop-only here.');
+  await page.setViewportSize({ width: 800, height: 720 });
+  await page.goto('/');
+  await page.getByRole('button', { name: '구 예시구' }).click();
+  await page.getByRole('button', { name: '권역 투표권역' }).click();
+  await page.getByRole('button', { name: '랭킹', exact: true }).click();
+  await expect(page.locator('.shell-left-panel')).toBeVisible();
+  const detail = (await rectOf(page.locator('.shell-detail')))!;
+  const controls = (await rectOf(page.locator('.shell-map-controls')))!;
+  expect(detail.x).toBe(470);
+  expect(detail.right).toBeLessThanOrEqual(controls.x - 8);
+});
 
 test('basis switch sits top-center of the uncovered map without collisions', async ({
   page,
@@ -156,6 +173,20 @@ test('basis switch sits top-center of the uncovered map without collisions', asy
       })
       .toBe(true);
     await expectClear(page);
+    if (width === 1920) {
+      // Figma 926:2897: switch centred in the uncovered map at y 16 (no level
+      // toggle beside search any more), status card kept at its (·, 16) home.
+      const both = (await switchBox(page))!;
+      expect(both.y).toBe(16);
+      expect(
+        Math.abs(both.x + both.width / 2 - (await uncoveredCenter(page))),
+      ).toBeLessThanOrEqual(1);
+      const card = (await page
+        .getByRole('button', { name: '초기 급지 지도 상태' })
+        .boundingBox())!;
+      expect(card.y).toBe(16);
+      expect(card.x + card.width).toBe(1904);
+    }
   }
 });
 

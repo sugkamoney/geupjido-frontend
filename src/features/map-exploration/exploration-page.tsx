@@ -32,6 +32,7 @@ import { AppShell } from '../../components/app-shell/app-shell';
 import { fixtures, fixtureSource } from './fixtures';
 import { createDefaultMapAdapter } from './map-provider';
 import { MapSurface } from './map-surface';
+import { ZONE_LEVEL_DEFAULT_CENTER } from './model';
 import { useZoneDetail } from './use-zone-detail';
 import { buildZoneDetail } from './zone-detail';
 import type {
@@ -39,17 +40,11 @@ import type {
   ExplorationData,
   ExplorationSource,
   GeoBounds,
-  LatLng,
   MapAdapter,
   MapLabel,
   Zone,
   ZoneDetail,
 } from './types';
-
-const overviewCenter = (bounds: GeoBounds): LatLng => ({
-  lat: (bounds.sw.lat + bounds.ne.lat) / 2,
-  lng: (bounds.sw.lng + bounds.ne.lng) / 2,
-});
 
 export function ExplorationPage({
   adapter: providedAdapter,
@@ -369,7 +364,7 @@ export function ExplorationPage({
             adapter.fit(data.overview, 48, [9.5, 12.49], true);
           } else
             adapter.center(
-              zone?.point ?? overviewCenter(data.overview),
+              zone?.point ?? ZONE_LEVEL_DEFAULT_CENTER,
               Math.max(camera.zoom, 12.9),
               true,
             );

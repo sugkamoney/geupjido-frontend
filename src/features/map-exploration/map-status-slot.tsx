@@ -25,7 +25,6 @@ const obstacleSelector = [
   '.shell-panel-handle',
   '.shell-detail',
   '.shell-search-input-row',
-  '.shell-level-toggle',
   '.shell-search-results',
   '.shell-map-controls',
   '.exploration-data-state',

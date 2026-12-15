@@ -9,6 +9,9 @@
   --control-focus: var(--action-primary);
   --control-touch-target: 44px;
   --control-disabled-text: var(--text-secondary);
+  /* Figma Body/13 SemiBold (Level Toggle selected cell). */
+  --type-body-13-semibold:
+    600 13px/20px var(--font-family), system-ui, sans-serif;
 }
 
 @theme inline {

@@ -12,7 +12,6 @@ const panelSelector = [
 ];
 const obstacleSelector = [
   '.shell-search-input-row',
-  '.shell-level-toggle',
   '.shell-search-results',
   '.shell-map-controls',
   '.exploration-data-state',

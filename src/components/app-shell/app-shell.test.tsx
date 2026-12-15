@@ -78,6 +78,41 @@ describe('app shell boundaries', () => {
     expect(trigger).toHaveFocus();
   });
 
+  it('puts the desktop level toggle above zoom and the compact one under search', () => {
+    const view = render(<Harness />);
+    const controls = screen.getByLabelText('지도 조작');
+    const toggle = within(controls).getByRole('group', {
+      name: '지도 표시 단위',
+    });
+    expect(toggle.nextElementSibling).toHaveClass('shell-zoom-controls');
+    expect(
+      within(toggle)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['구', '권역']);
+    expect(
+      screen.getByRole('searchbox').closest('.shell-search-row'),
+    ).not.toContainElement(toggle);
+    view.unmount();
+
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      render(<Harness />);
+      const compactToggle = screen.getByRole('group', {
+        name: '지도 표시 단위',
+      });
+      expect(
+        screen.getByRole('searchbox').closest('.shell-search-row'),
+      ).toContainElement(compactToggle);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('uses the keyboard trigger after an earlier pointer interaction', async () => {
     const user = userEvent.setup();
     render(<Harness />);

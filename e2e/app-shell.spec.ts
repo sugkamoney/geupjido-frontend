@@ -18,6 +18,12 @@ test('shell panels, focus and search work without API or map keys', async ({
   ).toBeFocused();
   if (isMobile) {
     await expect(page.locator('.shell-fixture-stage')).toBeHidden();
+    // Compact keeps the fit button at the map controls' top 130 (no desktop gap).
+    expect(
+      (await page
+        .getByRole('button', { name: '지도 전체 보기' })
+        .boundingBox())!.y,
+    ).toBe(130);
     await expect(
       page.getByRole('button', { name: '이 권역 단지 비교하기' }),
     ).toBeVisible();
@@ -74,6 +80,17 @@ test('desktop geometry follows panel and detail state at 1920', async ({
   const search = page.getByRole('searchbox');
   const searchBox = page.locator('.ui-search-field');
   expect((await searchBox.boundingBox())?.x).toBe(80);
+  // Figma Level Toggle/Vertical: right 16, 12 above zoom-in, 40×80.
+  const toggle = page.getByRole('group', { name: '지도 표시 단위' });
+  const toggleBox = (await toggle.boundingBox())!;
+  const zoomIn = (await page
+    .getByRole('button', { name: '지도 확대' })
+    .boundingBox())!;
+  expect(toggleBox).toMatchObject({ x: 1864, width: 40, height: 80 });
+  expect(zoomIn.y - (toggleBox.y + toggleBox.height)).toBe(12);
+  expect(
+    await page.locator('.shell-search-row .shell-level-toggle').count(),
+  ).toBe(0);
   await page.getByRole('button', { name: '월드컵', exact: true }).click();
   expect(
     (
@@ -243,6 +260,29 @@ test('responsive transitions rescue focus from removed mobile controls', async (
   await expect(page.getByRole('searchbox')).toBeFocused();
 });
 
+test('level toggle focus follows the toggle across the compact breakpoint', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Resize focus continuity uses desktop Chromium.');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/app-shell');
+  for (const name of ['권역', '구']) {
+    await page.getByRole('button', { name, exact: true }).focus();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const compactButton = page
+      .locator('.shell-level-toggle[data-orientation="horizontal"]')
+      .getByRole('button', { name, exact: true });
+    await expect(compactButton).toBeFocused();
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(
+      page
+        .locator('.shell-level-toggle[data-orientation="vertical"]')
+        .getByRole('button', { name, exact: true }),
+    ).toBeFocused();
+  }
+});
+
 test('narrow desktop search inside a detail does not obscure the remaining map frame', async ({
   page,
   isMobile,
@@ -253,6 +293,67 @@ test('narrow desktop search inside a detail does not obscure the remaining map f
   await page.getByRole('button', { name: '검토 상세 열기' }).click();
   const frame = page.locator('.shell-map-placeholder');
   expect((await frame.boundingBox())!.height).toBe(600);
+});
+
+test('narrow desktop keeps the detail and search clear of the map controls', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Narrow desktop map controls are a desktop scenario.');
+  // Timeline panel: detail x 476 ending 8 left of the map controls (right
+  // 16 + 40); search 16 inside it at x 492, 328 wide or to the detail's inset.
+  for (const [width, field] of [
+    [1024, 328],
+    [800, 800 - 476 - 64 - 32],
+  ] as const) {
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto('/app-shell');
+    await page.getByRole('button', { name: '월드컵', exact: true }).click();
+    await page.getByRole('button', { name: '검토 상세 열기' }).click();
+    const search = (await page
+      .locator('.shell-search-input-row')
+      .boundingBox())!;
+    expect(search.x).toBe(492);
+    expect(search.width).toBe(field);
+    const controlsBox = (await page
+      .locator('.shell-map-controls')
+      .boundingBox())!;
+    expect(search.x + search.width).toBeLessThanOrEqual(controlsBox.x - 8);
+    const detailBox = (await page.locator('.shell-detail').boundingBox())!;
+    expect(detailBox.x + detailBox.width).toBeLessThanOrEqual(
+      controlsBox.x - 8,
+    );
+    // The last list row stays clear of the map controls once scrolled to.
+    const list = page.getByLabel('권역 단지 목록', { exact: true });
+    await list.evaluate(
+      (element) => (element.scrollTop = element.scrollHeight),
+    );
+    const last = (await list.locator(':scope > *').last().boundingBox())!;
+    expect(last.x + last.width).toBeLessThanOrEqual(controlsBox.x);
+  }
+  const controls = page.locator('.shell-map-controls');
+  for (const name of [
+    '구',
+    '권역',
+    '지도 확대',
+    '지도 축소',
+    '지도 전체 보기',
+  ]) {
+    const button = controls.getByRole('button', { name, exact: true });
+    const box = (await button.boundingBox())!;
+    // The topmost element at the button's centre must be the button itself.
+    expect(
+      await button.evaluate(
+        (element, point) =>
+          element.contains(document.elementFromPoint(point.x, point.y)),
+        { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+      ),
+    ).toBe(true);
+  }
+  await controls.getByRole('button', { name: '구', exact: true }).click();
+  await expect(
+    controls.getByRole('button', { name: '구', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('touch sheet gestures stay separate from list scrolling and keyboard activation', async ({

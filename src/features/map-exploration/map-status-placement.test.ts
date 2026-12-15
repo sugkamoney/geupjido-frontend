@@ -20,6 +20,21 @@ describe('desktop map status placement', () => {
     }
   });
 
+  it('stays at the top anchor when only the expanded width meets the basis switch', () => {
+    // 1920 ranking + zone detail: the 256 trigger clears the switch, the 440
+    // popover would not, so the popover narrows instead of the card dropping.
+    expect(
+      placeMapStatus(box(0, 0, 1920, 1080), [
+        box(0, 0, 64, 1080),
+        box(64, 0, 454, 1080),
+        box(470, 16, 830, 1064),
+        box(838, 16, 1178, 60),
+        box(1299, 16, 1459, 60),
+        box(1864, 830, 1904, 1064),
+      ]),
+    ).toEqual({ right: 1904, top: 16, width: 437, height: 458 });
+  });
+
   it('finds room below search and alerts while leaving zoom controls reachable', () => {
     expect(
       placeMapStatus(box(826, 0, 1280, 720), [

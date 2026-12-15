@@ -4,6 +4,7 @@ import type {
   WeeklyReportDetail,
   WeeklyReportZoneChange,
 } from './contracts';
+import { VoteProgress } from '../../components/ui';
 import { ReportIcon } from './report-icon';
 
 const count = new Intl.NumberFormat('ko-KR');
@@ -165,29 +166,28 @@ export function CollectingZones({
           context={zone.cityName}
           onSelect={onSelectZone && (() => onSelectZone(zone.zoneId))}
         >
-          <span className="weekly-report__conditions">
-            <span>
-              <span>유효표</span>
-              <span>
-                {count.format(zone.validVoteCount)} /{' '}
-                {count.format(zone.requiredValidVoteCount)}표
-              </span>
-            </span>
-            <span>
-              <span>참여자</span>
-              <span>
-                {count.format(zone.participantCount)} /{' '}
-                {count.format(zone.requiredParticipantCount)}명
-              </span>
-            </span>
-            <span>
-              <span>권역 간 유효표</span>
-              <span>
-                {count.format(zone.crossZoneVoteCount)} /{' '}
-                {count.format(zone.requiredCrossZoneVoteCount)}표
-              </span>
-            </span>
-          </span>
+          <VoteProgress
+            conditions={[
+              {
+                label: '유효표',
+                count: zone.validVoteCount,
+                required: zone.requiredValidVoteCount,
+                unit: '표',
+              },
+              {
+                label: '참여자',
+                count: zone.participantCount,
+                required: zone.requiredParticipantCount,
+                unit: '명',
+              },
+              {
+                label: '권역 간 유효표',
+                count: zone.crossZoneVoteCount,
+                required: zone.requiredCrossZoneVoteCount,
+                unit: '표',
+              },
+            ]}
+          />
           <ReportGrade />
         </ReportRow>
       ))}
