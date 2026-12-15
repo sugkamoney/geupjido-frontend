@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { uc } from '../helpers/uc';
-import { cards, openGeneral } from '../helpers/worldcup';
+import { cards, dialog, openGeneral } from '../helpers/worldcup';
 
 test.skip(({ isMobile }) => !isMobile, 'UC-WC-002는 모바일 진입 흐름');
 
@@ -27,10 +27,9 @@ test(
   async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 460 });
     await openGeneral(page, true);
-    const overflow = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth >
-        document.documentElement.clientWidth,
+    // 창은 fixed + overflow auto라 문서 폭이 아니라 창 자체의 넘침을 본다.
+    const overflow = await dialog(page).evaluate(
+      (el) => el.scrollWidth > el.clientWidth,
     );
     expect(overflow).toBe(false);
     for (const target of [

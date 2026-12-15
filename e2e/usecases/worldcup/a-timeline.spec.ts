@@ -69,7 +69,10 @@ test.describe('desktop timeline', () => {
       const rows = page.locator('.worldcup-timeline-row');
       await expect(rows.first()).toBeVisible();
       expect(await rows.count()).toBeLessThanOrEqual(20);
-      await expect(rows.first()).toContainText('나');
+      // 행 머리의 작성자 칸만 비교한다. 권역·단지명에 '나'가 들어가도 통과하지 않게 한다.
+      await expect(rows.first().locator('header > span').first()).toHaveText(
+        '나',
+      );
       await expect(
         page.getByRole('button', { name: '전체', exact: true }),
       ).toBeVisible();
@@ -90,11 +93,14 @@ test.describe('desktop timeline', () => {
         .getByRole('button', { name: `${empty!.zoneName} 대진` })
         .click();
       await expect(heading(page)).toBeVisible();
-      await expect(page.locator('.worldcup-timeline-row')).toHaveCount(0);
-      // 빈 목록 안내 요소만 확인한다. 안내 문구 자체는 명세에 없다.
+      // 로딩(role=status)·실패(role=alert)도 .shell-empty라, 불러오기가 끝난 뒤 빈 결과 분기만 본다.
+      // 안내 문구 자체는 명세에 없어 확인하지 않는다.
+      const panel = page.getByLabel('월드컵 타임라인 패널');
       await expect(
-        page.getByLabel('월드컵 타임라인 패널').locator('.shell-empty'),
+        panel.locator('.worldcup-timeline[aria-busy="false"]'),
       ).toBeVisible();
+      await expect(panel.locator('.worldcup-timeline-row')).toHaveCount(0);
+      await expect(panel.locator('.shell-empty:not([role])')).toBeVisible();
     },
   );
 
