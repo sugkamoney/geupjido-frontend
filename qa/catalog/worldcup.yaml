@@ -96,6 +96,7 @@
     - id: UC-WC-003-E4
       technique: motion
       case: reduced motion이면 공개 여부와 상관없이 0.6초에 다음 대진으로 넘어간다
+      blocked: backend-control
     - id: UC-WC-003-E5
       technique: motion
       case: 선택 피드백은 2.4초 뒤 평소 문구로 돌아간다

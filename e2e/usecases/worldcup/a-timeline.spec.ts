@@ -91,8 +91,9 @@ test.describe('desktop timeline', () => {
         .click();
       await expect(heading(page)).toBeVisible();
       await expect(page.locator('.worldcup-timeline-row')).toHaveCount(0);
+      // 빈 목록 안내 요소만 확인한다. 안내 문구 자체는 명세에 없다.
       await expect(
-        page.getByText('이 권역의 대진이 아직 없어요.'),
+        page.getByLabel('월드컵 타임라인 패널').locator('.shell-empty'),
       ).toBeVisible();
     },
   );

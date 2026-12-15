@@ -21,7 +21,7 @@ test(
     const decision = (await (await pick(page, 0)).json()) as Decision;
     const play = dialog(page);
     await expect(picked(page)).toHaveCount(1);
-    await expect(picked(page).getByRole('button')).toHaveText('선택했어요');
+    await expect(picked(page).locator('.ui-crown')).toBeVisible();
     await expect(play.locator('.worldcup-card[data-dimmed=true]')).toHaveCount(
       1,
     );
@@ -93,14 +93,7 @@ test(
   },
 );
 
-test(
-  'UC-WC-003-E4 reduced motion이면 0.6초에 다음 대진으로 넘어간다',
-  uc('UC-WC-003-E4'),
-  async ({ page, isMobile }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expectAdvanceAfter(page, isMobile, 600);
-  },
-);
+// UC-WC-003-E4(reduced motion 0.6초)는 비율 공개 판에서만 비공개 판과 구분되므로 E3처럼 backend-control 대기다.
 
 test(
   'UC-WC-003-E6 선택 요청이 500이면 선택·담기·다음 판이 생기지 않는다',
