@@ -9,7 +9,7 @@
 - `sources.yaml` — 기능별 Figma 노드 범위.
 - `sources.lock.json` — 추출·실행 당시 소스 버전(Figma 추출 시각, 백엔드·프런트 커밋).
 - `scripts/` — 검증·보고·로컬 백엔드 스크립트.
-- `report/latest.md` — 최근 실행 보고서.
+- `report/latest.md` — 최근 실행 보고서. 실행할 때마다 다시 만들므로 커밋하지 않는다(`.gitignore`).
 
 ## 명령
 
