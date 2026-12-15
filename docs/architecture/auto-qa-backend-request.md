@@ -1,6 +1,6 @@
 # 유즈케이스 E2E용 격리 테스트 환경과 제어 API 요청
 
-> 상태: 백엔드 제공 완료(#246·#250), 프런트 연결·첫 실행 완료 · 버전: 0.5 · 갱신: 2026-12-15
+> 상태: 백엔드 제공 완료(#246·#250), 프런트 연결·첫 실행 완료 · 버전: 0.6 · 갱신: 2026-12-15
 
 백엔드 이슈: [sugkamoney/geupjido-backend#245](https://github.com/sugkamoney/geupjido-backend/issues/245)
 
@@ -13,15 +13,22 @@
 이 문서는 프런트가 작성한 요청안이며 백엔드와 합의된 계약이 아닙니다. 형식과 이름은 백엔드가 정해 주세요.
 기준 백엔드 커밋: develop `f3f33ae`.
 
-## 지금 막힌 것: 로컬 데이터
+## 결과 (2026-12-15)
+
+백엔드가 격리 E2E 환경(`compose.e2e.yml`)·고정 가상 시드(백엔드 #246)와 제어 API `/__e2e/*`(백엔드 #250)를 제공했습니다.
+계약 원본은 백엔드 `docs/architecture/worldcup-e2e-fixture.md`·`worldcup-e2e-control-api.md`입니다.
+프런트는 백엔드 `8af2c59`에 연결해 승인 항목 34개를 모두 실행했고, 실패 0으로 통과했습니다. 연결 방식은 [자동 QA 구조](auto-qa.md)를 봅니다.
+아래 "요청 당시 막힌 것"과 "요청"은 `f3f33ae` 기준 요청 당시 기록입니다.
+
+## 요청 당시 막힌 것: 로컬 데이터 (`f3f33ae` 기준, 해결됨)
 
 백엔드를 README 방식(`docker compose up -d` + `./gradlew bootRun`)으로 띄우면 Flyway로 표만 생기고
-권역·단지·급지·대표 거래가 없어 `POST /api/v1/worldcup/games`가 `409 GAME_UNAVAILABLE`입니다.
-확인한 적재 경로는 모두 공공데이터포털·VWorld API 키나 Git에서 제외된 원본 파일이 필요하고
-(`scripts/complex/*`, `scripts/location/*`, 실거래 소급), `scripts/test/worldcup-*-smoke`는 이미 채워진 로컬 DB를 전제합니다.
-고정 시드나 fixture SQL은 찾지 못했습니다.
+권역·단지·급지·대표 거래가 없어 `POST /api/v1/worldcup/games`가 `409 GAME_UNAVAILABLE`이었습니다.
+확인한 적재 경로는 모두 공공데이터포털·VWorld API 키나 Git에서 제외된 원본 파일이 필요했고
+(`scripts/complex/*`, `scripts/location/*`, 실거래 소급), `scripts/test/worldcup-*-smoke`는 이미 채워진 로컬 DB를 전제했습니다.
+당시에는 고정 시드나 fixture SQL을 찾지 못했습니다. 지금은 격리 E2E 환경의 고정 시드로 해결됐습니다.
 
-## 요청
+## 요청 (요청 당시 기록)
 
 1. **격리 테스트 인스턴스** — 공유 개발 서버와 데이터가 섞이지 않고 로컬 Docker나 CI에서 띄울 수 있는 형태.
 2. **고정 시드** — API 키 없이 넣을 수 있는 권역·단지·현재/초기 급지·대표 거래·인접 관계. 최소 조건:
@@ -38,20 +45,27 @@
 5. **테스트 인스턴스의 `/v3/api-docs`**
 6. **WebKit 쿠키 검증용 HTTPS 동일 출처 구성 방법** — `gjd_uid`가 `Secure`일 때 iOS Safari 계열 확인용.
 
-## 이 기능이 있으면 풀리는 테스트
+## 풀린 테스트와 남은 테스트
 
-프런트 카탈로그([`qa/catalog/worldcup.yaml`](https://github.com/sugkamoney/geupjido-frontend/blob/feature/auto-qa/qa/catalog/worldcup.yaml)) 기준입니다. 첫 행은 시드가 없어 지금 실행할 수 없는 승인 항목, 나머지는 `blocked: backend-control`로 대기 중인 항목입니다.
+프런트 카탈로그([`qa/catalog/worldcup.yaml`](../../qa/catalog/worldcup.yaml)) 기준입니다. 요청 당시에는 첫 행이 시드가 없어 실행할 수 없던 승인 항목이고, 나머지는 `blocked: backend-control`로 대기하던 항목이었습니다.
 
-| ID | 내용 | 필요한 것 |
+### 풀림 (2026-12-15 실행·통과)
+
+| ID | 내용 | 사용한 것 |
 |---|---|---|
-| UC-WC-001·002·003·004·005·007·008·015·016 (승인된 9개와 그 엣지) | 처음 시작·모바일 진입·고르기·넘기기·이어하기·같은 권역 4판·권역 비교·닫기·타임라인 | 2 시드 |
-| UC-WC-003-E3 | 비율 공개 선택 뒤 1.1초 전환과 두 비율 칩 | 3 방문자 수 |
-| UC-WC-003-E4 | reduced motion에서 비율 공개 판도 0.6초 전환 | 3 방문자 수 |
-| UC-WC-008-E2·E3·E4 | 시작 불가 권역의 대체 권역·대안 없음·조회 실패 | 2 시드 |
-| UC-WC-010-E1 | 29·30·59·60판 경계의 진행 표시 | 열린 질문으로 needs-review, 결정 후 3 완료 판 수 필요 |
-| UC-WC-011 | 30판 결과 진입과 29판 409 | 열린 질문으로 needs-review, 결정 후 3 완료 판 수 필요 |
-| UC-WC-012 | 하루 시작 한도 도달 안내 | 3 한도 도달 |
-| UC-WC-013 | 한국 자정 넘김 | 3 현재 시각 |
+| UC-WC-001·002·003·004·005·007·008·015·016 (승인된 9개와 그 엣지) | 처음 시작·모바일 진입·고르기·넘기기·이어하기·같은 권역 4판·권역 비교·닫기·타임라인 | 고정 시드, 테스트마다 `POST /__e2e/reset`, 타임라인은 `progress` |
+| UC-WC-003-E3 | 비율 공개 선택 뒤 1.1초 전환과 두 비율 칩 | `pairs/current/visitors` 9/9명 |
+| UC-WC-003-E4 | reduced motion에서 비율 공개 판도 0.6초 전환 | `pairs/current/visitors` 9/9명 |
+| UC-WC-008-E2·E3·E4 | 시작 불가 권역의 대체 권역·대안 없음·조회 실패 | 시드의 검증미달(대체 검증가)·검증고립(대체 없음), 조회 실패는 `page.route` |
+
+### 남음 (제어 API는 준비됨, 프런트 카탈로그 결정 대기)
+
+| ID | 내용 | 상태 | 쓸 제어 API |
+|---|---|---|---|
+| UC-WC-010-E1 | 29·30·59·60판 경계의 진행 표시 | 열린 질문으로 needs-review | `progress` |
+| UC-WC-011 | 30판 결과 진입과 29판 409 | 열린 질문으로 needs-review | `progress` |
+| UC-WC-012 | 하루 시작 한도 도달 안내 | draft | `progress` 60판 |
+| UC-WC-013 | 한국 자정 넘김 | draft | `clock` |
 
 ## 관련
 
@@ -67,3 +81,4 @@
 | 0.3 | 2026-12-13 | 백엔드 이슈 #245 등록 |
 | 0.4 | 2026-12-15 | UC-WC-003-E4를 풀리는 테스트에 추가(이슈 본문에는 미반영) |
 | 0.5 | 2026-12-15 | 백엔드가 격리 환경·고정 시드·제어 API를 제공(백엔드 #246·#250). 프런트 연결은 [자동 QA 구조](auto-qa.md) 참고 |
+| 0.6 | 2026-12-15 | 막힌 것·요청 절을 요청 당시(`f3f33ae`) 기록으로 표시하고 결과 절 추가, 테스트 표를 풀림(5개 대기 포함 모두)과 남음으로 분리 |
