@@ -368,12 +368,15 @@
   display: flex;
   flex-direction: column;
 }
-/* Figma: level toggle 12 above zoom-in, fit 16 below zoom-out. */
-.shell-map-controls > .shell-level-toggle + .shell-zoom-controls {
-  margin-top: var(--space-12);
-}
-.shell-map-controls > .shell-zoom-controls + .ui-map-control {
-  margin-top: var(--space-16);
+/* Figma: level toggle 12 above zoom-in, fit 16 below zoom-out. Desktop only:
+   compact hides the zoom controls and keeps the fit button in place. */
+@media (min-width: 768px) {
+  .shell-map-controls > .shell-level-toggle + .shell-zoom-controls {
+    margin-top: var(--space-12);
+  }
+  .shell-map-controls > .shell-zoom-controls + .ui-map-control {
+    margin-top: var(--space-16);
+  }
 }
 .shell-zoom-controls {
   display: flex;
