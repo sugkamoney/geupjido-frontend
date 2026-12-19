@@ -107,6 +107,10 @@
   font-weight: 600;
 }
 
+.ranking-count[data-pending='true'] {
+  visibility: hidden;
+}
+
 .ranking-scroll {
   display: flex;
   flex: 1;
@@ -189,6 +193,11 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.ranking-zones[data-stale='true'] {
+  opacity: 0.4;
+  transition: opacity 120ms ease-out;
 }
 
 .ranking-zone {

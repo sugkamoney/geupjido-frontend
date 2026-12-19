@@ -215,6 +215,15 @@ test('in-app transitions on the live map', async ({ page, isMobile }) => {
     await run('switch to ranking', () =>
       click(menu.getByRole('button', { name: '랭킹' })),
     );
+    await run('ranking grade tab', () =>
+      click(page.getByRole('button', { name: /^2급지/ })),
+    );
+    await run('worldcup panel', () =>
+      click(menu.getByRole('button', { name: '월드컵', exact: true })),
+    );
+    await run('worldcup panel to ranking', () =>
+      click(menu.getByRole('button', { name: '랭킹' })),
+    );
     await run('back to map', () =>
       click(menu.getByRole('button', { name: '지도', exact: true })),
     );

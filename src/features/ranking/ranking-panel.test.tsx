@@ -223,4 +223,31 @@ describe('RankingPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
     expect(input.onRetry).toHaveBeenCalledOnce();
   });
+
+  it('keeps the previous rows dimmed and out of reach while another tab loads', () => {
+    const input = props();
+    const { container, rerender } = render(<RankingPanel {...input} />);
+    const before = container.querySelector('.ranking-zones');
+    rerender(<RankingPanel {...input} query={{ ...query, tab: 'GRADE_2' }} />);
+    const list = container.querySelector('.ranking-zones');
+    // Same element, now stale: no empty gap between the two lists.
+    expect(list).toBe(before);
+    expect(list).toHaveAttribute('data-stale', 'true');
+    expect(list).toHaveAttribute('aria-hidden', 'true');
+    expect(list).toHaveAttribute('inert');
+    expect(screen.queryByRole('button', { name: /공식 권역 이름/ })).toBeNull();
+  });
+
+  it('keeps tab and publication line height during the first load', () => {
+    const { container } = render(
+      <RankingPanel {...props()} result={undefined} status="loading" />,
+    );
+    const counts = container.querySelectorAll('.ranking-count');
+    expect(counts.length).toBeGreaterThan(0);
+    for (const count of counts) {
+      expect(count).toHaveTextContent('–');
+      expect(count).toHaveAttribute('data-pending', 'true');
+    }
+    expect(screen.queryByText('업데이트를 꼭 확인해 보세요!')).toBeNull();
+  });
 });
