@@ -6,6 +6,7 @@ import {
   tierGrade,
   truncateTier,
   VoteProgress,
+  useDelayedFlag,
 } from '../../components/ui';
 import chevronDown from './assets/chevron-down.svg?no-inline';
 import homeHeart from './assets/home-heart.svg?no-inline';
@@ -246,6 +247,8 @@ export function RankingPanel({
   const matchesQuery = regionResult?.tab === tab && regionResult.sort === sort;
   const loading =
     status === 'loading' || (status === 'ready' && !!result && !matchesQuery);
+  // A fast load fills the counts and list without flashing loading text.
+  const slowLoading = useDelayedFlag(loading);
   const zones = matchesQuery ? regionResult.zones : [];
   const publication = regionResult?.lastCompletedAt;
 
@@ -304,7 +307,9 @@ export function RankingPanel({
               >
                 <span className="ranking-swatch" aria-hidden="true" />
                 <span>{label}</span>
-                <span className="ranking-count">{count ?? '–'}</span>
+                <span className="ranking-count">
+                  {count ?? (slowLoading ? '–' : '')}
+                </span>
               </button>
             );
           })}
@@ -362,7 +367,7 @@ export function RankingPanel({
           </div>
         </div>
 
-        {loading && (
+        {slowLoading && (
           <p className="ranking-status" role="status">
             랭킹을 불러오는 중이에요.
           </p>

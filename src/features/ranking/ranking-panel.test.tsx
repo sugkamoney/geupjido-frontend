@@ -174,7 +174,7 @@ describe('RankingPanel', () => {
     { ...query, sort: 'FALLEN' },
   ] as const)(
     'withholds stale rows while $tab $sort awaits a matching result',
-    (nextQuery) => {
+    async (nextQuery) => {
       const input = props();
       const { rerender } = render(<RankingPanel {...input} />);
       expect(
@@ -185,7 +185,10 @@ describe('RankingPanel', () => {
       expect(
         screen.queryByRole('button', { name: /공식 권역 이름/ }),
       ).toBeNull();
-      expect(screen.getByRole('status')).toHaveTextContent('불러오는 중');
+      expect(screen.queryByRole('status')).toBeNull();
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        '불러오는 중',
+      );
       expect(
         within(screen.getByRole('button', { name: /^1급지/ })).getByText('2'),
       ).toBeVisible();
@@ -210,7 +213,8 @@ describe('RankingPanel', () => {
   it('shows loading, empty results and a retryable error', async () => {
     const input = props();
     const { rerender } = render(<RankingPanel {...input} status="loading" />);
-    expect(screen.getByRole('status')).toHaveTextContent('불러오는 중');
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(await screen.findByRole('status')).toHaveTextContent('불러오는 중');
     expect(screen.queryByText(zone.name)).toBeNull();
     rerender(<RankingPanel {...input} result={{ ...result, zones: [] }} />);
     expect(screen.getByRole('status')).toHaveTextContent('권역이 없어요');

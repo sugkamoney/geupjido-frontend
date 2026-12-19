@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -62,13 +69,17 @@ it('supports Enter, Space, Escape with focus restoration and one outside action'
   expect(outside).toHaveBeenCalledTimes(1);
 });
 
-it('keeps snapshots through refresh and gives a single sibling retry action', () => {
+it('keeps snapshots through refresh and gives a single sibling retry action', async () => {
   const onRetry = vi.fn();
   const { rerender } = render(
     <MapStatusCard basis="initial" phase="loading" onRetry={onRetry} />,
   );
   const trigger = screen.getByRole('button', { name: '초기 급지 지도 상태' });
-  expect(screen.getByRole('status')).toHaveTextContent('불러오는 중');
+  // A fast load keeps the line empty; only a slow one says it is loading.
+  expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  await waitFor(() =>
+    expect(screen.getByRole('status')).toHaveTextContent('불러오는 중'),
+  );
   expect(trigger).not.toHaveTextContent('0');
   rerender(<MapStatusCard basis="initial" phase="error" onRetry={onRetry} />);
   expect(screen.getByRole('status')).toHaveTextContent(
@@ -88,7 +99,9 @@ it('keeps snapshots through refresh and gives a single sibling retry action', ()
       onRetry={onRetry}
     />,
   );
-  expect(screen.getByRole('status')).toHaveTextContent('갱신 중');
+  await waitFor(() =>
+    expect(screen.getByRole('status')).toHaveTextContent('갱신 중'),
+  );
   expect(trigger).toHaveTextContent('5 / 6곳');
   expect(screen.queryByRole('button', { name: '다시 불러오기' })).toBeNull();
   rerender(

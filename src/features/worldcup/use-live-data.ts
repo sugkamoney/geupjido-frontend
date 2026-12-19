@@ -1,14 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import type { WorldcupApi } from './api/client';
-/** Read models own their cancellation and never display stale data for a new scope. */
+/**
+ * Read models own their cancellation and never display stale data for a new
+ * scope. A refresh of the same scope (a new `refresh` token: a revision after
+ * a pick, the minute clock, window focus) keeps the current data on screen
+ * until the answer arrives, so the view does not blink back to its loading
+ * text; a failed refresh keeps the last good data too.
+ */
 export function useRead<T>(
   load: ((signal: AbortSignal) => Promise<T>) | undefined,
-  key: string,
+  scope: string,
+  refresh: string | number = '',
 ) {
+  const key = `${scope}|${refresh}`;
   const [attempt, setAttempt] = useState(0),
-    [state, setState] = useState<{ key: string; data?: T; failed?: boolean }>({
-      key: '',
-    });
+    [state, setState] = useState<{
+      scope: string;
+      data?: T;
+      failed?: boolean;
+    }>({ scope: '' });
   const latest = useRef(load);
   useEffect(() => {
     latest.current = load;
@@ -18,24 +28,31 @@ export function useRead<T>(
     if (!load) return;
     const controller = new AbortController();
     let alive = true;
+    const settled = () => alive && !controller.signal.aborted;
     load(controller.signal).then(
       (data) => {
-        if (alive && !controller.signal.aborted) setState({ key, data });
+        if (settled()) setState({ scope, data });
       },
       () => {
-        if (alive && !controller.signal.aborted)
-          setState({ key, failed: true });
+        if (settled())
+          setState((previous) =>
+            previous.scope === scope && previous.data !== undefined
+              ? previous
+              : { scope, failed: true },
+          );
       },
     );
     return () => {
       alive = false;
       controller.abort();
     };
+    // `key` covers scope and refresh; `scope` is read from the same render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, attempt]);
   return {
-    ...(state.key === key ? state : {}),
+    ...(state.scope === scope ? state : {}),
     retry: () => {
-      setState({ key });
+      setState({ scope });
       setAttempt((a) => a + 1);
     },
   };
@@ -61,11 +78,13 @@ export function useLiveTimeline(
   const tick = useReadClock();
   const all = useRead(
     api ? (signal) => api.timeline(undefined, signal) : undefined,
-    `all:${revision}:${tick}`,
+    'all',
+    `${revision}:${tick}`,
   );
   const scoped = useRead(
     api && zoneId ? (signal) => api.timeline(zoneId, signal) : undefined,
-    `scope:${zoneId ?? 'all'}:${revision}:${tick}`,
+    `scope:${zoneId ?? 'all'}`,
+    `${revision}:${tick}`,
   );
   const read = zoneId ? scoped : all;
   return {

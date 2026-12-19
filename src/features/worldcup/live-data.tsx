@@ -12,7 +12,8 @@ export function DailyProgress({
   const tick = useReadClock();
   const read = useRead<Progress>(
     (signal) => api.progress(signal),
-    `progress:${revision}:${tick}`,
+    'progress',
+    `${revision}:${tick}`,
   );
   return (
     <div className="worldcup-daily" aria-label="오늘 일반 월드컵 진행">
