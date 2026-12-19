@@ -133,3 +133,42 @@ test('mobile web has no vote entry', async ({ page, isMobile }) => {
   await expect(page.getByRole('region', { name: /^지도$/ })).toBeVisible();
   await expect(voteButton(page)).toBeHidden();
 });
+
+test('the spinning ring adds no phantom scroll to the card stack', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'The vote entry is desktop-only.');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/');
+  await page.getByRole('button', { name: '초기 급지 지도 상태' }).click();
+  await expect(
+    page.getByRole('region', { name: '지금 지도 상태' }),
+  ).toBeVisible();
+  const content = page.locator('.exploration-status-card-slot > div');
+  for (let sample = 0; sample < 6; sample += 1) {
+    const [scroll, height] = await content.evaluate((node) => [
+      node.scrollHeight,
+      Math.ceil(node.getBoundingClientRect().height),
+    ]);
+    expect(scroll, `sample ${sample}`).toBeLessThanOrEqual(height);
+    await page.waitForTimeout(170);
+  }
+  await expect(
+    page.locator('.exploration-status-card-slot'),
+  ).not.toHaveAttribute('data-scrollable');
+});
+
+test('a scrolling card stack hides the bubble instead of clipping it', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'The vote entry is desktop-only.');
+  await page.setViewportSize({ width: 1280, height: 440 });
+  await page.goto('/');
+  await page.getByRole('radio', { name: '민심 급지' }).click();
+  await page.getByRole('button', { name: '민심 급지 지도 상태' }).click();
+  const slot = page.locator('.exploration-status-card-slot');
+  await expect(slot).toHaveAttribute('data-scrollable');
+  await expect(page.locator('.map-vote-bubble')).toBeHidden();
+});

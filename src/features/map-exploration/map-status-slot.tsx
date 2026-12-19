@@ -61,11 +61,13 @@ export function MapStatusSlot({
     if (!slot || !bubble || !room.current) return;
     slot.toggleAttribute(
       'data-vote-bubble-hidden',
-      voteBubbleBlocked(
-        bubble.getBoundingClientRect(),
-        room.current.map,
-        room.current.obstacles,
-      ),
+      // A scrolling slot clips the bubble that reaches past its left edge.
+      slot.hasAttribute('data-scrollable') ||
+        voteBubbleBlocked(
+          bubble.getBoundingClientRect(),
+          room.current.map,
+          room.current.obstacles,
+        ),
     );
   };
   const updateScrolling = () => {

@@ -296,6 +296,8 @@
   border-radius: var(--radius-full);
   background: var(--bg-surface);
   box-shadow: var(--shadow-brand);
+  /* The rotating ring square must not count as scrollable overflow. */
+  overflow: hidden;
   cursor: pointer;
   pointer-events: auto;
   --map-vote-turn: 3s;
