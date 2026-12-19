@@ -25,7 +25,7 @@
 
 ## BE 제공과 FE 사용
 
-BE의 제품 API 27개 중 FE가 23개를 쓴다.
+BE의 제품 API 25개 중 FE가 21개를 쓴다(BE develop `8af2c59` 컨트롤러 기준, E2E 제어용 `/__e2e/*` 5개 제외). FE의 21개는 OpenAPI 사본(`api/openapi-2026-11-20.json`)의 operation 수와 같다.
 
 | 영역 | BE API | FE |
 |---|---|---|
