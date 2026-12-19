@@ -89,7 +89,13 @@ async function expectAdvanceAfter(
   {
     ratioPublic = false,
     otherVisitors = ratioPublic ? 9 : 0,
-  }: { ratioPublic?: boolean; otherVisitors?: number } = {},
+    whileFeedback,
+  }: {
+    ratioPublic?: boolean;
+    otherVisitors?: number;
+    /** 선택 피드백이 보이는 동안(시계 멈춤, 다음 대진 전환 전) 실행할 단언. */
+    whileFeedback?: () => Promise<void>;
+  } = {},
 ) {
   await page.clock.install();
   await openGeneralWithGame(page, isMobile);
@@ -107,6 +113,7 @@ async function expectAdvanceAfter(
     ratioPublic ? '비율 공개 판이어야 함' : '비율 비공개 판이어야 함',
   ).toBe(ratioPublic);
   await expect(picked(page)).toHaveCount(1);
+  await whileFeedback?.();
   await page.clock.runFor(ms - 100);
   await expect(picked(page)).toHaveCount(1);
   await page.clock.runFor(200);
@@ -162,8 +169,12 @@ test(
   'UC-WC-003-E9 방문자가 나를 포함해 9명이면 비율 칩 없이 0.6초에 다음 대진으로 넘어간다',
   uc('UC-WC-003-E9'),
   async ({ page, isMobile }) => {
-    await expectAdvanceAfter(page, isMobile, 600, { otherVisitors: 8 });
-    await expect(dialog(page).locator('.worldcup-ratio')).toHaveCount(0);
+    await expectAdvanceAfter(page, isMobile, 600, {
+      otherVisitors: 8,
+      // 전환 뒤에는 칩이 늘 없으므로, 고른 카드가 선택 표시를 보이는 동안 확인한다.
+      whileFeedback: () =>
+        expect(dialog(page).locator('.worldcup-ratio')).toHaveCount(0),
+    });
   },
 );
 
