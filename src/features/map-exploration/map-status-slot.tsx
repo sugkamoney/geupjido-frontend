@@ -8,7 +8,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { mapStatusQueryOptions } from '../map-status/query';
 import type { MapStatus } from '../map-status/validation';
-import { placeMapStatus } from './map-status-placement';
+import { placeMapStatus, voteBubbleBlocked } from './map-status-placement';
 import { useShellObstacles } from './use-shell-obstacles';
 import type { MapBasis } from '../map-basis/model';
 
@@ -38,10 +38,12 @@ const obstacleSelector = [
 export function MapStatusSlot({
   basis = 'initial',
   renderer: Renderer,
+  onVote,
 }: {
   /** Display basis only; the status query is shared by both bases. */
   basis?: MapBasis;
   renderer: ComponentType<MapStatusCardProps>;
+  onVote?: (origin: HTMLElement) => void;
 }) {
   const { data, isFetching, isError, refetch } = useQuery(
     mapStatusQueryOptions(),
@@ -51,6 +53,20 @@ export function MapStatusSlot({
   const [hasPlacement, setHasPlacement] = useState(false);
 
   const placement = useRef<ReturnType<typeof placeMapStatus>>(undefined);
+  const room = useRef<{ map: DOMRect; obstacles: DOMRect[] }>(undefined);
+  const updateBubble = () => {
+    const slot = ref.current;
+    const bubble = slot?.querySelector('.map-vote-bubble');
+    if (!slot || !bubble || !room.current) return;
+    slot.toggleAttribute(
+      'data-vote-bubble-hidden',
+      voteBubbleBlocked(
+        bubble.getBoundingClientRect(),
+        room.current.map,
+        room.current.obstacles,
+      ),
+    );
+  };
   const updateScrolling = () => {
     const slot = ref.current;
     const content = contentRef.current;
@@ -69,13 +85,12 @@ export function MapStatusSlot({
   useShellObstacles(ref, obstacleSelector, (bounds, obstacles) => {
     const slot = ref.current;
     if (!slot) return;
-    const next = placeMapStatus(
-      bounds,
-      obstacles
-        // An unplaced basis switch is visibility:hidden but keeps a stale box.
-        .filter((node) => !node.matches("[data-placed='false']"))
-        .map((node) => node.getBoundingClientRect()),
-    );
+    const boxes = obstacles
+      // An unplaced basis switch is visibility:hidden but keeps a stale box.
+      .filter((node) => !node.matches("[data-placed='false']"))
+      .map((node) => node.getBoundingClientRect());
+    const next = placeMapStatus(bounds, boxes);
+    room.current = { map: bounds, obstacles: boxes };
     placement.current = next;
     setHasPlacement(!!next);
     if (!next) return;
@@ -85,8 +100,14 @@ export function MapStatusSlot({
     slot.style.setProperty('--map-status-available-height', `${next.height}px`);
     slot.style.maxHeight = `${next.height}px`;
     updateScrolling();
+    updateBubble();
   });
-  const onContentResize = useEffectEvent(updateScrolling);
+  // The card (and its bubble) renders only after the first placement.
+  useLayoutEffect(updateBubble);
+  const onContentResize = useEffectEvent(() => {
+    updateScrolling();
+    updateBubble();
+  });
   useLayoutEffect(() => {
     const content = contentRef.current;
     if (!content || !window.ResizeObserver) return;
@@ -119,6 +140,7 @@ export function MapStatusSlot({
             data={data}
             phase={phase}
             onRetry={() => void refetch({ cancelRefetch: false })}
+            onVote={onVote}
           />
         )}
       </div>
