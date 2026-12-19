@@ -72,7 +72,7 @@
 - Test: `src/features/map-exploration/live-page.test.tsx`, `e2e/map-vote.spec.ts`(새 파일, `e2e/map-basis.spec.ts`의 라우트 모의와 helper 패턴 사용)
 
 - [ ] RTL 실패 테스트: 실제 지도 페이지에서 투표함 클릭 → `dialog`(월드컵) 열림.
-- [ ] E2E: 1920×1080 패널 없음·권역·랭킹+권역에서 투표함 좌상단 (1824, 152), 말풍선 오른쪽 끝 = 1812. 카드를 펼치면 투표함 y=486. 펼친 채 클릭하면 팝오버 닫힘·월드컵 열림, Escape로 닫으면 투표함에 초점. 1280×720 랭킹+권역에서 말풍선 숨김·투표함 보임·패널과 겹침 없음. 모바일 프로젝트에서 투표함 없음.
+- [ ] E2E: 1920×1080 패널 없음·권역·랭킹+권역에서 투표함 x 1824·카드 아래 12, 말풍선 오른쪽 끝 = 1812. 카드를 펼치면 투표함은 팝오버 아래 12(구현 중 카드 실제 높이가 시안 124와 달라 절대 y 대신 간격으로 검증). 펼친 채 클릭하면 팝오버 닫힘·월드컵 열림, Escape로 닫으면 투표함에 초점. 1280×720 랭킹+권역에서 말풍선 숨김·투표함 보임·패널과 겹침 없음. 모바일 프로젝트에서 투표함 없음.
 - [ ] 실행 `pnpm vitest run src/features/map-exploration/live-page.test.tsx` 와 `pnpm exec playwright test e2e/map-vote.spec.ts e2e/map-basis.spec.ts` → PASS
 - [ ] 문서: `docs/product/map-status-card.md`의 투표함 미결 항목을 결정(A안, 카드와 함께 숨김)으로 옮기고 변경 이력. `docs/architecture/map-basis-switch.md` 투표함 줄 갱신.
 - [ ] `pnpm check` 통과. 커밋.
