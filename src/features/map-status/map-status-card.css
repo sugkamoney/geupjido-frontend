@@ -271,3 +271,110 @@
 .map-status-panel .map-status-retry {
   align-self: flex-start;
 }
+
+/* Figma Map/Vote Button (862:1748): 12 below the card, its right edge on the
+   card's. The popover is an earlier grid row, so opening it pushes this down. */
+.map-vote {
+  position: relative;
+  margin-block-start: var(--space-12);
+  justify-self: end;
+}
+
+.map-status:has(.map-status-panel:not([hidden])) .map-vote {
+  /* The open grid already adds its 8 gap. */
+  margin-block-start: calc(var(--space-12) - var(--space-8));
+}
+
+.map-vote-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 80px;
+  block-size: 80px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-brand);
+  /* The rotating ring square must not count as scrollable overflow. */
+  overflow: hidden;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* 3px gradient ring, one turn per 3s. Hover doubles its playback rate in
+   script (map-vote-entry.tsx) so the ring speeds up without jumping. */
+.map-vote-button::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(
+    var(--action-primary),
+    var(--action-primary-gradient-end),
+    var(--action-primary)
+  );
+  content: '';
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 3px),
+    #000 calc(100% - 3px)
+  );
+  animation: map-vote-turn 3s linear infinite;
+}
+
+.map-vote-button:focus-visible {
+  outline: 2px solid var(--control-focus);
+  outline-offset: 2px;
+}
+
+.map-vote-button img {
+  position: relative;
+  inline-size: 65.714px;
+  block-size: 65.714px;
+}
+
+@keyframes map-vote-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-vote-button::before {
+    animation: none;
+  }
+}
+
+/* Figma Map/Vote Bubble (926:2330): always 12 left of the button. */
+.map-vote-bubble {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: calc(100% + var(--space-12));
+  margin: 0;
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-12);
+  background: var(--action-primary);
+  box-shadow: var(--shadow-brand);
+  color: var(--text-on-action);
+  font: var(--type-body-15-semibold);
+  white-space: nowrap;
+  translate: 0 -50%;
+}
+
+.map-vote-bubble::after {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: -6px;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 2px;
+  background: inherit;
+  content: '';
+  rotate: 45deg;
+  translate: 0 -50%;
+}
+
+/* The slot hides only the bubble when it would cover a shell obstacle. */
+[data-vote-bubble-hidden] .map-vote-bubble {
+  visibility: hidden;
+}

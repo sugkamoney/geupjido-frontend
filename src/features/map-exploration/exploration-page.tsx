@@ -66,7 +66,10 @@ export function ExplorationPage({
   live?: boolean;
   onViewportChange?: (bounds: GeoBounds, zoom: number) => void;
   statusContent?: ReactNode;
-  desktopMapOverlay?: ReactNode;
+  /** Desktop overlay above the map; receives page actions such as the worldcup. */
+  desktopMapOverlay?: (actions: {
+    openWorldcup: (origin: HTMLElement) => void;
+  }) => ReactNode;
   /** Live only: zones for the current range answered (or failed). See MapSurface. */
   zonesSettled?: boolean;
 }) {
@@ -418,7 +421,9 @@ export function ExplorationPage({
               : undefined
         }
         onDetailClose={clear}
-        desktopMapOverlay={desktopMapOverlay}
+        desktopMapOverlay={desktopMapOverlay?.({
+          openWorldcup: (origin) => openWorldcup(origin),
+        })}
         map={({ frame }) => (
           <MapSurface
             adapter={adapter}

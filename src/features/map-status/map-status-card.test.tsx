@@ -462,3 +462,58 @@ it('closes search on the first Escape and the card on the second', async () => {
   if (currentPanel) expect(currentPanel).not.toBeVisible();
   expect(trigger).toHaveFocus();
 });
+
+it('shows the vote entry with its bubble as description', () => {
+  const { rerender } = render(
+    <MapStatusCard
+      basis="initial"
+      data={data}
+      phase="ready"
+      onRetry={vi.fn()}
+      onVote={vi.fn()}
+    />,
+  );
+  expect(
+    screen.getByRole('button', { name: '투표하러 가기(월드컵 열기)' }),
+  ).toHaveAccessibleDescription(
+    '내 한 표로 민심 급지를 바꿀 수 있어요. 투표해 볼까요?',
+  );
+  rerender(
+    <MapStatusCard
+      basis="initial"
+      data={data}
+      phase="ready"
+      onRetry={vi.fn()}
+    />,
+  );
+  expect(
+    screen.queryByRole('button', { name: '투표하러 가기(월드컵 열기)' }),
+  ).not.toBeInTheDocument();
+});
+
+it('closes the open popover before opening the worldcup once', async () => {
+  const user = userEvent.setup();
+  const onVote = vi.fn();
+  render(
+    <MapStatusCard
+      basis="vote"
+      data={data}
+      phase="ready"
+      onRetry={vi.fn()}
+      onVote={onVote}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: '민심 급지 지도 상태' }));
+  expect(
+    screen.getByRole('region', { name: '지금 지도 상태' }),
+  ).toBeInTheDocument();
+  const vote = screen.getByRole('button', {
+    name: '투표하러 가기(월드컵 열기)',
+  });
+  await user.click(vote);
+  expect(
+    screen.queryByRole('region', { name: '지금 지도 상태' }),
+  ).not.toBeInTheDocument();
+  expect(onVote).toHaveBeenCalledTimes(1);
+  expect(onVote).toHaveBeenCalledWith(vote);
+});

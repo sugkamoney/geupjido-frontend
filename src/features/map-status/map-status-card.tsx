@@ -12,6 +12,7 @@ import calendarIcon from './assets/calendar.svg';
 import chevronIcon from './assets/chevron-down.svg';
 import peopleIcon from './assets/people.svg';
 import type { MapStatus } from './validation';
+import { MapVoteEntry } from './map-vote-entry';
 import './map-status-card.css';
 
 export type MapStatusCardProps = {
@@ -19,6 +20,8 @@ export type MapStatusCardProps = {
   data?: MapStatus;
   phase: 'loading' | 'ready' | 'error' | 'refreshing' | 'refresh-error';
   onRetry: () => void;
+  /** Opens the worldcup from the Map/Vote Button below the card. */
+  onVote?: (origin: HTMLElement) => void;
 };
 
 const number = new Intl.NumberFormat('ko-KR');
@@ -269,6 +272,7 @@ export function MapStatusCard({
   data,
   phase,
   onRetry,
+  onVote,
 }: MapStatusCardProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -508,6 +512,14 @@ export function MapStatusCard({
           </>
         )}
       </section>
+      {onVote && (
+        <MapVoteEntry
+          onVote={(origin) => {
+            setOpen(false);
+            onVote(origin);
+          }}
+        />
+      )}
     </div>
   );
 }
