@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useEffectEvent,
   useLayoutEffect,
   useRef,
@@ -102,8 +103,13 @@ export function MapStatusSlot({
     updateScrolling();
     updateBubble();
   });
-  // The card (and its bubble) renders only after the first placement.
-  useLayoutEffect(updateBubble);
+  // The card (and its bubble) renders only after the first placement. Check
+  // after paint and only then: measuring on every render forces a layout
+  // mid-commit and can clamp other panels' scroll positions.
+  const onPlaced = useEffectEvent(updateBubble);
+  useEffect(() => {
+    if (hasPlacement) onPlaced();
+  }, [hasPlacement]);
   const onContentResize = useEffectEvent(() => {
     updateScrolling();
     updateBubble();

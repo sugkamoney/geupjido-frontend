@@ -6,7 +6,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { LiveExplorationPage } from './live-page';
 import { createMapApi } from './api/client';
 import {
@@ -532,5 +532,50 @@ describe('live exploration route', () => {
     expect(probe).toHaveTextContent('initial ready');
     // The status query key has no basis; switching never refetches it.
     expect(request).toHaveBeenCalledTimes(statusRequests);
+  });
+
+  it('opens the worldcup from the vote entry beside the status card', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        return this.classList.contains('map-basis-switch')
+          ? new DOMRect(0, 0, 160, 44)
+          : new DOMRect(0, 0, 1000, 800);
+      },
+    );
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 503 }));
+    // jsdom has no modal dialog support.
+    const dialog = HTMLDialogElement.prototype as Partial<HTMLDialogElement>;
+    dialog.showModal = function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    dialog.close = function (this: HTMLDialogElement) {
+      this.removeAttribute('open');
+    };
+    onTestFinished(() => {
+      delete dialog.showModal;
+      delete dialog.close;
+    });
+    function VoteProbe({ onVote }: MapStatusCardProps) {
+      return (
+        <button onClick={(event) => onVote?.(event.currentTarget)}>
+          투표 탐침
+        </button>
+      );
+    }
+    mount(
+      { ...createMapApi(), cities: async () => parseCities([cityRecord]) },
+      undefined,
+      VoteProbe,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: '투표 탐침' }));
+    expect(await screen.findByRole('dialog')).toBeVisible();
   });
 });

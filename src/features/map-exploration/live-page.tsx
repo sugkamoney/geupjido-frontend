@@ -177,14 +177,18 @@ function LiveMap({
           zonesEnabled &&
           ((zones.isSuccess && !zones.isPlaceholderData) || zones.isError)
         }
-        desktopMapOverlay={
+        desktopMapOverlay={({ openWorldcup }) => (
           <>
             <MapBasisSlot basis={basis} onChange={setBasis} />
             {mapStatusRenderer && (
-              <MapStatusSlot basis={basis} renderer={mapStatusRenderer} />
+              <MapStatusSlot
+                basis={basis}
+                renderer={mapStatusRenderer}
+                onVote={openWorldcup}
+              />
             )}
           </>
-        }
+        )}
         statusContent={
           catalogError ? (
             <>

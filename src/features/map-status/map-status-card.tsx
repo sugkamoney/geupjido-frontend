@@ -20,6 +20,8 @@ export type MapStatusCardProps = {
   data?: MapStatus;
   phase: 'loading' | 'ready' | 'error' | 'refreshing' | 'refresh-error';
   onRetry: () => void;
+  /** Opens the worldcup from the Map/Vote Button below the card. */
+  onVote?: (origin: HTMLElement) => void;
 };
 
 const number = new Intl.NumberFormat('ko-KR');
