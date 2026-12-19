@@ -86,16 +86,21 @@ async function expectAdvanceAfter(
   page: Page,
   isMobile: boolean,
   ms: number,
-  { ratioPublic = false } = {},
+  {
+    ratioPublic = false,
+    otherVisitors = ratioPublic ? 9 : 0,
+  }: { ratioPublic?: boolean; otherVisitors?: number } = {},
 ) {
   await page.clock.install();
   await openGeneralWithGame(page, isMobile);
   // 비율 공개 판: 제어 API로 첫 판 단지 쌍에 다른 방문자 9명(모두 왼쪽)을 넣고, 이 방문자가 오른쪽을 골라
   // 10명이 되면 왼쪽 90%·오른쪽 10%가 공개된다(백엔드 worldcup-e2e-control-api.md).
-  if (ratioPublic) await setPairVisitors(page, 9, 9);
+  // otherVisitors=8이면 이 방문자까지 9명이라 비공개 경계다.
+  if (otherVisitors > 0)
+    await setPairVisitors(page, otherVisitors, otherVisitors);
   await pauseClock(page);
   const decision = (await (
-    await pick(page, ratioPublic ? 1 : 0)
+    await pick(page, otherVisitors > 0 ? 1 : 0)
   ).json()) as Decision;
   expect(
     decision.roundResult?.available,
@@ -150,6 +155,15 @@ test(
   async ({ page, isMobile }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expectAdvanceAfter(page, isMobile, 600, { ratioPublic: true });
+  },
+);
+
+test(
+  'UC-WC-003-E9 방문자가 나를 포함해 9명이면 비율 칩 없이 0.6초에 다음 대진으로 넘어간다',
+  uc('UC-WC-003-E9'),
+  async ({ page, isMobile }) => {
+    await expectAdvanceAfter(page, isMobile, 600, { otherVisitors: 8 });
+    await expect(dialog(page).locator('.worldcup-ratio')).toHaveCount(0);
   },
 );
 
@@ -226,6 +240,32 @@ test(
       .click();
     await expect(cards(page)).toHaveCount(2);
     await page.waitForTimeout(2_500);
+    await expect(page.getByText('아직 담긴 선택이 없어요')).toBeVisible();
+  },
+);
+
+test(
+  'UC-WC-003-E10 같은 판을 다른 요청이 반대쪽으로 먼저 확정하면 실제 409 뒤 최신 진행을 보이고 담지 않는다',
+  uc('UC-WC-003-E10'),
+  async ({ page, isMobile }) => {
+    const game = await openGeneralWithGame(page, isMobile);
+    const first = game.matchups[0];
+    // 같은 쿠키의 다른 창이 1판을 오른쪽 단지로 먼저 확정한 상황(실제 제품 API).
+    const other = await page.request.put(
+      '/api/v1/worldcup/games/current/rounds/1/vote',
+      { data: { selectedComplexId: first.right.complexId } },
+    );
+    expect(other.ok()).toBe(true);
+    const decided = await pick(page, 0);
+    expect(decided.status()).toBe(409);
+    expect(((await decided.json()) as { code: string }).code).toBe(
+      'VOTE_ALREADY_RECORDED',
+    );
+    await expect(cards(page).locator('h3')).toHaveText([
+      game.matchups[1].left.name,
+      game.matchups[1].right.name,
+    ]);
+    await expect(picked(page)).toHaveCount(0);
     await expect(page.getByText('아직 담긴 선택이 없어요')).toBeVisible();
   },
 );
