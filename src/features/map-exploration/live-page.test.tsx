@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LiveExplorationPage } from './live-page';
-import { createMapApi } from './api/client';
+import { MapApiError, createMapApi } from './api/client';
 import {
   cityRecord,
   detailRecord,
@@ -405,16 +405,20 @@ describe('live exploration route', () => {
     });
     it('drops the 구 labels when the zones request fails', async () => {
       const zones = vi.fn(async () => {
-        throw new Error('offline');
+        throw new MapApiError(404);
       });
       const { map } = crossToZoneLevel(zones);
       await screen.findByRole('button', { name: '구 예시구' });
       act(() => map.center({ lat: 37.5, lng: 127 }, 13));
+      // A 4xx is not retried, so the failure settles at once. waitFor's
+      // default 1s is shorter than the 1.5s hold timer, so the labels must
+      // drop through the failure path, not the hold timeout.
       await waitFor(() =>
         expect(
           screen.queryByRole('button', { name: '구 예시구' }),
         ).not.toBeInTheDocument(),
       );
+      expect(zones).toHaveBeenCalledTimes(1);
     });
     it('drops the 구 labels after the hold timeout', async () => {
       const zones = vi.fn(() => new Promise<never>(() => {}));
