@@ -58,7 +58,7 @@ BE 읽기 전용 사본과 원격 develop은 모두 `a3e7a28e8a68a9ee1a7f7f60b5d
 확인한 사실을 종합하면 **서비스의 법정동 기반 geometry에 수면 제외 처리가 없는 문제**로 판단한다.
 FE에서 임의의 위도선으로 자르거나 경계를 축소하지 않는다.
 [BE 추가 요청 초안](map-boundary-backend-followup.md)에 적재 원본 확인·수면 제외·표시 경계 계약을 정리했다.
-이 추가 요청은 아직 발송하지 않았다.
+이 추가 요청은 2026-12-19 [BE #253](https://github.com/sugkamoney/geupjido-backend/issues/253)으로 발송했고 답을 기다린다.
 
 ## 모바일 검증
 

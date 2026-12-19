@@ -13,14 +13,16 @@
 
 ## 활성 기능
 
-- [앱 화면 틀](app-shell/README.md) · develop 통합 완료 (PR #3) · v0.3
+> **상태 표기 낡음(2026-12-19 확인)**: 아래 항목의 상태·버전은 작성 당시 기록이다. 현재 상태와 버전은 각 기능 `README.md` 상단과 [2026-12-19 현황 점검](../../architecture/2026-12-19-implementation-review.md)을 따른다.
 
-- [지도 탐색](map-exploration/README.md) · 검토 UI 구현·검증 완료, 실제 연동 대기 · v0.5
+- [앱 화면 틀](app-shell/README.md) · develop 통합 완료 (PR #3) · v0.3 (낡음)
+
+- [지도 탐색](map-exploration/README.md) · 검토 UI 구현·검증 완료, 실제 연동 대기 · v0.5 (낡음)
   - 최신 Figma·MD의 라벨/핀·선택 상세를 구현하며 실제 지도·API 연결은 별도 추적
 
-- [검색](search/README.md) · 검토용 검색 구현·검증 완료, 실제 API 연결 대기 · v0.3
+- [검색](search/README.md) · 검토용 검색 구현·검증 완료, 실제 API 연결 대기 · v0.3 (낡음)
 
-- [랭킹](ranking/README.md) · 패널 구현·픽스처 검증, 앱 셸 연동 대기 · v0.1
+- [랭킹](ranking/README.md) · 패널 구현·픽스처 검증, 앱 셸 연동 대기 · v0.1 (낡음)
 
 ## 문서 템플릿
 
@@ -29,4 +31,4 @@
 - [_templates/acceptance-criteria.template.md](_templates/acceptance-criteria.template.md)
 - [_templates/decisions.template.md](_templates/decisions.template.md)
 
-- [월드컵](worldcup/README.md) · 실제 게임·권역 비교·진행·타임라인 API 연동 · v1.1
+- [월드컵](worldcup/README.md) · 실제 게임·권역 비교·진행·타임라인 API 연동 · v1.1 (낡음)
