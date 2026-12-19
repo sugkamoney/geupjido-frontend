@@ -18,8 +18,15 @@ import {
 // 60 = 완료 6게임이며 그 뒤 새 게임 시작은 429 DAILY_GAME_LIMIT_REACHED (backend worldcup-e2e-control-api.md).
 // 안내 문구는 출처가 없어 단언하지 않는다(설계 6.1). 대진 카드 없이 상태 안내가 보이는지만 본다.
 
-/** 대진 카드 없이 상태 안내가 보이는 한도 화면인지 확인한다. */
+/**
+ * 대진 카드 없이 상태 안내가 보이는 한도 화면인지 확인한다.
+ * `.worldcup-state[role=status]`는 불러오기·빈 상태에도 쓰이므로 창의 단계(data-phase=limit)로 한도 화면을 구분한다.
+ */
 async function expectLimitNotice(page: Page) {
+  await expect(page.locator('.worldcup-play')).toHaveAttribute(
+    'data-phase',
+    'limit',
+  );
   await expect(cards(page)).toHaveCount(0);
   await expect(
     dialog(page).locator('.worldcup-state[role=status]'),
