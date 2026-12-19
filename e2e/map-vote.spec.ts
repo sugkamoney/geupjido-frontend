@@ -48,6 +48,12 @@ async function rectOf(locator: Locator) {
   );
 }
 
+async function gapBelowCard(page: Page) {
+  const button = await rectOf(voteButton(page));
+  const card = await rectOf(page.locator('.map-status-summary'));
+  return button && card && button.y - card.bottom;
+}
+
 test('sits 12 below the status card and moves under the open popover', async ({
   page,
   isMobile,
@@ -57,10 +63,7 @@ test('sits 12 below the status card and moves under the open popover', async ({
   await page.goto('/');
   await expect(voteButton(page)).toBeVisible();
   // 12 below the card (88 tall on the initial basis), right edge on its own.
-  const card = page.locator('.map-status-summary');
-  await expect
-    .poll(async () => (await rectOf(voteButton(page)))?.y)
-    .toBe((await rectOf(card))!.bottom + 12);
+  await expect.poll(() => gapBelowCard(page)).toBe(12);
   const button = (await rectOf(voteButton(page)))!;
   expect(button).toMatchObject({ x: 1824, width: 80, height: 80 });
   await expect(bubble(page)).toBeVisible();
@@ -71,9 +74,7 @@ test('sits 12 below the status card and moves under the open popover', async ({
 
   // The vote basis card is taller; the button follows it.
   await page.getByRole('radio', { name: '민심 급지' }).click();
-  await expect
-    .poll(async () => (await rectOf(voteButton(page)))?.y)
-    .toBe((await rectOf(card))!.bottom + 12);
+  await expect.poll(() => gapBelowCard(page)).toBe(12);
   expect((await rectOf(voteButton(page)))!.x).toBe(1824);
 
   await page.getByRole('button', { name: '민심 급지 지도 상태' }).click();
@@ -126,6 +127,43 @@ test('hides only the bubble when panels leave no room at 1280', async ({
   const detail = (await rectOf(page.locator('.shell-detail')))!;
   expect((await rectOf(voteButton(page)))!.x).toBeGreaterThan(detail.right);
 });
+
+const overlaps = (
+  a: { x: number; y: number; right: number; bottom: number },
+  b: { x: number; y: number; right: number; bottom: number },
+) => a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom;
+
+for (const layout of ['zone', 'ranking + zone'] as const) {
+  test(`keeps the vote entry in place beside the ${layout} panels at 1920`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'The vote entry is desktop-only.');
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto('/');
+    await expect(bubble(page)).toBeVisible();
+    await page.getByRole('button', { name: '구 예시구' }).click();
+    await page.getByRole('button', { name: '권역 예시권역' }).click();
+    if (layout === 'ranking + zone')
+      await page.getByRole('button', { name: '랭킹', exact: true }).click();
+    const panels = page.locator(
+      layout === 'zone' ? '.shell-detail' : '.shell-detail, .shell-left-panel',
+    );
+    await expect(panels).toHaveCount(layout === 'zone' ? 1 : 2);
+    // The panels open on the left: the entry keeps its 1920 spot and bubble.
+    await expect.poll(() => gapBelowCard(page)).toBe(12);
+    await expect(bubble(page)).toBeVisible();
+    const button = (await rectOf(voteButton(page)))!;
+    const tip = (await rectOf(bubble(page)))!;
+    expect(button.x).toBe(1824);
+    expect(tip.right).toBe(1812);
+    for (const panel of await panels.all()) {
+      const box = (await rectOf(panel))!;
+      expect(overlaps(button, box)).toBe(false);
+      expect(overlaps(tip, box)).toBe(false);
+    }
+  });
+}
 
 test('mobile web has no vote entry', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Mobile-only check.');
