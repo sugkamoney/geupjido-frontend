@@ -115,6 +115,17 @@ test('recordBackendVersion keeps other lock keys and writes backend sha', async 
   });
 });
 
+test('recordBackendVersion leaves the lock untouched when the backend sha is unchanged', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'qa-lock-'));
+  const lock = join(dir, 'sources.lock.json');
+  const before = JSON.stringify({
+    backend: { sha: 'def', startedAt: '2026-12-13T00:00:00Z' },
+  });
+  await writeFile(lock, before);
+  await recordBackendVersion(lock, 'def', '2026-12-19T00:00:00Z');
+  expect(await readFile(lock, 'utf8')).toBe(before);
+});
+
 test('assertBackendRepo accepts a geupjido-backend clone with compose.e2e.yml', () => {
   for (const url of [
     'https://github.com/sugkamoney/geupjido-backend.git',

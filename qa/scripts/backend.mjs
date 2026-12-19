@@ -119,6 +119,8 @@ export async function recordBackendVersion(lockFile, sha, startedAt) {
   } catch (err) {
     if (err.code !== 'ENOENT') throw err;
   }
+  // 같은 커밋으로 다시 띄울 때마다 커밋된 lock 파일이 바뀌지 않게, 커밋이 바뀔 때만 쓴다.
+  if (lock.backend?.sha === sha) return;
   lock.backend = { sha, startedAt };
   await writeFile(lockFile, `${JSON.stringify(lock, null, 2)}\n`);
 }

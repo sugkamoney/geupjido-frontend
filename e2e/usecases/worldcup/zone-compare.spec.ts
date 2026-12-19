@@ -128,7 +128,14 @@ test(
     // 로딩 화면에도 status·카드 0·alert 0이 참이므로 불러오기가 끝난 최종 상태에서 단언한다.
     await waitForPlaySettled(page);
     const play = page.getByRole('dialog');
-    await expect(play.getByRole('status').first()).toBeVisible();
+    // 내 선택 피드백(.worldcup-picks-feedback)도 항상 status라서, 빈 상태 phase와 그 밖의 status로 확인한다.
+    await expect(page.locator('.worldcup-play')).toHaveAttribute(
+      'data-phase',
+      'empty',
+    );
+    await expect(
+      play.locator('[role="status"]:not(.worldcup-picks-feedback)').first(),
+    ).toBeVisible();
     await expect(cards(page)).toHaveCount(0);
     await expect(play.getByRole('alert')).toHaveCount(0);
     await expect(play.getByRole('button', { name: /비교하기/ })).toHaveCount(0);
