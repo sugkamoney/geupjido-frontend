@@ -140,3 +140,37 @@ export async function openZoneDetail(page: Page, zoneName: string) {
     page.getByRole('heading', { name: zoneName, exact: true }),
   ).toBeVisible();
 }
+
+/**
+ * 일반 월드컵 창을 열고(처음이면 설명의 [시작하기]까지) 불러오기가 끝날 때까지 기다린다.
+ * 대진이 없는 상태(한도 안내 등)도 다루므로 카드 수는 확인하지 않는다.
+ * reopen: 창을 닫은 직후 다시 연다(데스크톱은 열려 있는 타임라인 패널의 [월드컵 시작]만 누른다).
+ */
+export async function openGeneralSettled(
+  page: Page,
+  isMobile: boolean,
+  { reopen = false } = {},
+) {
+  if (reopen)
+    await page
+      .getByRole('button', {
+        name: isMobile ? '월드컵' : '월드컵 시작',
+        exact: true,
+      })
+      .click();
+  else await openGeneral(page, isMobile, { start: false });
+  const intro = page.getByRole('button', { name: '시작하기', exact: true });
+  const play = page.locator('.worldcup-play');
+  await expect(intro.or(play).first()).toBeVisible();
+  if (await intro.isVisible()) await intro.click();
+  await waitForPlaySettled(page);
+}
+
+/** 일반 월드컵 게임 시작(POST /games) 응답을 상태와 상관없이 기다린다. */
+export function nextStartResponse(page: Page): Promise<Response> {
+  return page.waitForResponse(
+    (r) =>
+      r.request().method() === 'POST' &&
+      new URL(r.url()).pathname === '/api/v1/worldcup/games',
+  );
+}
