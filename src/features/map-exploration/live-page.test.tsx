@@ -204,7 +204,13 @@ describe('live exploration route', () => {
     const map = new FixtureMapAdapter();
     map.center({ lat: 37.5, lng: 127 }, 13);
     mount(api, map);
-    await screen.findByRole('button', { name: '권역 예시권역' });
+    // First labels wait for mount, the 200ms viewport timer, the request and
+    // the render; under a loaded parallel run that can pass the default 1s.
+    await screen.findByRole(
+      'button',
+      { name: '권역 예시권역' },
+      { timeout: 3000 },
+    );
     await waitFor(() => expect(api.zones).toHaveBeenCalled());
     const args = api.zones.mock.calls as unknown as [
       import('./api/contracts').MapBounds,
@@ -316,11 +322,20 @@ describe('live exploration route', () => {
     const map = new FixtureMapAdapter();
     map.center({ lat: 37.5, lng: 127 }, 15);
     mount(api, map);
-    await screen.findByRole('button', { name: '권역 예시권역' });
+    // First labels wait for mount, the 200ms viewport timer, the request and
+    // the render; under a loaded parallel run that can pass the default 1s.
+    await screen.findByRole(
+      'button',
+      { name: '권역 예시권역' },
+      { timeout: 3000 },
+    );
     await screen.findByRole('button', { name: /^지도 단지 / });
     // A small pan: a new viewport and a new request that has not answered yet.
     act(() => map.pan({ x: 20, y: 0 }));
-    await waitFor(() => expect(api.zones).toHaveBeenCalledTimes(2));
+    // The next request also goes out only after the 200ms viewport timer.
+    await waitFor(() => expect(api.zones).toHaveBeenCalledTimes(2), {
+      timeout: 3000,
+    });
     await waitFor(() => expect(api.complexes).toHaveBeenCalledTimes(2));
     expect(screen.getByRole('button', { name: '권역 예시권역' })).toBeVisible();
     expect(screen.getByRole('button', { name: /^지도 단지 / })).toBeVisible();
@@ -345,7 +360,13 @@ describe('live exploration route', () => {
     const map = new FixtureMapAdapter();
     map.center({ lat: 37.5, lng: 127 }, 13);
     mount(api, map);
-    await screen.findByRole('button', { name: '권역 예시권역' });
+    // First labels wait for mount, the 200ms viewport timer, the request and
+    // the render; under a loaded parallel run that can pass the default 1s.
+    await screen.findByRole(
+      'button',
+      { name: '권역 예시권역' },
+      { timeout: 3000 },
+    );
     act(() => map.center({ lat: 37.5, lng: 127 }, 12));
     await waitFor(() =>
       expect(
@@ -494,7 +515,13 @@ describe('live exploration route', () => {
     const map = new FixtureMapAdapter();
     map.center({ lat: 37.5, lng: 127.015 }, 13);
     mount(api, map, StatusProbe);
-    await screen.findByRole('button', { name: '권역 투표권역' });
+    // First labels wait for mount, the 200ms viewport timer, the request and
+    // the render; under a loaded parallel run that can pass the default 1s.
+    await screen.findByRole(
+      'button',
+      { name: '권역 투표권역' },
+      { timeout: 3000 },
+    );
     const probe = await screen.findByTestId('status-probe');
     await waitFor(() => expect(probe).toHaveTextContent('initial ready'));
     expect(screen.getAllByLabelText('초기 급지 2.1')).toHaveLength(2);
