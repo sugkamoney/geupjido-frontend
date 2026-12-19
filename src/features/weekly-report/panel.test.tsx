@@ -16,7 +16,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 function openPanel(
   readList: () => WeeklyReportList | Response,
-  readDetail = (id: number) =>
+  readDetail: (id: number) => Response | Promise<Response> = (id) =>
     Response.json(details.find((detail) => detail.reportId === id)),
 ) {
   vi.stubGlobal('fetch', async (path: string) => {
@@ -115,7 +115,7 @@ it('recovers separately from a failed list and a failed detail', async () => {
     () =>
       failDetail ? new Response(null, { status: 404 }) : Response.json(latest),
   );
-  expect(screen.getByRole('status')).toHaveTextContent('목록을 불러오는 중');
+  expect(screen.getByRole('status')).toHaveTextContent('리포트를 불러오는 중');
   expect(await screen.findByRole('alert')).toHaveTextContent('목록');
   failList = false;
   await user.click(screen.getByRole('button', { name: '목록 다시 시도' }));
@@ -176,4 +176,33 @@ it('truncates zone tiers to one decimal (디자인 1-2) but keeps city averages'
   const row = within(risen).getAllByRole('button')[0]!;
   expect(within(row).getByText('2.1 → 1.9')).toBeInTheDocument();
   expect(within(row).getByText('1.9')).toHaveAttribute('data-grade', '1');
+});
+
+it('draws the first report in one step instead of list, then detail', async () => {
+  let release: () => void = () => {};
+  const detailGate = new Promise<void>((r) => {
+    release = r;
+  });
+  openPanel(
+    () => weeklyReportListFixtures.PUBLISHED,
+    async (id) => {
+      await detailGate;
+      return Response.json(details.find((detail) => detail.reportId === id));
+    },
+  );
+  // List answered, detail still pending: one loading line, no half panel.
+  await vi.waitFor(() =>
+    expect(screen.queryByText('리포트 상세를 불러오는 중이에요.')).toBeNull(),
+  );
+  await new Promise((r) => setTimeout(r, 20));
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '리포트를 불러오는 중이에요.',
+  );
+  expect(screen.queryByRole('navigation', { name: '주차 탐색' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '비교하러 가기' })).toBeNull();
+  release();
+  expect(await screen.findByText(latest.summary)).toBeInTheDocument();
+  expect(screen.getByRole('navigation', { name: '주차 탐색' })).toBeVisible();
+  expect(screen.getByRole('button', { name: '비교하러 가기' })).toBeVisible();
+  expect(screen.queryByText('리포트를 불러오는 중이에요.')).toBeNull();
 });

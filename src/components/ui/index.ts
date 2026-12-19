@@ -12,3 +12,4 @@ export { formatTier, tierGrade, truncateTier } from './tier';
 export { leastFilled } from './vote-condition';
 export type { VoteCondition } from './vote-condition';
 export { VoteProgress } from './vote-progress';
+export { LOADING_TEXT_DELAY_MS, useDelayedFlag } from './use-delayed-flag';

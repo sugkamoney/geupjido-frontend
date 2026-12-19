@@ -2,6 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { WorldcupApi } from './api/client';
 import type { LiveTimelineEntry, Progress } from './api/contracts';
 import { useRead, useReadClock, type useLiveTimeline } from './use-live-data';
+import { useDelayedFlag } from '../../components/ui';
 export function DailyProgress({
   api,
   revision,
@@ -12,8 +13,10 @@ export function DailyProgress({
   const tick = useReadClock();
   const read = useRead<Progress>(
     (signal) => api.progress(signal),
-    `progress:${revision}:${tick}`,
+    'progress',
+    `${revision}:${tick}`,
   );
+  const slow = useDelayedFlag(!read.data && !read.failed);
   return (
     <div className="worldcup-daily" aria-label="오늘 일반 월드컵 진행">
       {read.failed ? (
@@ -37,7 +40,15 @@ export function DailyProgress({
           </p>
         </>
       ) : (
-        <p role="status">오늘 진행을 불러오고 있어요.</p>
+        // Same three lines as the loaded block, so the dialog does not grow
+        // when the numbers arrive; the text shows only on a slow load.
+        <>
+          <p role="status">
+            {slow ? '오늘 진행을 불러오고 있어요.' : '\u00a0'}
+          </p>
+          <small aria-hidden="true">{'\u00a0'}</small>
+          <p aria-hidden="true">{'\u00a0'}</p>
+        </>
       )}
     </div>
   );

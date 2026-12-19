@@ -1,6 +1,6 @@
 import { DailyProgress } from './live-data';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Button, CloseButton } from '../../components/ui';
+import { Button, CloseButton, useDelayedFlag } from '../../components/ui';
 import type { Zone } from '../map-exploration/types';
 import type { Choice, Match, MatchCard, WorldcupSource } from './source';
 import { useWorldcup } from './use-worldcup';
@@ -195,6 +195,10 @@ function Play({
   }, []);
   const revealed = state.phase === 'feedback';
   const blocked = state.phase !== 'ready';
+  // A normal answer comes back within the delay: the picked card is feedback
+  // enough, so these lines appear only when the server is slow.
+  const slowLoading = useDelayedFlag(state.phase === 'loading');
+  const slowSending = useDelayedFlag(state.phase === 'pending');
   return (
     <div ref={center} className="worldcup-center">
       <section
@@ -261,7 +265,7 @@ function Play({
           </>
         ) : state.phase === 'loading' ? (
           <p className="worldcup-state" role="status">
-            대진을 불러오고 있어요.
+            {slowLoading ? '대진을 불러오고 있어요.' : ''}
           </p>
         ) : state.phase === 'empty' ? (
           <p className="worldcup-state" role="status">
@@ -290,7 +294,7 @@ function Play({
             대진 다시 불러오기
           </Button>
         )}
-        {state.phase === 'pending' && (
+        {state.phase === 'pending' && slowSending && (
           <p className="worldcup-operation" role="status">
             선택을 보내고 있어요.
           </p>

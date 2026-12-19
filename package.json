@@ -26,6 +26,7 @@
     "qa:validate": "node qa/scripts/validate.mjs",
     "qa:report": "node qa/scripts/report.mjs",
     "qa:e2e": "playwright test -c playwright.usecase.config.ts",
+    "qa:smoothness": "playwright test -c playwright.smoothness.config.ts",
     "qa:backend:up": "node --env-file-if-exists=.env.local qa/scripts/backend.mjs up",
     "qa:backend:reset": "node --env-file-if-exists=.env.local qa/scripts/backend.mjs reset",
     "qa:backend:wipe": "node --env-file-if-exists=.env.local qa/scripts/backend.mjs wipe",

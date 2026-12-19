@@ -39,3 +39,4 @@
 - [ADR-012: 격리 HTTPS E2E 서버는 종료 시 받은 소켓을 모두 끊는다](ADR-012-e2e-https-server-socket-teardown.md)
 - [ADR-013: develop 대상 PR을 Claude로 자동 리뷰한다](ADR-013-auto-pr-review.md)
 - [ADR-014: 명세에서 뽑은 유즈케이스를 실제 백엔드 E2E로 실행한다](ADR-014-auto-qa-usecase-e2e.md)
+- [ADR-015: 재조회·새로고침에서 로딩 화면으로 되돌아가지 않는다](ADR-015-no-blink-loading.md)

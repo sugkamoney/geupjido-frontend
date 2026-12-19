@@ -6,6 +6,7 @@ import {
   type ComponentType,
 } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useDelayedFlag } from '../../components/ui';
 import { MapStatusSlot, type MapStatusCardProps } from './map-status-slot';
 import { MapBasisSlot } from './map-basis-slot';
 import { MapBasisContext } from '../map-basis/context';
@@ -20,6 +21,7 @@ import {
   toZone,
 } from './api/live-source';
 import type { MapBounds } from './api/contracts';
+import { readCachedCities, writeCachedCities } from './api/city-cache';
 import type { ExplorationData, GeoBounds, MapAdapter } from './types';
 
 const apiClient = createMapApi();
@@ -43,7 +45,15 @@ export function LiveExplorationPage({
 }) {
   const cities = useQuery({
     queryKey: ['map', 'cities'],
-    queryFn: ({ signal }) => api.cities(signal),
+    queryFn: async ({ signal }) => {
+      const result = await api.cities(signal);
+      writeCachedCities(result);
+      return result;
+    },
+    // A reload starts from the last catalog so the map mounts in the first
+    // frame instead of after a loading card; it always refetches (stale).
+    initialData: readCachedCities,
+    initialDataUpdatedAt: 0,
     retry,
     retryDelay: 300,
   });
@@ -142,6 +152,9 @@ function LiveMap({
   const fetching =
     (zonesEnabled && zones.isFetching) || (pinsEnabled && pins.isFetching);
   const empty = zonesEnabled && zones.isSuccess && !zones.data.length;
+  // Labels stay on screen while the next range loads (keepPreviousData), so
+  // the status line speaks up only when a load is actually slow.
+  const slowFetch = useDelayedFlag(fetching);
   const statusContent = failed ? (
     <div role="alert">
       지도 데이터를 불러오지 못했어요.{' '}
@@ -154,7 +167,7 @@ function LiveMap({
         다시 불러오기
       </button>
     </div>
-  ) : fetching ? (
+  ) : slowFetch ? (
     <span role="status">지도 데이터를 불러오고 있어요.</span>
   ) : empty ? (
     <span role="status">현재 지도 범위에 권역이 없어요.</span>
