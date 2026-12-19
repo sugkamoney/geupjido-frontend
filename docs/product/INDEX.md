@@ -13,6 +13,7 @@
 - [지도 상태 카드](map-status-card.md) · 설계·수용 기준 초안
 - [지도 탐색 SDD](specs/map-exploration/README.md) · 상세/목록 선택, 모바일 동작
 - [디자인 핸드오프 기준](design-handoff.md)
+- [디자인 QA](design-qa/INDEX.md) · Figma 확정 화면과 구현 대조 결과
 
 - [검색 SDD](specs/search/README.md) · 권역/구/단지 검색, 키보드·모바일 선택
 
