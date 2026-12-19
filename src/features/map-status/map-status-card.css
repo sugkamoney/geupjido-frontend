@@ -300,10 +300,10 @@
   overflow: hidden;
   cursor: pointer;
   pointer-events: auto;
-  --map-vote-turn: 3s;
 }
 
-/* 3px gradient ring, one turn per 3s (1.5s on hover). */
+/* 3px gradient ring, one turn per 3s. Hover doubles its playback rate in
+   script (map-vote-entry.tsx) so the ring speeds up without jumping. */
 .map-vote-button::before {
   position: absolute;
   inset: 0;
@@ -319,11 +319,7 @@
     transparent calc(100% - 3px),
     #000 calc(100% - 3px)
   );
-  animation: map-vote-turn var(--map-vote-turn) linear infinite;
-}
-
-.map-vote-button:hover {
-  --map-vote-turn: 1.5s;
+  animation: map-vote-turn 3s linear infinite;
 }
 
 .map-vote-button:focus-visible {

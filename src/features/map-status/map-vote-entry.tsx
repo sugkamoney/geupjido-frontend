@@ -1,6 +1,12 @@
 import { useId } from 'react';
 import voteBox from './assets/vote-box.png';
 
+/** Figma: one turn per 3s, per 1.5s on hover. A playback rate keeps progress. */
+function setRingRate(button: HTMLElement, rate: number) {
+  for (const turn of button.getAnimations?.({ subtree: true }) ?? [])
+    turn.updatePlaybackRate(rate);
+}
+
 export const voteBubbleText =
   '내 한 표로 민심 급지를 바꿀 수 있어요. 투표해 볼까요?';
 
@@ -22,6 +28,8 @@ export function MapVoteEntry({
         aria-label="투표하러 가기(월드컵 열기)"
         aria-describedby={bubbleId}
         onClick={(event) => onVote(event.currentTarget)}
+        onPointerEnter={(event) => setRingRate(event.currentTarget, 2)}
+        onPointerLeave={(event) => setRingRate(event.currentTarget, 1)}
       >
         <img src={voteBox} alt="" width={66} height={66} />
       </button>

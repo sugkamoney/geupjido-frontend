@@ -172,3 +172,27 @@ test('a scrolling card stack hides the bubble instead of clipping it', async ({
   await expect(slot).toHaveAttribute('data-scrollable');
   await expect(page.locator('.map-vote-bubble')).toBeHidden();
 });
+
+test('hover speeds the ring up without restarting its turn', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Hover is desktop-only.');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/');
+  await expect(voteButton(page)).toBeVisible();
+  const ring = () =>
+    voteButton(page).evaluate((node) => {
+      const [turn] = node.getAnimations({ subtree: true });
+      return {
+        rate: turn?.playbackRate,
+        duration: turn?.effect?.getTiming().duration,
+      };
+    });
+  expect(await ring()).toEqual({ rate: 1, duration: 3000 });
+  await voteButton(page).hover();
+  // Same 3s timing at double rate: one turn per 1.5s, progress kept.
+  await expect.poll(ring).toEqual({ rate: 2, duration: 3000 });
+  await page.mouse.move(10, 10);
+  await expect.poll(ring).toEqual({ rate: 1, duration: 3000 });
+});
