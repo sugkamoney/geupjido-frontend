@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { WeeklyReportList } from './contracts';
@@ -11,6 +11,8 @@ import { WeeklyReportPanel } from './panel';
 
 const { first, previous, latest } = weeklyReportDetailFixtures;
 const details = [first, previous, latest];
+
+let panelClient: QueryClient | undefined;
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -29,6 +31,7 @@ function openPanel(
   const client = new QueryClient({
     defaultOptions: { queries: { gcTime: 0 } },
   });
+  panelClient = client;
   const onSelectZone = vi.fn();
   const onSelectCity = vi.fn();
   const onCompare = vi.fn();
@@ -205,4 +208,36 @@ it('draws the first report in one step instead of list, then detail', async () =
   expect(screen.getByRole('navigation', { name: '주차 탐색' })).toBeVisible();
   expect(screen.getByRole('button', { name: '비교하러 가기' })).toBeVisible();
   expect(screen.queryByText('리포트를 불러오는 중이에요.')).toBeNull();
+});
+
+it('keeps the drawn panel when a newer latest report arrives', async () => {
+  let list: WeeklyReportList = {
+    ...weeklyReportListFixtures.PUBLISHED,
+    reports: weeklyReportListFixtures.PUBLISHED.reports
+      .slice(1)
+      .map((report, index) => ({ ...report, latest: index === 0 })),
+  };
+  let release: () => void = () => {};
+  const gate = new Promise<void>((r) => {
+    release = r;
+  });
+  const newest = weeklyReportListFixtures.PUBLISHED.reports[0]!.reportId;
+  openPanel(
+    () => list,
+    async (id) => {
+      if (id === newest) await gate;
+      return Response.json(details.find((detail) => detail.reportId === id));
+    },
+  );
+  expect(await screen.findByText(previous.summary)).toBeInTheDocument();
+  list = weeklyReportListFixtures.PUBLISHED;
+  await act(() => panelClient!.refetchQueries());
+  // The header stays and the new latest loads inside the body.
+  expect(
+    await screen.findByText('리포트 상세를 불러오는 중이에요.'),
+  ).toBeInTheDocument();
+  expect(screen.getByRole('navigation', { name: '주차 탐색' })).toBeVisible();
+  expect(screen.queryByText('리포트를 불러오는 중이에요.')).toBeNull();
+  release();
+  expect(await screen.findByText(latest.summary)).toBeInTheDocument();
 });

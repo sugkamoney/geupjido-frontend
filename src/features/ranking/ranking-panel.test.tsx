@@ -250,4 +250,16 @@ describe('RankingPanel', () => {
     }
     expect(screen.queryByText('업데이트를 꼭 확인해 보세요!')).toBeNull();
   });
+
+  it('shows the dash in every tab when the ranking fails to load', () => {
+    const { container } = render(
+      <RankingPanel {...props()} result={undefined} status="error" />,
+    );
+    const counts = container.querySelectorAll('.ranking-count');
+    expect(counts.length).toBeGreaterThan(0);
+    for (const count of counts) {
+      expect(count).toHaveTextContent('–');
+      expect(count).toHaveAttribute('data-pending', 'false');
+    }
+  });
 });

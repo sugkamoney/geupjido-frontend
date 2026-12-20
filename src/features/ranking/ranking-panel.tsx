@@ -318,10 +318,11 @@ export function RankingPanel({
                 <span className="ranking-swatch" aria-hidden="true" />
                 <span>{label}</span>
                 {/* The dash keeps the tab height while the count loads; it
-                    shows only when the load is slow. */}
+                    is hidden only during a fast load and shows when the load
+                    is slow or fails. */}
                 <span
                   className="ranking-count"
-                  data-pending={count === undefined && !slowLoading}
+                  data-pending={count === undefined && loading && !slowLoading}
                 >
                   {count ?? '–'}
                 </span>

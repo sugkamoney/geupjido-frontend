@@ -99,10 +99,14 @@ export function WeeklyReportPanel({
   const state = list?.state;
   // The first open waits for the list and the latest detail together and then
   // draws the whole panel in one frame, so nothing appears in steps or pushes
-  // the body down. Later week switches keep the header and navigation.
-  const firstLoad =
+  // the body down. Once drawn, later loads (a week switch or a newer latest
+  // report) keep the header and navigation and load inside the body.
+  const waiting =
     listQuery.isPending ||
     (selectedId === null && reportId !== null && detailQuery.isPending);
+  const [drawn, setDrawn] = useState(false);
+  if (!waiting && !drawn) setDrawn(true);
+  const firstLoad = waiting && !drawn;
 
   function selectReport(id: number | null) {
     if (body.current) body.current.scrollTop = 0;
