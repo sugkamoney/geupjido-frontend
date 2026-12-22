@@ -900,6 +900,18 @@
       }
     },
     {
+      "name": "Body/13 Regular",
+      "font": {
+        "family": "Pretendard",
+        "style": "Regular"
+      },
+      "size": 13,
+      "line": {
+        "unit": "PIXELS",
+        "value": 20
+      }
+    },
+    {
       "name": "Body/13 Bold",
       "font": {
         "family": "Pretendard",

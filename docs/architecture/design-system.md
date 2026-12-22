@@ -1,6 +1,6 @@
 # 디자인 시스템 코드 기반
 
-> 상태: develop 통합 완료 (PR #2 · 2c3a1f4) · 버전: 1.3 · 갱신: 2026-12-12
+> 상태: develop 통합 완료 (PR #2 · 2c3a1f4) · 버전: 1.4 · 갱신: 2026-12-22
 
 ## 목적과 경계
 
@@ -11,7 +11,7 @@ React·TS strict·Vite·Tailwind의 기존 구성을 유지한다.
 ## 구현 순서
 
 1. Figma 변수와 스타일을 읽고 원래 이름과 별칭을 보존한다.
-   `src/styles/figma-tokens.json`은 2026-10-13 원본 읽기 스냅샷,
+   `src/styles/figma-tokens.json`은 2026-10-13 원본 읽기 스냅샷(2026-12-22 `Body/13 Regular` 추가),
    `tokens.css`는 CSS 변수와 타이포 utility로 연결한다.
 2. 현재 범위에서 쓰는 24/16 아이콘 및 왕관·집 그림을 로컬 자산으로 보존한다.
    Pretendard 1.3.9의 전체 400/500/600/700을 로컬 제공한다.
@@ -37,8 +37,8 @@ effect 스타일 8개를 읽었다. Components(`82:4`)는 인스턴스 모음이
 |---|---|---|
 | Button `460:898` | Gradient / Primary / Outline / Subtle, Crown | Default/Hover/Pressed는 실제 CSS 상태. 원본은 Gradient·Outline·Subtle Pressed variant가 없음 |
 | Grade Chip `453:947` | Grade 1~5, Value | 색 구간을 숫자에서 계산하지 않음 |
-| Grade Stage `432:846` | Collecting / Provisional / Confirmed | 횟수 임계값 없이 명시된 Stage만 표시 |
-| Grade Card `453:1026` | Grade 1~5, 외부 값·순위 문구 | 집 그림과 급지 그라데이션 |
+| Grade Stage `432:846` | Collecting / Provisional / Confirmed | 2026-12-22 핸드오프에서 "안 쓰는 것". 검토 페이지에만 남음 |
+| Grade Card `453:1026` | Grade 1~5·모으는 중, 외부 값·순위 문구, `icon` | 328×108, 여백 16. 기준 글자 앞 아이콘 16, 집 그림과 급지 그라데이션 |
 | Search/Field `454:921` | Default / Focused / Filled | 입력·지우기만, 검색 결과·정렬은 후속 범위 |
 | Close Button `459:855` | Default / Hover / Pressed | 접근 가능한 이름 필수 |
 | Panel Handle `460:938` | Collapse / Expand, Default / Hover | 방향과 expanded 상태는 호출자가 제공 |
@@ -153,11 +153,11 @@ OFL 저작권·라이선스를 `public/assets/fonts/OFL.txt`에 보존했다.
 모두 부모 폭의 100%를 넘지 않으며 Button·Stage 문구와 순위 문구는 줄바꿈한다.
 고정 높이를 강제하지 않아 글자 확대와 긴 문구를 담는다. GradeChip은 색만이 아니라
 값과 접근 가능한 급지 이름을 제공하고 단계는 색뿐 아니라 현재 단계 정보를 제공한다.
-Figma 지정 급지 1·4·5의 흰 글자는 명도 대비 개선 승인이 필요한 디자인 제약이다.
-임의로 색을 바꾸지 않았고 색상만으로 의미를 전달하지 않는다.
-12px 급지 칩의 흰 글자 대비는 약 2.91:1 / 2.01:1 / 2.09:1,
-Primary의 15px 흰 글자는 약 4.11:1이다. 일반 텍스트 4.5:1에 못 미치며
-Gradient·GradeCard의 밝은 영역도 개선 검토가 필요하다. 현재 색상으로 WCAG 대비
+급지 위 글자는 2026-12-22 시안에 따라 모든 급지가 `text/primary`다. 칩의 대비는
+1~5급지 순서로 6.11 / 9.39 / 13.25 / 8.83 / 8.52:1이다. 색상만으로 의미를 전달하지 않는다.
+GradeCard 순위 글자는 Figma대로 `text/secondary`이며 가장 진한 왼쪽 바탕에서
+2.01 / 3.10 / 4.37 / 2.91 / 2.51:1이다. Primary의 15px 흰 글자는 약 4.11:1이다.
+둘 다 일반 텍스트 4.5:1에 못 미치며 Gradient의 밝은 영역도 개선 검토가 필요하다. 현재 색상으로 WCAG 대비
 준수를 주장하지 않는다. 제품 화면 적용 전에 디자이너와 접근 가능한 foreground/
 background 변경을 검토한다. 근거는 [ADR-005](../history/ADR-005-design-system-source-and-boundaries.md).
 
@@ -201,3 +201,4 @@ visible focus와 native 키보드 활성화를 제공하고 hover는 hover 가�
 | 1.1 | 2026-10-13 | 공통 UI를 components 레이어로 import하고 기본 스타일을 base로 정리, 유틸리티·반응형 회귀 검사 추가 |
 | 1.2 | 2026-10-13 | PR #2 develop 통합 완료 상태와 후속 앱 화면 틀/자산 안내 갱신 |
 | 1.3 | 2026-12-12 | 모으는 중 표 막대 `VoteProgress`·`leastFilled` 추가 |
+| 1.4 | 2026-12-22 | 급지 위 글자 모두 검정, 초기 아이콘 표 모양, GradeCard 기준 아이콘·108 높이, `Body/13 Regular` 추가 |

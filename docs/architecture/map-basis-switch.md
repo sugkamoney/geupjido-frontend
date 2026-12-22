@@ -1,6 +1,6 @@
 # 지도 급지 기준 스위치 구조
 
-> 상태: 데스크톱 구현·자동 검증 · 실제 API·NAVER 수동 smoke 별도 · 버전: 0.5 · 갱신: 2026-12-19
+> 상태: 데스크톱 구현·자동 검증 · 실제 API·NAVER 수동 smoke 별도 · 버전: 0.6 · 갱신: 2026-12-22
 
 지도 화면(`/`, `/map-exploration`)의 데스크톱 급지 기준 스위치(초기 / 민심)와 기준 변경 토스트, 기준에 따라 바뀌는 라벨·마우스 카드·권역 상세·검색 결과·상태 카드의 구조를 기록한다. 제품 동작은 [지도 탐색 요구사항](../product/specs/map-exploration/requirements.md#급지-기준-초기민심), 결정 이유는 [ADR-011](../history/ADR-011-map-basis-render-time-views.md)을 따른다.
 
@@ -71,7 +71,7 @@
 
 | 파일 | Figma | 사용 |
 | --- | --- | --- |
-| `public/assets/icons/basis-price.svg` | Icon/Basis/Price 914:2554 | 스위치(20), 라벨 칩(12), 마우스 카드 줄(16). CSS mask로 색을 쓰는 곳에서 정한다 |
+| `public/assets/icons/basis-price.svg` | Icon/Basis/Price 914:2554 | 표 모양(2026-12-22). 스위치(20), 라벨 칩(12), 마우스 카드 줄(16), 급지 카드(16). CSS mask로 색을 쓰는 곳에서 정한다 |
 | `public/assets/icons/basis-vote.svg` | Icon/Basis/Vote 914:2547 | 위와 같음 |
 | `src/features/map-basis/assets/basis-swap.svg` | Map/Basis Toast 아이콘 934:4949 | 토스트 16 |
 
@@ -99,6 +99,7 @@ basis 아이콘은 export의 프레임 배경을 빼고 아이콘 path와 14×14
 
 | 버전 | 날짜 | 변경 |
 | --- | --- | --- |
+| 0.6 | 2026-12-22 | 초기 아이콘을 표 모양으로 교체, 급지 카드에 기준 아이콘 추가 |
 | 0.5 | 2026-12-19 | 투표함 배치·말풍선 숨김·월드컵 열기 전달 구조 |
 | 0.4 | 2026-12-12 | 급지 숫자 버림·표시값 기준 색, 초기 급지 없음 `—` (디자인 답 1-2·L1) |
 | 0.3 | 2026-12-12 | 검색 옆 구/권역 토글 제거로 1920 랭킹+권역도 가운데 자리, 상태 카드는 스위치 옆 기본 자리 유지, 디자이너 문구와 시안 좌표 차이 기록 |

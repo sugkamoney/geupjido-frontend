@@ -124,21 +124,20 @@ test('variants have original geometry, colours and real hover/pressed states', a
     await expect(page.locator('.ui-search-field')).toHaveCSS('width', '340px');
     await expect(page.locator('.ui-grade-card').first()).toHaveCSS(
       'height',
-      '104px',
+      '108px',
     );
     await expect(page.locator('.ui-grade-stage').first()).toHaveCSS(
       'height',
       '75px',
     );
   }
-  await expect(page.getByLabel('민심급지 2.3')).toHaveCSS(
-    'color',
-    'rgb(22, 24, 28)',
-  );
-  await expect(page.getByLabel('민심급지 1.3')).toHaveCSS(
-    'color',
-    'rgb(255, 255, 255)',
-  );
+  // Figma 12/22: text on every grade is text/primary.
+  for (const grade of [1, 2, 3, 4, 5]) {
+    for (const kind of ['chip', 'card'])
+      await expect(
+        page.locator(`.ui-grade-${kind}[data-grade='${grade}']`).first(),
+      ).toHaveCSS('color', 'rgb(22, 24, 28)');
+  }
   await expect(
     page.getByRole('button', { name: '비활성 버튼' }),
   ).toBeDisabled();

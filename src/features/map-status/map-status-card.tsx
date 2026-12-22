@@ -7,7 +7,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { Button } from '../../components/ui';
-import batchIcon from './assets/batch.svg';
+import initialIcon from './assets/basis-initial.svg';
 import calendarIcon from './assets/calendar.svg';
 import chevronIcon from './assets/chevron-down.svg';
 import peopleIcon from './assets/people.svg';
@@ -365,7 +365,7 @@ export function MapStatusCard({
           onClick={() => setOpen(!open)}
         >
           <span className="map-status-line">
-            <img src={vote ? peopleIcon : batchIcon} alt="" />
+            <img src={vote ? peopleIcon : initialIcon} alt="" />
             {vote && data ? (
               <span id={`${panelId}-participation`}>
                 <strong>{number.format(data.participantCount)}</strong>명 참여 ·{' '}
