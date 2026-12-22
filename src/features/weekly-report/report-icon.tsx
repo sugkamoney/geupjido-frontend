@@ -4,7 +4,9 @@ type ReportIconName =
   | 'earlier'
   | 'arrow-muted'
   | 'grade-dark'
-  | 'grade-collecting';
+  | 'grade-collecting'
+  | 'report'
+  | 'info';
 
 export function ReportIcon({ name }: { name: ReportIconName }) {
   return <img src={`/assets/weekly-report/${name}.svg`} alt="" />;

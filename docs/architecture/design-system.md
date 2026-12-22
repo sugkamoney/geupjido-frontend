@@ -35,7 +35,7 @@ effect 스타일 8개를 읽었다. Components(`82:4`)는 인스턴스 모음이
 
 | 원본 | 코드 범위 | 상태 |
 |---|---|---|
-| Button `460:898` | Gradient / Primary / Outline / Subtle, Crown | Default/Hover/Pressed는 실제 CSS 상태. 원본은 Gradient·Outline·Subtle Pressed variant가 없음 |
+| Button `460:898` | Gradient / Primary / Outline / Subtle / Text, Crown | Default/Hover/Pressed는 실제 CSS 상태. 원본은 Gradient·Outline·Subtle·Text Pressed variant가 없음 |
 | Grade Chip `453:947` | Grade 1~5, Value | 색 구간을 숫자에서 계산하지 않음 |
 | Grade Stage `432:846` | Collecting / Provisional / Confirmed | 2026-12-22 핸드오프에서 "안 쓰는 것". 검토 페이지에만 남음 |
 | Grade Card `453:1026` | Grade 1~5·모으는 중, 외부 값·순위 문구, `icon` | 328×108, 여백 16. 기준 글자 앞 아이콘 16, 집 그림과 급지 그라데이션 |
@@ -202,3 +202,4 @@ visible focus와 native 키보드 활성화를 제공하고 hover는 hover 가�
 | 1.2 | 2026-10-13 | PR #2 develop 통합 완료 상태와 후속 앱 화면 틀/자산 안내 갱신 |
 | 1.3 | 2026-12-12 | 모으는 중 표 막대 `VoteProgress`·`leastFilled` 추가 |
 | 1.4 | 2026-12-22 | 급지 위 글자 모두 검정, 초기 아이콘 표 모양, GradeCard 기준 아이콘·108 높이, `Body/13 Regular` 추가 |
+| 1.5 | 2026-12-22 | Button `Text` 종류, `VoteProgress`의 조건 이름 표시(`showLabel`) 추가 |

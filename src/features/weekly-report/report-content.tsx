@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import type { MapStatus } from '../map-status/validation';
 import type {
   WeeklyReportCollectingZone,
   WeeklyReportDetail,
@@ -49,6 +50,39 @@ export function ReportStats({ report }: { report: WeeklyReportDetail }) {
         </dd>
       </div>
     </dl>
+  );
+}
+
+/** Current totals from the map status, shown until a first report exists. */
+export function ProgressStats({ status }: { status: MapStatus }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="weekly-report__progress">
+      <h3 id={id}>지금까지</h3>
+      <dl className="weekly-report__stats">
+        <div>
+          <dt>참여한 사람</dt>
+          <dd>
+            {count.format(status.participantCount)}
+            <small>명</small>
+          </dd>
+        </div>
+        <div>
+          <dt>모인 표</dt>
+          <dd>
+            {count.format(status.validVoteCount)}
+            <small>표</small>
+          </dd>
+        </div>
+        <div>
+          <dt>민심 급지 나온 곳</dt>
+          <dd>
+            {count.format(status.voteBasedZoneCount)}
+            <small>곳</small>
+          </dd>
+        </div>
+      </dl>
+    </section>
   );
 }
 
@@ -159,15 +193,17 @@ function TierChange({
 }
 
 export function CollectingZones({
+  title = '표를 모으는 중',
   zones,
   onSelectZone,
 }: {
+  title?: string;
   zones: WeeklyReportCollectingZone[];
   onSelectZone?: (id: string) => void;
 }) {
   return (
     <ReportSection
-      title="표를 모으는 중"
+      title={title}
       empty={zones.length === 0 ? '표를 모으는 권역이 아직 없어요.' : undefined}
     >
       {zones.map((zone) => (
@@ -178,6 +214,7 @@ export function CollectingZones({
           onSelect={onSelectZone && (() => onSelectZone(zone.zoneId))}
         >
           <VoteProgress
+            showLabel
             conditions={[
               {
                 label: '유효표',
