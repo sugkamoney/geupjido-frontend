@@ -241,3 +241,37 @@ it('keeps the drawn panel when a newer latest report arrives', async () => {
   release();
   expect(await screen.findByText(latest.summary)).toBeInTheDocument();
 });
+
+it('draws the first report in one step after a failed list is retried', async () => {
+  let failList = true;
+  let release: () => void = () => {};
+  const gate = new Promise<void>((r) => {
+    release = r;
+  });
+  const requested = vi.fn();
+  const { user } = openPanel(
+    () =>
+      failList
+        ? new Response(null, { status: 403 })
+        : weeklyReportListFixtures.PUBLISHED,
+    async (id) => {
+      requested(id);
+      await gate;
+      return Response.json(details.find((detail) => detail.reportId === id));
+    },
+  );
+  const retry = await screen.findByRole('button', { name: '목록 다시 시도' });
+  failList = false;
+  await user.click(retry);
+  // The list has arrived once its latest detail is requested.
+  await vi.waitFor(() =>
+    expect(requested).toHaveBeenCalledWith(latest.reportId),
+  );
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '리포트를 불러오는 중이에요.',
+  );
+  expect(screen.queryByRole('navigation', { name: '주차 탐색' })).toBeNull();
+  release();
+  expect(await screen.findByText(latest.summary)).toBeInTheDocument();
+  expect(screen.getByRole('navigation', { name: '주차 탐색' })).toBeVisible();
+});
