@@ -55,6 +55,12 @@
   pointer-events: none;
 }
 
+/* Left aligned under the search, a centered toast would run under a panel. */
+.exploration-basis-slot[data-below-search] .map-basis-toast-region {
+  left: 0;
+  translate: none;
+}
+
 .map-basis-toast {
   display: flex;
   align-items: center;

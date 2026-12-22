@@ -20,6 +20,8 @@ export type MapStatusCardProps = {
   data?: MapStatus;
   phase: 'loading' | 'ready' | 'error' | 'refreshing' | 'refresh-error';
   onRetry: () => void;
+  /** Narrow desktop: collapse to the one-line Figma Map/Status Chip. */
+  chip?: boolean;
   /** Opens the worldcup from the Map/Vote Button below the card. */
   onVote?: (origin: HTMLElement) => void;
 };
@@ -272,6 +274,7 @@ export function MapStatusCard({
   data,
   phase,
   onRetry,
+  chip = false,
   onVote,
 }: MapStatusCardProps) {
   const [open, setOpen] = useState(false);
@@ -294,6 +297,22 @@ export function MapStatusCard({
   const slow = useDelayedFlag(busy);
   const message = busy && !slow ? '' : phaseMessage[phase];
   const canRetry = phase === 'error' || phase === 'refresh-error';
+  // The chip keeps one 44 line; the popover has the full message and retry.
+  const chipText = data ? (
+    <>
+      {basisLabel}{' '}
+      {vote ? (
+        <strong>{number.format(data.voteBasedZoneCount)}</strong>
+      ) : (
+        number.format(data.initialTierZoneCount)
+      )}{' '}
+      / {number.format(data.zoneCount)}곳
+    </>
+  ) : phase === 'error' ? (
+    '불러오지 못했어요'
+  ) : (
+    message || `${basisLabel} 기준`
+  );
   const retry = canRetry && (
     <Button
       variant="Subtle"
@@ -340,6 +359,7 @@ export function MapStatusCard({
     <div
       ref={root}
       className="map-status"
+      data-chip={chip || undefined}
       onKeyDown={(event) => {
         event.stopPropagation();
         if (open) dismissOnEscape(event.nativeEvent);
@@ -356,11 +376,13 @@ export function MapStatusCard({
           type="button"
           aria-label={`${basisLabel} 지도 상태`}
           aria-describedby={
-            data
-              ? [vote && `${panelId}-participation`, `${panelId}-summary`]
-                  .filter(Boolean)
-                  .join(' ')
-              : undefined
+            chip
+              ? `${panelId}-summary`
+              : data
+                ? [vote && `${panelId}-participation`, `${panelId}-summary`]
+                    .filter(Boolean)
+                    .join(' ')
+                : undefined
           }
           aria-controls={panelId}
           aria-expanded={open}
@@ -368,7 +390,9 @@ export function MapStatusCard({
         >
           <span className="map-status-line">
             <img src={vote ? peopleIcon : initialIcon} alt="" />
-            {vote && data ? (
+            {chip ? (
+              <span id={`${panelId}-summary`}>{chipText}</span>
+            ) : vote && data ? (
               <span id={`${panelId}-participation`}>
                 <strong>{number.format(data.participantCount)}</strong>명 참여 ·{' '}
                 <strong>{number.format(data.validVoteCount)}</strong>표
@@ -378,7 +402,7 @@ export function MapStatusCard({
             )}
             <img className="map-status-chevron" src={chevronIcon} alt="" />
           </span>
-          {data && (
+          {data && !chip && (
             <span
               id={`${panelId}-summary`}
               className="map-status-summary-values"
@@ -402,10 +426,10 @@ export function MapStatusCard({
             </span>
           )}
         </button>
-        <div className="map-status-message" role="status">
+        <div className={chip ? 'sr-only' : 'map-status-message'} role="status">
           {message}
         </div>
-        {!open && retry}
+        {!open && !chip && retry}
       </div>
 
       <section

@@ -530,3 +530,74 @@ it('closes the open popover before opening the worldcup once', async () => {
   expect(onVote).toHaveBeenCalledTimes(1);
   expect(onVote).toHaveBeenCalledWith(vote);
 });
+
+it('collapses to one line of zone counts as a chip', () => {
+  const { rerender } = render(
+    <MapStatusCard
+      chip
+      basis="initial"
+      data={data}
+      phase="ready"
+      onRetry={vi.fn()}
+    />,
+  );
+  const trigger = screen.getByRole('button', { name: '초기 급지 지도 상태' });
+  expect(trigger.textContent).toBe('초기 급지 5 / 6곳');
+  expect(trigger).toHaveAccessibleDescription('초기 급지 5 / 6곳');
+  rerender(
+    <MapStatusCard
+      chip
+      basis="vote"
+      data={data}
+      phase="ready"
+      onRetry={vi.fn()}
+    />,
+  );
+  expect(trigger.textContent).toBe('민심 급지 2 / 6곳');
+  expect(trigger).toHaveAccessibleDescription('민심 급지 2 / 6곳');
+  // What the card shows inline stays available in the popover.
+  fireEvent.click(trigger);
+  const panel = screen.getByRole('region', { name: '지금 지도 상태' });
+  expect(panel).toHaveTextContent('참여한 사람21명');
+  expect(panel).toHaveTextContent('다음 반영');
+});
+
+it('reports a failed first load on the chip and retries from the popover', async () => {
+  const onRetry = vi.fn();
+  const { rerender } = render(
+    <MapStatusCard chip basis="initial" phase="loading" onRetry={onRetry} />,
+  );
+  const trigger = screen.getByRole('button', { name: '초기 급지 지도 상태' });
+  expect(trigger.textContent).toBe('초기 급지 기준');
+  await waitFor(() => expect(trigger.textContent).toBe('불러오는 중'));
+  rerender(
+    <MapStatusCard chip basis="initial" phase="error" onRetry={onRetry} />,
+  );
+  expect(trigger.textContent).toBe('불러오지 못했어요');
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '지도 상태를 불러오지 못했어요',
+  );
+  expect(screen.queryByRole('button', { name: '다시 불러오기' })).toBeNull();
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
+  expect(onRetry).toHaveBeenCalledTimes(1);
+  expect(trigger).toHaveFocus();
+});
+
+it('keeps the last counts on the chip when a refresh fails', () => {
+  render(
+    <MapStatusCard
+      chip
+      basis="initial"
+      data={data}
+      phase="refresh-error"
+      onRetry={vi.fn()}
+    />,
+  );
+  const trigger = screen.getByRole('button', { name: '초기 급지 지도 상태' });
+  expect(trigger.textContent).toBe('초기 급지 5 / 6곳');
+  fireEvent.click(trigger);
+  expect(screen.getByRole('region')).toHaveTextContent(
+    '마지막으로 불러온 정보 · 갱신 실패',
+  );
+});

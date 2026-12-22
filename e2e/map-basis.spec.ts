@@ -130,12 +130,14 @@ test('basis switch sits top-center of the uncovered map without collisions', asy
     const group = page.getByRole('radiogroup', { name: '급지 기준' });
     await expect(group).toBeVisible();
 
-    // No panel: 16 from the top, centered in the map right of the rail.
+    // No panel: 16 from the top, centered in the map right of the rail. The
+    // narrow layout keeps it beside the search (narrow-desktop.spec.ts).
     await expect.poll(async () => (await switchBox(page))?.y).toBe(16);
     const none = (await switchBox(page))!;
-    expect(
-      Math.abs(none.x + none.width / 2 - (await uncoveredCenter(page))),
-    ).toBeLessThanOrEqual(1);
+    if (width === 1920)
+      expect(
+        Math.abs(none.x + none.width / 2 - (await uncoveredCenter(page))),
+      ).toBeLessThanOrEqual(1);
     await expectClear(page);
 
     // Zone detail open.

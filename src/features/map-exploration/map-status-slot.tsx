@@ -7,9 +7,17 @@ import {
   type ComponentType,
 } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import {
+  isNarrowDesktop,
+  useNarrowDesktop,
+} from '../../components/app-shell/use-shell-layout';
 import { mapStatusQueryOptions } from '../map-status/query';
 import type { MapStatus } from '../map-status/validation';
-import { placeMapStatus, voteBubbleBlocked } from './map-status-placement';
+import {
+  placeMapStatus,
+  placeMapStatusChip,
+  voteBubbleBlocked,
+} from './map-status-placement';
 import { useShellObstacles } from './use-shell-obstacles';
 import type { MapBasis } from '../map-basis/model';
 
@@ -18,6 +26,8 @@ export type MapStatusCardProps = {
   data?: MapStatus;
   phase: 'loading' | 'ready' | 'error' | 'refreshing' | 'refresh-error';
   onRetry: () => void;
+  /** Narrow desktop: collapse to the one-line Map/Status Chip. */
+  chip?: boolean;
   /** Opens the worldcup from the Map/Vote Button below the card. */
   onVote?: (origin: HTMLElement) => void;
 };
@@ -49,6 +59,7 @@ export function MapStatusSlot({
   const { data, isFetching, isError, refetch } = useQuery(
     mapStatusQueryOptions(),
   );
+  const chip = useNarrowDesktop();
   const ref = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [hasPlacement, setHasPlacement] = useState(false);
@@ -92,7 +103,10 @@ export function MapStatusSlot({
       // An unplaced basis switch is visibility:hidden but keeps a stale box.
       .filter((node) => !node.matches("[data-placed='false']"))
       .map((node) => node.getBoundingClientRect());
-    const next = placeMapStatus(bounds, boxes);
+    const next = (isNarrowDesktop() ? placeMapStatusChip : placeMapStatus)(
+      bounds,
+      boxes,
+    );
     room.current = { map: bounds, obstacles: boxes };
     placement.current = next;
     setHasPlacement(!!next);
@@ -145,6 +159,7 @@ export function MapStatusSlot({
         {hasPlacement && (
           <Renderer
             basis={basis}
+            chip={chip}
             data={data}
             phase={phase}
             onRetry={() => void refetch({ cancelRefetch: false })}

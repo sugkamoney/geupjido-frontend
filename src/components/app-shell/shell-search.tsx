@@ -1,7 +1,30 @@
-import { useRef, type KeyboardEvent, type RefObject } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react';
 import { CloseButton, SearchField } from '../ui';
 import { LevelToggle } from './level-toggle';
+import { useNarrowDesktop } from './use-shell-layout';
 import type { DisplayLevel, ShellSearch } from './types';
+
+/** Figma 1209:8989: a field under 200 wide shortens its placeholder. */
+function useShortField(input: RefObject<HTMLInputElement | null>) {
+  const narrow = useNarrowDesktop();
+  const [short, setShort] = useState(false);
+  useLayoutEffect(() => {
+    const field = input.current?.closest('.ui-search-field');
+    if (!narrow || !field || !window.ResizeObserver) return;
+    const measure = () => setShort(field.getBoundingClientRect().width < 200);
+    const observer = new ResizeObserver(measure);
+    observer.observe(field);
+    measure();
+    return () => observer.disconnect();
+  }, [input, narrow]);
+  return narrow && short;
+}
 
 export function ShellSearchRow({
   search,
@@ -23,6 +46,7 @@ export function ShellSearchRow({
   inputRef: RefObject<HTMLInputElement | null>;
 }) {
   const suppressOpen = useRef(false);
+  const shortField = useShortField(inputRef);
   const close = () => {
     onEditingChange(false);
     search.onResultsOpenChange?.(false);
@@ -86,6 +110,7 @@ export function ShellSearchRow({
           />
         )}
         <SearchField
+          placeholder={shortField ? '권역·단지 검색' : undefined}
           {...search.inputProps}
           ref={inputRef}
           label="지역 검색"

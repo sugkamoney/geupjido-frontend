@@ -1,6 +1,10 @@
 .app-shell {
   --shell-rail: 64px;
   --shell-panel: 390px;
+  --shell-detail: 360px;
+  --shell-search: 340px;
+  /* What the search row leaves free at the map's right edge. */
+  --shell-search-reserve: 16px;
   --shell-detail-x: 76px;
   --shell-search-x: 80px;
   position: relative;
@@ -12,15 +16,41 @@
   background: var(--map-land);
 }
 .app-shell[data-panel-open='true'] {
-  --shell-detail-x: 476px;
-  --shell-search-x: 470px;
+  --shell-detail-x: calc(var(--shell-rail) + var(--shell-panel) + 22px);
+  --shell-search-x: calc(var(--shell-rail) + var(--shell-panel) + 16px);
 }
 .app-shell[data-active-panel='ranking'][data-panel-open='true'],
 .app-shell[data-active-panel='report'][data-panel-open='true'] {
-  --shell-detail-x: 470px;
+  --shell-detail-x: calc(var(--shell-rail) + var(--shell-panel) + 16px);
 }
 .app-shell[data-detail-open='true'] {
-  --shell-search-x: calc(var(--shell-detail-x) + 368px);
+  --shell-search-x: calc(var(--shell-detail-x) + var(--shell-detail) + 8px);
+}
+/* Figma 1209:8504, 1440 · 1280. The range is also in use-shell-layout.ts. */
+@media (min-width: 1101px) and (max-width: 1623px) {
+  .app-shell {
+    --shell-panel: 340px;
+    --shell-detail: 320px;
+    --shell-search: 300px;
+    /* 8, switch 158, 13, status chip 184, 16 */
+    --shell-search-reserve: 379px;
+  }
+  .app-shell[data-panel-open='true'] {
+    --shell-detail-x: calc(var(--shell-rail) + var(--shell-panel) + 16px);
+  }
+}
+@media (min-width: 1101px) and (max-width: 1439px) {
+  .app-shell {
+    --shell-panel: 320px;
+    --shell-detail: 300px;
+  }
+}
+/* One row would squeeze the search under 160, so the switch drops below it
+   (map-basis-placement.ts) and only the chip is reserved: 8, 184, 16. */
+@media (min-width: 1101px) and (max-width: 1246px) {
+  .app-shell[data-panel-open='true'][data-detail-open='true'] {
+    --shell-search-reserve: 208px;
+  }
 }
 .app-shell h2,
 .app-shell h3,
@@ -182,6 +212,12 @@
   object-fit: cover;
   flex-shrink: 0;
 }
+/* The 128 crop fits the 390 panel; narrower panels show the whole picture. */
+@media (min-width: 1101px) and (max-width: 1623px) {
+  .shell-timeline-intro > img {
+    height: auto;
+  }
+}
 .shell-panel-handle {
   position: absolute;
   z-index: 31;
@@ -197,7 +233,7 @@
   bottom: 16px;
   left: var(--shell-detail-x);
   z-index: 30;
-  width: 360px;
+  width: var(--shell-detail);
   display: flex;
   flex-direction: column;
   background: var(--bg-surface);
@@ -284,8 +320,8 @@
   align-items: flex-start;
   gap: var(--space-8);
   flex-wrap: wrap;
-  /* Shrinks to the 340 field: its box is an obstacle for map overlays. */
-  max-width: calc(100% - var(--shell-search-x) - 16px);
+  /* Shrinks to the field: its box is an obstacle for map overlays. */
+  max-width: calc(100% - var(--shell-search-x) - var(--shell-search-reserve));
 }
 .shell-search-input-row {
   position: relative;
@@ -297,7 +333,7 @@
   gap: var(--space-8);
 }
 .shell-search-input-row .ui-search-field {
-  width: 340px;
+  width: var(--shell-search);
   max-width: 100%;
 }
 .shell-level-toggle {
@@ -367,6 +403,15 @@
   z-index: 20;
   display: flex;
   flex-direction: column;
+}
+/* A short field keeps readable results, clear of the vote button's 80 column. */
+@media (min-width: 1101px) and (max-width: 1623px) {
+  .shell-search-results {
+    width: min(
+      var(--shell-search),
+      calc(100vw - var(--shell-search-x) - 104px)
+    );
+  }
 }
 /* Figma: level toggle 12 above zoom-in, fit 16 below zoom-out. Desktop only:
    compact hides the zoom controls and keeps the fit button in place. */

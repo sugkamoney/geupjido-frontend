@@ -109,23 +109,20 @@ test('opens the worldcup once from an open popover and returns focus', async ({
   await expect(voteButton(page)).toBeFocused();
 });
 
-test('hides only the bubble when panels leave no room at 1280', async ({
+test('hides only the bubble when a panel leaves no room at 900', async ({
   page,
   isMobile,
 }) => {
   test.skip(isMobile, 'The vote entry is desktop-only.');
-  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.setViewportSize({ width: 900, height: 720 });
   await page.goto('/');
   await expect(bubble(page)).toBeVisible();
-  await page.getByRole('button', { name: '구 예시구' }).click();
-  await page.getByRole('button', { name: '권역 예시권역' }).click();
   await page.getByRole('button', { name: '랭킹', exact: true }).click();
   await expect(page.locator('.shell-left-panel')).toBeVisible();
-  await expect(page.locator('.shell-detail')).toBeVisible();
   await expect(bubble(page)).toBeHidden();
   await expect(voteButton(page)).toBeVisible();
-  const detail = (await rectOf(page.locator('.shell-detail')))!;
-  expect((await rectOf(voteButton(page)))!.x).toBeGreaterThan(detail.right);
+  const panel = (await rectOf(page.locator('.shell-left-panel')))!;
+  expect((await rectOf(voteButton(page)))!.x).toBeGreaterThan(panel.right);
 });
 
 const overlaps = (
@@ -202,7 +199,7 @@ test('a scrolling card stack hides the bubble instead of clipping it', async ({
   isMobile,
 }) => {
   test.skip(isMobile, 'The vote entry is desktop-only.');
-  await page.setViewportSize({ width: 1280, height: 440 });
+  await page.setViewportSize({ width: 1700, height: 440 });
   await page.goto('/');
   await page.getByRole('radio', { name: '민심 급지' }).click();
   await page.getByRole('button', { name: '민심 급지 지도 상태' }).click();

@@ -4,6 +4,7 @@ import {
   useRef,
   useLayoutEffect,
   useState,
+  useSyncExternalStore,
   type RefObject,
 } from 'react';
 import type { MapFrame, ShellPanelName } from './types';
@@ -29,6 +30,25 @@ export function useCompactLayout(onChange: (compact: boolean) => void) {
   }, []);
   return compact;
 }
+
+/**
+ * Desktop widths that use the Figma 1440 · 1280 layout (1209:8504). The same
+ * range sizes the panels in app-shell.css and ranking-panel.css. Below it the
+ * undesigned 768–1100 review layout stays; above it the 1920 layout fits.
+ */
+const narrowDesktop = '(min-width: 1101px) and (max-width: 1623px)';
+
+export const isNarrowDesktop = () =>
+  window.matchMedia?.(narrowDesktop).matches ?? false;
+
+const subscribeNarrowDesktop = (onChange: () => void) => {
+  const media = window.matchMedia?.(narrowDesktop);
+  media?.addEventListener('change', onChange);
+  return () => media?.removeEventListener('change', onChange);
+};
+
+export const useNarrowDesktop = () =>
+  useSyncExternalStore(subscribeNarrowDesktop, isNarrowDesktop);
 
 export function useShellViewport(root: RefObject<HTMLElement | null>) {
   useEffect(() => {

@@ -1,7 +1,19 @@
+import { statusChip } from './map-status-placement';
 import type { Box } from './use-shell-obstacles';
 
 const inset = 16;
 const gap = 8;
+
+type Size = { width: number; height: number };
+
+const overlapping = (boxes: Box[], x: number, y: number, size: Size) =>
+  boxes.filter(
+    (box) =>
+      box.left < x + size.width + gap &&
+      box.right + gap > x &&
+      box.top < y + size.height + gap &&
+      box.bottom + gap > y,
+  );
 
 /**
  * Figma Map/Basis Switch: 16 from the map top, horizontally centered in the
@@ -16,7 +28,7 @@ const gap = 8;
  */
 export function placeBasisSwitch(
   map: Box,
-  size: { width: number; height: number },
+  size: Size,
   panels: Box[],
   obstacles: Box[],
 ) {
@@ -30,14 +42,7 @@ export function placeBasisSwitch(
   const right = map.right - inset;
   if (right - left < size.width + inset) return undefined;
   const centered = Math.round((left + map.right) / 2 - size.width / 2);
-  const hits = (x: number, y: number) =>
-    obstacles.filter(
-      (box) =>
-        box.left < x + size.width + gap &&
-        box.right + gap > x &&
-        box.top < y + size.height + gap &&
-        box.bottom + gap > y,
-    );
+  const hits = (x: number, y: number) => overlapping(obstacles, x, y, size);
   let x = centered;
   let y = map.top + inset;
   // Each pass strictly moves right at the same y, or strictly down.
@@ -58,4 +63,35 @@ export function placeBasisSwitch(
   if (hits(x, y).length || y + size.height > map.bottom - inset)
     return undefined;
   return { left: x - map.left, top: y - map.top };
+}
+
+/**
+ * Narrow desktop (Figma 1209:8504): 8 right of the search, leaving the status
+ * chip its home. When both do not fit in one row the switch drops 8 below the
+ * search and aligns left, which keeps the chip's popover as wide as possible.
+ */
+export function placeBasisSwitchBesideSearch(
+  map: Box,
+  size: Size,
+  search: Box,
+  obstacles: Box[],
+) {
+  const right = map.right - inset;
+  const beside = search.right + gap;
+  if (
+    beside + size.width <= right - statusChip.width - gap &&
+    !overlapping(obstacles, beside, search.top, size).length
+  )
+    return { left: beside - map.left, top: search.top - map.top };
+
+  let y = search.bottom + gap;
+  // Each pass strictly moves down, past at least one obstacle.
+  for (let pass = 0; pass <= obstacles.length; pass++) {
+    const hit = overlapping(obstacles, search.left, y, size);
+    if (!hit.length) break;
+    y = Math.max(...hit.map((box) => box.bottom + gap));
+  }
+  if (search.left + size.width > right || y + size.height > map.bottom - inset)
+    return undefined;
+  return { left: search.left - map.left, top: y - map.top };
 }
