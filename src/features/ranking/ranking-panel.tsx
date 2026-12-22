@@ -6,6 +6,7 @@ import {
   tierGrade,
   truncateTier,
   VoteProgress,
+  useDelayedFlag,
 } from '../../components/ui';
 import chevronDown from './assets/chevron-down.svg?no-inline';
 import homeHeart from './assets/home-heart.svg?no-inline';
@@ -246,7 +247,17 @@ export function RankingPanel({
   const matchesQuery = regionResult?.tab === tab && regionResult.sort === sort;
   const loading =
     status === 'loading' || (status === 'ready' && !!result && !matchesQuery);
+  // A fast load fills the counts and list without flashing loading text.
+  const slowLoading = useDelayedFlag(loading);
   const zones = matchesQuery ? regionResult.zones : [];
+  // While another tab or sort loads, the previous rows stay in place, dimmed
+  // and out of reach, instead of the list emptying and refilling.
+  const staleZones =
+    loading && !matchesQuery ? (regionResult?.zones ?? []) : [];
+  const stale = staleZones.length > 0;
+  // Before the first answer the publication line keeps its height but stays
+  // blank, instead of showing generic copy that is swapped a moment later.
+  const firstLoad = status === 'loading' && !regionResult;
   const publication = regionResult?.lastCompletedAt;
 
   return (
@@ -271,6 +282,8 @@ export function RankingPanel({
             </>
           ) : regionResult ? (
             '아직 발표된 랭킹이 없어요.'
+          ) : firstLoad ? (
+            '\u00a0'
           ) : (
             '업데이트를 꼭 확인해 보세요!'
           )}
@@ -304,7 +317,15 @@ export function RankingPanel({
               >
                 <span className="ranking-swatch" aria-hidden="true" />
                 <span>{label}</span>
-                <span className="ranking-count">{count ?? '–'}</span>
+                {/* The dash keeps the tab height while the count loads; it
+                    is hidden only during a fast load and shows when the load
+                    is slow or fails. */}
+                <span
+                  className="ranking-count"
+                  data-pending={count === undefined && loading && !slowLoading}
+                >
+                  {count ?? '–'}
+                </span>
               </button>
             );
           })}
@@ -362,7 +383,7 @@ export function RankingPanel({
           </div>
         </div>
 
-        {loading && (
+        {slowLoading && (
           <p className="ranking-status" role="status">
             랭킹을 불러오는 중이에요.
           </p>
@@ -375,19 +396,28 @@ export function RankingPanel({
             </Button>
           </div>
         )}
-        {status === 'ready' &&
-          !loading &&
-          (zones.length === 0 ? (
-            <p className="ranking-status" role="status">
-              조건에 맞는 권역이 없어요.
-            </p>
-          ) : (
-            <ul className="ranking-zones" role="list" aria-label="권역 목록">
-              {zones.map((zone) => (
+        {status === 'ready' && !loading && zones.length === 0 && (
+          <p className="ranking-status" role="status">
+            조건에 맞는 권역이 없어요.
+          </p>
+        )}
+        {(stale ? staleZones : zones).length > 0 &&
+          (stale || (status === 'ready' && !loading)) && (
+            <ul
+              className="ranking-zones"
+              role="list"
+              aria-label="권역 목록"
+              data-stale={stale}
+              aria-hidden={stale || undefined}
+              inert={stale}
+            >
+              {(stale ? staleZones : zones).map((zone) => (
                 <RankingZoneRow
                   key={zone.zoneId}
                   zone={zone}
-                  collecting={collecting}
+                  collecting={
+                    stale ? regionResult?.tab === 'COLLECTING' : collecting
+                  }
                   selected={selectedZoneId === zone.zoneId}
                   hasPreviousPublication={Boolean(
                     regionResult?.previousCompletedAt,
@@ -396,7 +426,7 @@ export function RankingPanel({
                 />
               ))}
             </ul>
-          ))}
+          )}
       </div>
     </section>
   );

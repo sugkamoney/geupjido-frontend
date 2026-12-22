@@ -16,12 +16,14 @@ import {
   zoneRecord,
 } from './api/test-data';
 import { parseCities, parseZoneDetail, parseZones } from './api/validation';
+import { readCachedCities, writeCachedCities } from './api/city-cache';
 import { FixtureMapAdapter } from './fixture-adapter';
 import type { MapStatusCardProps } from './map-status-slot';
 
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 function StatusProbe({ basis, phase, data, onRetry }: MapStatusCardProps) {
@@ -51,6 +53,45 @@ function mount(
   return queryClient;
 }
 describe('live exploration route', () => {
+  it('mounts the map from the cached catalog on reload, then refreshes it', async () => {
+    writeCachedCities(parseCities([cityRecord]));
+    let resolve: (cities: ReturnType<typeof parseCities>) => void = () => {};
+    const api = {
+      ...createMapApi(),
+      cities: vi.fn(
+        () =>
+          new Promise<ReturnType<typeof parseCities>>((r) => {
+            resolve = r;
+          }),
+      ),
+    };
+    mount(api);
+    // First render already shows the map, with no full-page loading card.
+    expect(
+      screen.getByRole('button', { name: '구 예시구' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('서비스 지역을 불러오고 있어요.'),
+    ).not.toBeInTheDocument();
+    expect(api.cities).toHaveBeenCalledTimes(1);
+    await act(async () => resolve(parseCities([cityRecord])));
+    expect(screen.getByRole('button', { name: '구 예시구' })).toBeVisible();
+  });
+  it('remembers a loaded catalog and forgets an empty one', async () => {
+    const api = {
+      ...createMapApi(),
+      cities: vi.fn().mockResolvedValue(parseCities([cityRecord])),
+    };
+    const client = mount(api);
+    await screen.findByRole('button', { name: '구 예시구' });
+    expect(readCachedCities()).toEqual(parseCities([cityRecord]));
+    api.cities.mockResolvedValue([]);
+    await act(async () => {
+      await client.refetchQueries({ queryKey: ['map', 'cities'] });
+    });
+    await screen.findByText('현재 서비스 지역이 없어요.');
+    expect(readCachedCities()).toBeUndefined();
+  });
   it('passes the last good snapshot through refresh failure and retries only status', async () => {
     vi.stubGlobal(
       'ResizeObserver',

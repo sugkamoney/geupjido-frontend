@@ -97,6 +97,17 @@ export function WeeklyReportPanel({
   const detail = detailQuery.data;
   const periodEnd = detail?.periodEnd ?? edition?.periodEnd;
   const state = list?.state;
+  // The first open waits for the list and the latest detail together and then
+  // draws the whole panel in one frame, so nothing appears in steps or pushes
+  // the body down. Once drawn, later loads (a week switch or a newer latest
+  // report) keep the header and navigation and load inside the body. A failed
+  // list draws only its retry button, so it does not count as drawn.
+  const waiting =
+    listQuery.isPending ||
+    (selectedId === null && reportId !== null && detailQuery.isPending);
+  const [drawn, setDrawn] = useState(false);
+  if (!waiting && list && !drawn) setDrawn(true);
+  const firstLoad = waiting && !drawn;
 
   function selectReport(id: number | null) {
     if (body.current) body.current.scrollTop = 0;
@@ -114,7 +125,7 @@ export function WeeklyReportPanel({
           </span>
         </div>
 
-        {list && state && state !== 'PUBLISHED' && (
+        {!firstLoad && list && state && state !== 'PUBLISHED' && (
           <div className="weekly-report__notice" role="status">
             <p>{statusMessages[state]}</p>
             <p className="weekly-report__caption">
@@ -126,7 +137,7 @@ export function WeeklyReportPanel({
           </div>
         )}
 
-        {reportId !== null && (
+        {!firstLoad && reportId !== null && (
           <nav aria-label="주차 탐색" className="weekly-report__nav">
             <WeekButton
               direction="previous"
@@ -173,63 +184,67 @@ export function WeeklyReportPanel({
         )}
       </header>
 
-      <div
-        ref={body}
-        className="weekly-report__body"
-        tabIndex={list ? 0 : undefined}
-        role="group"
-        aria-label="리포트 내용"
-      >
-        {listQuery.isPending && (
-          <p role="status">리포트 목록을 불러오는 중이에요.</p>
-        )}
-        {listQuery.isError && (
-          <Retry
-            label="목록"
-            pending={listQuery.isFetching}
-            onRetry={() => void listQuery.refetch()}
-          />
-        )}
-        {list && reportId === null && (
-          <CollectingZones
-            zones={list.collectingZones}
-            onSelectZone={onSelectZone}
-          />
-        )}
-        {reportId !== null && detailQuery.isPending && (
-          <p role="status">리포트 상세를 불러오는 중이에요.</p>
-        )}
-        {reportId !== null && detailQuery.isError && (
-          <>
+      {firstLoad && (
+        <div className="weekly-report__body">
+          <p role="status">리포트를 불러오는 중이에요.</p>
+        </div>
+      )}
+      {!firstLoad && (
+        <div
+          ref={body}
+          className="weekly-report__body"
+          tabIndex={list ? 0 : undefined}
+          role="group"
+          aria-label="리포트 내용"
+        >
+          {listQuery.isError && (
             <Retry
-              label="상세"
-              pending={detailQuery.isFetching}
-              onRetry={() => void detailQuery.refetch()}
+              label="목록"
+              pending={listQuery.isFetching}
+              onRetry={() => void listQuery.refetch()}
             />
-            {!detail && latest && reportId !== latest.reportId && (
-              <Button variant="Subtle" onClick={() => selectReport(null)}>
-                최신 리포트 보기
-              </Button>
-            )}
-          </>
-        )}
-        {detail && (
-          <ReportSections
-            report={detail}
-            onSelectZone={onSelectZone}
-            onSelectCity={onSelectCity}
-          />
-        )}
-        {list && onCompare && (
-          <Button
-            className="weekly-report__compare"
-            variant="Subtle"
-            onClick={(event) => onCompare(event.currentTarget)}
-          >
-            비교하러 가기
-          </Button>
-        )}
-      </div>
+          )}
+          {list && reportId === null && (
+            <CollectingZones
+              zones={list.collectingZones}
+              onSelectZone={onSelectZone}
+            />
+          )}
+          {reportId !== null && detailQuery.isPending && (
+            <p role="status">리포트 상세를 불러오는 중이에요.</p>
+          )}
+          {reportId !== null && detailQuery.isError && (
+            <>
+              <Retry
+                label="상세"
+                pending={detailQuery.isFetching}
+                onRetry={() => void detailQuery.refetch()}
+              />
+              {!detail && latest && reportId !== latest.reportId && (
+                <Button variant="Subtle" onClick={() => selectReport(null)}>
+                  최신 리포트 보기
+                </Button>
+              )}
+            </>
+          )}
+          {detail && (
+            <ReportSections
+              report={detail}
+              onSelectZone={onSelectZone}
+              onSelectCity={onSelectCity}
+            />
+          )}
+          {list && onCompare && (
+            <Button
+              className="weekly-report__compare"
+              variant="Subtle"
+              onClick={(event) => onCompare(event.currentTarget)}
+            >
+              비교하러 가기
+            </Button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

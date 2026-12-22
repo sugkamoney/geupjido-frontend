@@ -34,8 +34,7 @@ it('hides sparse activity by the full list and retains an empty zone list when f
   expect(result.current.visible).toBe(false);
   full = 5;
   rerender({ revision: 1 });
-  await waitFor(() => expect(result.current.all.data).toBeDefined());
-  expect(result.current.visible).toBe(true);
+  await waitFor(() => expect(result.current.visible).toBe(true));
   expect(result.current.read.data?.items).toEqual([]);
 });
 it('discards a late response after switching timeline scopes', async () => {
@@ -105,4 +104,28 @@ it('keeps a timeline failure retryable without injecting sample rows', async () 
   await waitFor(() =>
     expect(screen.queryByRole('alert')).not.toBeInTheDocument(),
   );
+});
+
+it('keeps the timeline on screen through a same-scope refresh and a failed refresh', async () => {
+  const next: { respond?: () => Promise<Response> } = {};
+  const items = Array.from({ length: 5 }, () => timelineRecord.items[0]);
+  vi.stubGlobal('fetch', async () =>
+    next.respond ? next.respond() : new Response(JSON.stringify({ items })),
+  );
+  const { result, rerender } = renderHook(
+    ({ revision }) => useLiveTimeline(api, undefined, revision),
+    { initialProps: { revision: 0 } },
+  );
+  await waitFor(() => expect(result.current.all.data).toBeDefined());
+  let release: (r: Response) => void = () => {};
+  next.respond = () =>
+    new Promise((r) => {
+      release = r;
+    });
+  rerender({ revision: 1 });
+  // While the refresh is in flight the previous rows stay (no loading text).
+  expect(result.current.all.data?.items).toHaveLength(5);
+  await act(async () => release(new Response(null, { status: 503 })));
+  expect(result.current.all.failed).toBeUndefined();
+  expect(result.current.all.data?.items).toHaveLength(5);
 });

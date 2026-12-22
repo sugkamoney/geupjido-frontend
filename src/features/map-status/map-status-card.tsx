@@ -6,7 +6,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { Button } from '../../components/ui';
+import { Button, useDelayedFlag } from '../../components/ui';
 import initialIcon from './assets/basis-initial.svg';
 import calendarIcon from './assets/calendar.svg';
 import chevronIcon from './assets/chevron-down.svg';
@@ -289,8 +289,10 @@ export function MapStatusCard({
   );
   const segments =
     vote && data ? [{ grade: 0, count: data.voteBasedZoneCount }] : grades;
-  const message = phaseMessage[phase];
   const busy = phase === 'loading' || phase === 'refreshing';
+  // Short loads and refreshes keep the line empty instead of flashing text.
+  const slow = useDelayedFlag(busy);
+  const message = busy && !slow ? '' : phaseMessage[phase];
   const canRetry = phase === 'error' || phase === 'refresh-error';
   const retry = canRetry && (
     <Button

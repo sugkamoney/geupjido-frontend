@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { WeeklyReportList } from './contracts';
@@ -12,11 +12,13 @@ import { WeeklyReportPanel } from './panel';
 const { first, previous, latest } = weeklyReportDetailFixtures;
 const details = [first, previous, latest];
 
+let panelClient: QueryClient | undefined;
+
 afterEach(() => vi.unstubAllGlobals());
 
 function openPanel(
   readList: () => WeeklyReportList | Response,
-  readDetail = (id: number) =>
+  readDetail: (id: number) => Response | Promise<Response> = (id) =>
     Response.json(details.find((detail) => detail.reportId === id)),
 ) {
   vi.stubGlobal('fetch', async (path: string) => {
@@ -29,6 +31,7 @@ function openPanel(
   const client = new QueryClient({
     defaultOptions: { queries: { gcTime: 0 } },
   });
+  panelClient = client;
   const onSelectZone = vi.fn();
   const onSelectCity = vi.fn();
   const onCompare = vi.fn();
@@ -115,7 +118,7 @@ it('recovers separately from a failed list and a failed detail', async () => {
     () =>
       failDetail ? new Response(null, { status: 404 }) : Response.json(latest),
   );
-  expect(screen.getByRole('status')).toHaveTextContent('목록을 불러오는 중');
+  expect(screen.getByRole('status')).toHaveTextContent('리포트를 불러오는 중');
   expect(await screen.findByRole('alert')).toHaveTextContent('목록');
   failList = false;
   await user.click(screen.getByRole('button', { name: '목록 다시 시도' }));
@@ -176,4 +179,99 @@ it('truncates zone tiers to one decimal (디자인 1-2) but keeps city averages'
   const row = within(risen).getAllByRole('button')[0]!;
   expect(within(row).getByText('2.1 → 1.9')).toBeInTheDocument();
   expect(within(row).getByText('1.9')).toHaveAttribute('data-grade', '1');
+});
+
+it('draws the first report in one step instead of list, then detail', async () => {
+  let release: () => void = () => {};
+  const detailGate = new Promise<void>((r) => {
+    release = r;
+  });
+  openPanel(
+    () => weeklyReportListFixtures.PUBLISHED,
+    async (id) => {
+      await detailGate;
+      return Response.json(details.find((detail) => detail.reportId === id));
+    },
+  );
+  // List answered, detail still pending: one loading line, no half panel.
+  await vi.waitFor(() =>
+    expect(screen.queryByText('리포트 상세를 불러오는 중이에요.')).toBeNull(),
+  );
+  await new Promise((r) => setTimeout(r, 20));
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '리포트를 불러오는 중이에요.',
+  );
+  expect(screen.queryByRole('navigation', { name: '주차 탐색' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '비교하러 가기' })).toBeNull();
+  release();
+  expect(await screen.findByText(latest.summary)).toBeInTheDocument();
+  expect(screen.getByRole('navigation', { name: '주차 탐색' })).toBeVisible();
+  expect(screen.getByRole('button', { name: '비교하러 가기' })).toBeVisible();
+  expect(screen.queryByText('리포트를 불러오는 중이에요.')).toBeNull();
+});
+
+it('keeps the drawn panel when a newer latest report arrives', async () => {
+  let list: WeeklyReportList = {
+    ...weeklyReportListFixtures.PUBLISHED,
+    reports: weeklyReportListFixtures.PUBLISHED.reports
+      .slice(1)
+      .map((report, index) => ({ ...report, latest: index === 0 })),
+  };
+  let release: () => void = () => {};
+  const gate = new Promise<void>((r) => {
+    release = r;
+  });
+  const newest = weeklyReportListFixtures.PUBLISHED.reports[0]!.reportId;
+  openPanel(
+    () => list,
+    async (id) => {
+      if (id === newest) await gate;
+      return Response.json(details.find((detail) => detail.reportId === id));
+    },
+  );
+  expect(await screen.findByText(previous.summary)).toBeInTheDocument();
+  list = weeklyReportListFixtures.PUBLISHED;
+  await act(() => panelClient!.refetchQueries());
+  // The header stays and the new latest loads inside the body.
+  expect(
+    await screen.findByText('리포트 상세를 불러오는 중이에요.'),
+  ).toBeInTheDocument();
+  expect(screen.getByRole('navigation', { name: '주차 탐색' })).toBeVisible();
+  expect(screen.queryByText('리포트를 불러오는 중이에요.')).toBeNull();
+  release();
+  expect(await screen.findByText(latest.summary)).toBeInTheDocument();
+});
+
+it('draws the first report in one step after a failed list is retried', async () => {
+  let failList = true;
+  let release: () => void = () => {};
+  const gate = new Promise<void>((r) => {
+    release = r;
+  });
+  const requested = vi.fn();
+  const { user } = openPanel(
+    () =>
+      failList
+        ? new Response(null, { status: 403 })
+        : weeklyReportListFixtures.PUBLISHED,
+    async (id) => {
+      requested(id);
+      await gate;
+      return Response.json(details.find((detail) => detail.reportId === id));
+    },
+  );
+  const retry = await screen.findByRole('button', { name: '목록 다시 시도' });
+  failList = false;
+  await user.click(retry);
+  // The list has arrived once its latest detail is requested.
+  await vi.waitFor(() =>
+    expect(requested).toHaveBeenCalledWith(latest.reportId),
+  );
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '리포트를 불러오는 중이에요.',
+  );
+  expect(screen.queryByRole('navigation', { name: '주차 탐색' })).toBeNull();
+  release();
+  expect(await screen.findByText(latest.summary)).toBeInTheDocument();
+  expect(screen.getByRole('navigation', { name: '주차 탐색' })).toBeVisible();
 });
