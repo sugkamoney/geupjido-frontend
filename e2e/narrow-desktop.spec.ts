@@ -227,6 +227,72 @@ test('the popover opens 8 below the chip and pushes the vote button', async ({
   }
 });
 
+test('a chip wider than the design keeps its right edge, open or closed', async ({
+  page,
+}) => {
+  await page.route('**/api/v1/map/status', (route) =>
+    route.fulfill({
+      json: {
+        ...mapStatusFixture,
+        zoneCount: 282,
+        initialTierZoneCount: 282,
+        missingInitialTierZoneCount: 0,
+        collectingZoneCount: 282 - mapStatusFixture.voteBasedZoneCount,
+        initialGradeCounts: [30, 60, 90, 60, 42].map((count, index) => ({
+          grade: index + 1,
+          count,
+        })),
+      },
+    }),
+  );
+  // Unrounded: a 2px shift must not hide in rounding.
+  const edges = () =>
+    page.evaluate(() => {
+      const box = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect();
+      const chip = box('.map-status-summary');
+      return {
+        chip: [chip.left, chip.right, chip.top],
+        voteRight: box('.map-vote-button').right,
+        gap: Math.min(
+          ...['.map-basis-switch', '.ui-search-field']
+            .map(box)
+            .filter(({ top, bottom }) => top < chip.bottom && bottom > chip.top)
+            .map(({ right }) => chip.left - right),
+        ),
+      };
+    });
+  for (const [width, height] of [
+    [1440, 900],
+    [1280, 800],
+    [1101, 800],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await expect(page.locator(parts.chip)).toContainText('282 / 282곳');
+    await page.evaluate(() => document.fonts.ready);
+    for (const panels of ['none', 'ranking + detail']) {
+      if (panels !== 'none') {
+        await openZone(page);
+        await openRanking(page);
+      }
+      const at = `${width} ${panels}`;
+      await expect
+        .poll(async () => (await edges()).chip[1], at)
+        .toBeCloseTo(width - 16, 1);
+      const closed = await edges();
+      expect(closed.voteRight, at).toBeCloseTo(width - 16, 1);
+      expect(closed.gap, at).toBeGreaterThanOrEqual(8);
+      await page.locator('.map-status-trigger').click();
+      await expect(page.locator(parts.popover)).toBeVisible();
+      const open = await edges();
+      expect(open.chip, at).toEqual(closed.chip);
+      expect(open.voteRight, at).toBeCloseTo(width - 16, 1);
+      await page.keyboard.press('Escape');
+    }
+  }
+});
+
 test('only the screen width picks the chip, also while the popover is open', async ({
   page,
 }) => {
@@ -245,7 +311,7 @@ test('only the screen width picks the chip, also while the popover is open', asy
     [1623, [340, 320, 300, false]],
     [1440, [340, 320, 300, false]],
     [1439, [320, 300, 300, false]],
-    [1101, [320, 300, 185, false]],
+    [1101, [320, 300, 181, false]],
     [1624, [390, 360, 340, true]],
   ] as const) {
     await page.setViewportSize({ width, height: 900 });

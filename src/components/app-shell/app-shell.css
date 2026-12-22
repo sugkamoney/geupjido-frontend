@@ -46,10 +46,11 @@
   }
 }
 /* One row would squeeze the search under 160, so the switch drops below it
-   (map-basis-placement.ts) and only the chip is reserved: 8, 184, 16. */
+   (map-basis-placement.ts) and only the chip is reserved: 8, 188 (282 / 282 is
+   186.4 wide), 16. */
 @media (min-width: 1101px) and (max-width: 1246px) {
   .app-shell[data-panel-open='true'][data-detail-open='true'] {
-    --shell-search-reserve: 208px;
+    --shell-search-reserve: 212px;
   }
 }
 .app-shell h2,

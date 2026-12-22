@@ -35,6 +35,8 @@
 /* Figma Map/Status Chip (1209:334): 44 high, 12 left, 10 right, 6 apart. */
 .map-status[data-chip] {
   --map-status-preferred-width: 184px;
+  /* Counts like 282 / 282 outgrow 184: spill left, never move the right edge. */
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .map-status[data-chip] .map-status-summary {
