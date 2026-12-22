@@ -125,6 +125,92 @@ button.weekly-report__row:focus-visible,
   max-width: 100%;
 }
 
+.weekly-report__first {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-16);
+  border-radius: var(--radius-12);
+  background: var(--bg-brand-subtle);
+}
+
+.weekly-report__first-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--text-brand);
+  font: var(--type-caption-12-semibold);
+}
+
+.weekly-report__first-title {
+  color: var(--text-primary);
+  font: var(--type-body-17-semibold);
+}
+
+.weekly-report__first-text {
+  color: var(--text-secondary);
+  font: var(--type-paragraph-14);
+}
+
+.weekly-report__release {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  padding-top: var(--space-12);
+  border-top: var(--stroke-1) solid var(--action-primary-subtle);
+  color: var(--text-secondary);
+  font: var(--type-body-13-medium);
+}
+
+.weekly-report__release time {
+  flex: 1;
+  color: var(--text-primary);
+  white-space: nowrap;
+  font: var(--type-body-13-bold);
+}
+
+.weekly-report__days {
+  padding: 2px var(--space-8);
+  border-radius: var(--radius-6);
+  background: var(--action-primary-subtle);
+  color: var(--text-brand);
+  font: var(--type-caption-12-semibold);
+}
+
+.weekly-report__delayed {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-12);
+  background: var(--bg-hover);
+}
+
+.weekly-report__delayed > div {
+  display: grid;
+  gap: 2px;
+}
+
+.weekly-report__delayed-title {
+  color: var(--text-primary);
+  font: var(--type-body-14-semibold);
+}
+
+.weekly-report__delayed-text {
+  color: var(--text-secondary);
+  font: var(--type-body-13-medium);
+}
+
+.weekly-report__progress {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.weekly-report__progress h3 {
+  color: var(--text-secondary);
+  font: var(--type-body-13-bold);
+}
+
 .weekly-report__stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -158,6 +244,11 @@ button.weekly-report__row:focus-visible,
   gap: var(--space-20);
   overflow: auto;
   padding: var(--space-8) var(--space-20) var(--space-24);
+}
+
+/* Figma `1192:8669` starts the list right under the divider. */
+.weekly-report__body[data-before-first] {
+  padding-top: 0;
 }
 
 .weekly-report__section h3 {
@@ -226,14 +317,6 @@ button.weekly-report__row:focus-visible,
 .weekly-report__compare.ui-button {
   width: 100%;
   min-height: 48px;
-  border-radius: var(--radius-8);
-  background: transparent;
-  font: var(--type-body-15-semibold);
-}
-
-.weekly-report__compare.ui-button:enabled:hover,
-.weekly-report__compare.ui-button:enabled:active {
-  background: var(--bg-brand-subtle);
 }
 
 @media (max-width: 480px), (max-height: 559px) {

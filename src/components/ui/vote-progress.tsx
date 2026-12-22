@@ -12,9 +12,12 @@ const number = new Intl.NumberFormat('ko-KR');
  */
 export function VoteProgress({
   conditions,
+  showLabel = false,
   className = '',
 }: {
   conditions: VoteCondition[];
+  /** Prints the condition name before the count, as in the report rows. */
+  showLabel?: boolean;
   className?: string;
 }) {
   const condition = leastFilled(conditions);
@@ -25,7 +28,7 @@ export function VoteProgress({
     <span className={`ui-vote-progress ${className}`}>
       <span className="sr-only">{`${condition.label} ${text}`}</span>
       <span className="ui-vote-progress-count" aria-hidden="true">
-        {text}
+        {showLabel ? `${condition.label} ${text}` : text}
       </span>
       <span className="ui-vote-progress-track" aria-hidden="true">
         <span style={{ width: `${conditionRatio(condition) * 100}%` }} />

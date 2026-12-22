@@ -1,8 +1,16 @@
+import { useQuery } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
 import { Button } from '../../components/ui';
-import type { WeeklyReportList } from './contracts';
+import { mapStatusQueryOptions } from '../map-status/query';
 import { useWeeklyReportDetail, useWeeklyReportList } from './query';
-import { CollectingZones, ReportSections, ReportStats } from './report-content';
+import { DelayedNotice, FirstReportNotice } from './release-notice';
+import { formatRelease } from './release-date';
+import {
+  CollectingZones,
+  ProgressStats,
+  ReportSections,
+  ReportStats,
+} from './report-content';
 import { ReportIcon } from './report-icon';
 import './panel.css';
 
@@ -13,23 +21,10 @@ export type WeeklyReportPanelProps = {
   onCompare?: (origin: HTMLElement) => void;
 };
 
-const statusMessages = {
-  COLLECTING: '첫 리포트를 위해 표를 모으고 있어요.',
-  PREPARING: '이번 리포트를 준비하고 있어요.',
-  DELAYED: '이번 리포트 공개가 지연되고 있어요.',
-} satisfies Record<Exclude<WeeklyReportList['state'], 'PUBLISHED'>, string>;
-
 const reportDate = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
   month: 'long',
   day: 'numeric',
-});
-const releaseDate = new Intl.DateTimeFormat('ko-KR', {
-  timeZone: 'Asia/Seoul',
-  month: 'long',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
 });
 
 function Retry({
@@ -97,6 +92,12 @@ export function WeeklyReportPanel({
   const detail = detailQuery.data;
   const periodEnd = detail?.periodEnd ?? edition?.periodEnd;
   const state = list?.state;
+  // Only the screen before the first report shows the running totals.
+  const beforeFirst = list !== undefined && !latest;
+  const statusQuery = useQuery({
+    ...mapStatusQueryOptions(),
+    enabled: beforeFirst,
+  });
   // The first open waits for the list and the latest detail together and then
   // draws the whole panel in one frame, so nothing appears in steps or pushes
   // the body down. Once drawn, later loads (a week switch or a newer latest
@@ -104,6 +105,7 @@ export function WeeklyReportPanel({
   // list draws only its retry button, so it does not count as drawn.
   const waiting =
     listQuery.isPending ||
+    (beforeFirst && statusQuery.isPending) ||
     (selectedId === null && reportId !== null && detailQuery.isPending);
   const [drawn, setDrawn] = useState(false);
   if (!waiting && list && !drawn) setDrawn(true);
@@ -125,13 +127,27 @@ export function WeeklyReportPanel({
           </span>
         </div>
 
-        {!firstLoad && list && state && state !== 'PUBLISHED' && (
+        {!firstLoad && beforeFirst && (
+          <>
+            {state === 'DELAYED' ? (
+              <DelayedNotice expectedReleaseAt={list.expectedReleaseAt} first />
+            ) : (
+              <FirstReportNotice
+                expectedReleaseAt={list.expectedReleaseAt}
+                now={listQuery.dataUpdatedAt}
+              />
+            )}
+            {statusQuery.data && <ProgressStats status={statusQuery.data} />}
+          </>
+        )}
+
+        {!firstLoad && latest && state === 'PREPARING' && (
           <div className="weekly-report__notice" role="status">
-            <p>{statusMessages[state]}</p>
+            <p>이번 리포트를 준비하고 있어요.</p>
             <p className="weekly-report__caption">
-              {state === 'DELAYED' ? '당초 공개 예정' : '공개 예정'}{' '}
+              공개 예정{' '}
               <time dateTime={list.expectedReleaseAt}>
-                {releaseDate.format(new Date(list.expectedReleaseAt))}
+                {formatRelease(list.expectedReleaseAt)}
               </time>
             </p>
           </div>
@@ -170,6 +186,13 @@ export function WeeklyReportPanel({
           </nav>
         )}
 
+        {!firstLoad && latest && state === 'DELAYED' && (
+          <DelayedNotice
+            expectedReleaseAt={list.expectedReleaseAt}
+            first={false}
+          />
+        )}
+
         {detail && (
           <>
             <div className="weekly-report__summary">
@@ -193,6 +216,7 @@ export function WeeklyReportPanel({
         <div
           ref={body}
           className="weekly-report__body"
+          data-before-first={beforeFirst || undefined}
           tabIndex={list ? 0 : undefined}
           role="group"
           aria-label="리포트 내용"
@@ -206,6 +230,7 @@ export function WeeklyReportPanel({
           )}
           {list && reportId === null && (
             <CollectingZones
+              title="곧 민심 급지가 나오는 권역"
               zones={list.collectingZones}
               onSelectZone={onSelectZone}
             />
@@ -237,7 +262,7 @@ export function WeeklyReportPanel({
           {list && onCompare && (
             <Button
               className="weekly-report__compare"
-              variant="Subtle"
+              variant="Text"
               onClick={(event) => onCompare(event.currentTarget)}
             >
               비교하러 가기

@@ -87,6 +87,64 @@ test.describe('desktop report panel', () => {
   test.skip(({ isMobile }) => isMobile, 'The report menu is desktop-only.');
 
   for (const [width, height] of viewports) {
+    for (const state of ['COLLECTING', 'DELAYED'] as const) {
+      test(`lays out the ${state} report at ${width}x${height}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height });
+        await page.clock.setFixedTime('2026-11-03T12:00:00Z');
+        await routes(page);
+        await page.route('**/api/v1/reports', (route) =>
+          route.fulfill({ json: weeklyReportListFixtures[state] }),
+        );
+        await page.goto('/map-exploration');
+        await page.getByRole('button', { name: '리포트', exact: true }).click();
+        const panel = page.getByRole('region', { name: '리포트', exact: true });
+        if (state === 'COLLECTING') {
+          await expect(panel.getByRole('status')).toContainText(
+            '11월 8일 (일) 오후 9시',
+          );
+          await expect(panel.getByText('5일 뒤')).toBeVisible();
+          // Figma text/primary; the page default for paragraphs is grey.
+          await expect(
+            panel.getByText('첫 리포트를 준비하고 있어요'),
+          ).toHaveCSS('color', 'rgb(22, 24, 28)');
+          await expect(
+            panel.getByRole('region', { name: '지금까지' }),
+          ).toContainText('민심 급지 나온 곳');
+        } else {
+          await expect(
+            panel.getByText('11월 29일 리포트가 늦어지고 있어요'),
+          ).toHaveCSS('color', 'rgb(22, 24, 28)');
+          // The notice sits between the week navigation and the summary.
+          const nav = await panel
+            .getByRole('navigation', { name: '주차 탐색' })
+            .boundingBox();
+          const notice = await panel.getByRole('status').boundingBox();
+          const summary = await panel
+            .getByRole('heading', { name: '요약' })
+            .boundingBox();
+          expect(notice!.y).toBeGreaterThan(nav!.y + nav!.height);
+          expect(summary!.y).toBeGreaterThan(notice!.y + notice!.height);
+        }
+        const compare = panel.getByRole('button', { name: '비교하러 가기' });
+        await compare.scrollIntoViewIfNeeded();
+        await expect(compare).toBeInViewport({ ratio: 1 });
+        expect(
+          await panel.evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBe(0);
+        if (process.env.REPORT_SHOTS) {
+          await panel.getByRole('group').evaluate((el) => (el.scrollTop = 0));
+          await panel.evaluate((el) => (el.scrollTop = 0));
+          await page.screenshot({
+            path: `${process.env.REPORT_SHOTS}/${state}-${width}.png`,
+          });
+        }
+      });
+    }
+  }
+
+  for (const [width, height] of viewports) {
     test(`opens, switches and closes from the rail at ${width}x${height}`, async ({
       page,
     }) => {

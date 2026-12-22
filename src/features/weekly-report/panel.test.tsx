@@ -7,6 +7,7 @@ import {
   weeklyReportDetailFixtures,
   weeklyReportListFixtures,
 } from './fixtures';
+import { mapStatusFixture } from '../map-status/map-status-card.fixture';
 import { WeeklyReportPanel } from './panel';
 
 const { first, previous, latest } = weeklyReportDetailFixtures;
@@ -14,14 +15,22 @@ const details = [first, previous, latest];
 
 let panelClient: QueryClient | undefined;
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 function openPanel(
   readList: () => WeeklyReportList | Response,
   readDetail: (id: number) => Response | Promise<Response> = (id) =>
     Response.json(details.find((detail) => detail.reportId === id)),
+  readStatus: () => Response | Promise<Response> = () =>
+    Response.json(mapStatusFixture),
 ) {
+  const requests: string[] = [];
   vi.stubGlobal('fetch', async (path: string) => {
+    requests.push(path);
+    if (path === '/api/v1/map/status') return readStatus();
     if (path === '/api/v1/reports') {
       const list = readList();
       return list instanceof Response ? list : Response.json(list);
@@ -44,39 +53,110 @@ function openPanel(
       />
     </QueryClientProvider>,
   );
-  return { user: userEvent.setup(), onSelectZone, onSelectCity, onCompare };
+  return {
+    user: userEvent.setup(),
+    requests,
+    onSelectZone,
+    onSelectCity,
+    onCompare,
+  };
 }
 
-it.each([
-  ['COLLECTING', '첫 리포트를 위해 표를 모으고 있어요.'],
-  ['PREPARING', '이번 리포트를 준비하고 있어요.'],
-  ['DELAYED', '이번 리포트 공개가 지연되고 있어요.'],
-] as const)(
-  'shows %s and collection requirements before the first publication',
-  async (state, status) => {
-    openPanel(() => ({ ...weeklyReportListFixtures.COLLECTING, state }));
-    expect(await screen.findByText(status)).toBeInTheDocument();
-    const collection = screen.getByRole('region', { name: '표를 모으는 중' });
-    // One bar for the least-filled condition: cross-zone 16/20 (80%).
-    const row = within(collection).getByRole('button', {
-      name: /권역 간 유효표 16 \/ 20표/,
+const beforeFirst = (state: WeeklyReportList['state']) => () => ({
+  ...weeklyReportListFixtures.COLLECTING,
+  state,
+});
+
+it.each(['COLLECTING', 'PREPARING'] as const)(
+  'introduces the first report with its release date while %s',
+  async (state) => {
+    vi.useFakeTimers({
+      toFake: ['Date'],
+      now: new Date('2026-11-03T12:00:00Z'),
     });
-    expect(row.querySelector('.ui-vote-progress-count')).toHaveTextContent(
-      '16 / 20표',
-    );
-    expect(within(collection).queryByRole('progressbar')).toBeNull();
-    expect(within(collection).queryByText(/50표|10명/)).toBeNull();
-    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    openPanel(beforeFirst(state));
+    await screen.findByText('첫 리포트를 준비하고 있어요');
+    const notice = screen.getByRole('status');
+    expect(notice).toHaveTextContent('공개 예정11월 8일 (일) 오후 9시5일 뒤');
+    expect(screen.queryByRole('navigation')).toBeNull();
   },
 );
 
-it.each(['PREPARING', 'DELAYED'] as const)(
+it('says the first report is late without promising an older one', async () => {
+  openPanel(beforeFirst('DELAYED'));
+  await screen.findByText('첫 리포트가 늦어지고 있어요');
+  const notice = screen.getByRole('status');
+  expect(notice).not.toHaveTextContent('지난 리포트');
+  expect(screen.getByRole('region', { name: '지금까지' })).toBeVisible();
+});
+
+it('shows progress so far and the closest zones before the first report', async () => {
+  openPanel(beforeFirst('COLLECTING'));
+  const progress = await screen.findByRole('region', { name: '지금까지' });
+  expect(progress).toHaveTextContent('참여한 사람21명');
+  expect(progress).toHaveTextContent('모인 표95표');
+  expect(progress).toHaveTextContent('민심 급지 나온 곳2곳');
+  // One bar for the least-filled condition: cross-zone 16/20 (80%).
+  const row = within(
+    screen.getByRole('region', { name: '곧 민심 급지가 나오는 권역' }),
+  ).getByRole('button', { name: /권역 간 유효표 16 \/ 20표/ });
+  expect(row.querySelector('.ui-vote-progress-count')).toHaveTextContent(
+    '권역 간 유효표 16 / 20표',
+  );
+  expect(row).not.toHaveTextContent(/50표|10명/);
+});
+
+it('hides only the progress numbers when the map status fails', async () => {
+  openPanel(
+    beforeFirst('COLLECTING'),
+    undefined,
+    () => new Response(null, { status: 403 }),
+  );
+  expect(
+    await screen.findByText('첫 리포트를 준비하고 있어요'),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: '지금까지' })).toBeNull();
+  expect(
+    screen.getByRole('region', { name: '곧 민심 급지가 나오는 권역' }),
+  ).toBeVisible();
+  expect(screen.getByRole('button', { name: '비교하러 가기' })).toBeVisible();
+});
+
+it('waits for the progress numbers and draws the first screen in one step', async () => {
+  let release: () => void = () => {};
+  const gate = new Promise<void>((r) => {
+    release = r;
+  });
+  const { requests } = openPanel(
+    beforeFirst('COLLECTING'),
+    undefined,
+    async () => {
+      await gate;
+      return Response.json(mapStatusFixture);
+    },
+  );
+  await vi.waitFor(() => expect(requests).toContain('/api/v1/map/status'));
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '리포트를 불러오는 중이에요.',
+  );
+  release();
+  expect(await screen.findByText('첫 리포트를 준비하고 있어요')).toBeVisible();
+  expect(screen.getByRole('region', { name: '지금까지' })).toBeVisible();
+});
+
+it.each([
+  ['PREPARING', '이번 리포트를 준비하고 있어요.'],
+  ['DELAYED', '11월 29일 리포트가 늦어지고 있어요'],
+] as const)(
   'keeps published editions available while %s',
-  async (state) => {
-    const { user } = openPanel(() => weeklyReportListFixtures[state]);
+  async (state, status) => {
+    const { user, requests } = openPanel(() => weeklyReportListFixtures[state]);
     expect(await screen.findByText(latest.summary)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(status);
     await user.click(screen.getByRole('button', { name: '이전 리포트' }));
     expect(await screen.findByText(previous.summary)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(status);
+    expect(requests).not.toContain('/api/v1/map/status');
   },
 );
 

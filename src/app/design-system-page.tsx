@@ -31,6 +31,7 @@ export function DesignSystemPage() {
           <Button>시작하기</Button>
           <Button variant="Outline">이 권역 단지 비교하기</Button>
           <Button variant="Subtle">선택</Button>
+          <Button variant="Text">비교하러 가기</Button>
           <Button crown>선택했어요</Button>
           <Button disabled>비활성 버튼</Button>
         </div>

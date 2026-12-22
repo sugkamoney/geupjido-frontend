@@ -1,6 +1,7 @@
 import type { ComponentPropsWithRef } from 'react';
 
-export type ButtonVariant = 'Gradient' | 'Primary' | 'Outline' | 'Subtle';
+export type ButtonVariant =
+  'Gradient' | 'Primary' | 'Outline' | 'Subtle' | 'Text';
 export type ButtonProps = ComponentPropsWithRef<'button'> & {
   variant?: ButtonVariant;
   crown?: boolean;
