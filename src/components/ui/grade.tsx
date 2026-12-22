@@ -21,7 +21,7 @@ const stages: { value: GradeStageName; label: string; description: string }[] =
         '비교 결과가 충분히 쌓여 사용자 선택을 기준으로 정해졌습니다.',
     },
   ];
-/** Basis icon shown inside a chip: vote = house with heart, initial = house with won sign. */
+/** Basis icon shown in chips and the grade card: vote = house with heart, initial = table. */
 export type GradeChipIcon = 'vote' | 'initial';
 export function GradeChip({
   grade,
@@ -61,6 +61,7 @@ export function GradeCard({
   value,
   rankText,
   label = '민심급지',
+  icon,
   className = '',
   ...props
 }: ComponentPropsWithRef<'div'> & {
@@ -68,6 +69,7 @@ export function GradeCard({
   value: string;
   rankText: string;
   label?: string;
+  icon?: GradeChipIcon;
 }) {
   return (
     <div
@@ -80,7 +82,16 @@ export function GradeCard({
         src="/assets/images/house-screen.png"
         alt=""
       />
-      <span className="ui-grade-title">{label}</span>
+      <span className="ui-grade-title">
+        {icon && (
+          <span
+            className="ui-grade-card-icon"
+            data-icon={icon}
+            aria-hidden="true"
+          />
+        )}
+        {label}
+      </span>
       <span className="ui-grade-value">{value}</span>
       <span className="ui-grade-rank">{rankText}</span>
     </div>

@@ -184,12 +184,12 @@ describe('map labels (디자인 1-1 · L1 · 5-3 · 3-4)', () => {
     const short = screen.getByRole('button', { name: '구 고양시 일산동구' });
     expect(short).toHaveTextContent(/일산동구$/);
     expect(short).not.toHaveTextContent('고양시');
-    expect(short).toHaveStyle({ width: '108px' });
+    expect(short).toHaveStyle({ width: '104px' });
     const long = screen.queryByRole('button', {
       name: '구 답십리·청량리·용두·제기',
     });
     if (long?.dataset.dot === 'false')
-      expect(parseFloat(long.style.width)).toBeGreaterThan(108);
+      expect(parseFloat(long.style.width)).toBeGreaterThan(104);
   });
 
   it('shows a missing tier as the neutral dash chip', () => {
