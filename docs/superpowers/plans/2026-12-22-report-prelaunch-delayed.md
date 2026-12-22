@@ -41,7 +41,7 @@
 
 ### Task 3: Text 버튼, E2E, 문서
 
-**Files:** Modify `components/ui/button.tsx`, `ui.css`, `ui.test.tsx`, `design-system-page.tsx`, `e2e/report-shell.spec.ts`, 제품·구조 문서
+**Files:** Modify `components/ui/button.tsx`, `ui.css`, `design-system-page.tsx`, `e2e/report-shell.spec.ts`, 제품·구조 문서
 
 - [x] `ButtonVariant`에 `Text`를 추가하고 비교 버튼에 쓴다.
 - [x] 1920·1280에서 두 상태의 가로 넘침과 비교 버튼 접근을 E2E로 확인한다.
