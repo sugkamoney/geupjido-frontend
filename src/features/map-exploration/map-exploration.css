@@ -128,8 +128,8 @@
   z-index: 1;
 }
 .exploration-label {
-  /* 폭은 이름 길이로 정한다(인라인 style, model.ts labelWidth): 최소 108 = 4글자. */
-  width: 108px;
+  /* 폭은 이름 길이로 정한다(인라인 style, model.ts labelWidth): 최소 104 = 4글자. */
+  width: 104px;
   height: 53px;
 }
 .exploration-label-house {
@@ -484,7 +484,7 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
-  font: var(--type-body-14-regular);
+  font: var(--type-body-13-regular);
 }
 .exploration-data-note {
   margin: 0;

@@ -3,8 +3,6 @@ type ReportIconName =
   | 'sparkle'
   | 'earlier'
   | 'arrow-muted'
-  | 'grade-one'
-  | 'grade-light'
   | 'grade-dark'
   | 'grade-collecting';
 

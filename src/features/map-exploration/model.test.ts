@@ -90,11 +90,11 @@ describe('label name and width (디자인 1-1)', () => {
     );
   });
   it('fits four characters at the minimum and grows only for longer names', () => {
-    // padding 8 + chip 40 + gap 4 + name + padding 8, 한글 한 자 12px로 넉넉히 잡는다.
-    expect(LABEL_MIN_WIDTH).toBe(108);
-    expect(labelWidth('압구정')).toBe(108);
-    expect(labelWidth('일산동구')).toBe(108);
-    expect(labelWidth('서빙고·한강로')).toBeGreaterThan(108);
+    // padding 8 + chip 40 + gap 4 + name + padding 8, 한글 한 자 11px로 넉넉히 잡는다.
+    expect(LABEL_MIN_WIDTH).toBe(104);
+    expect(labelWidth('압구정')).toBe(104);
+    expect(labelWidth('일산동구')).toBe(104);
+    expect(labelWidth('서빙고·한강로')).toBeGreaterThan(104);
     expect(labelWidth('답십리·청량리·용두·제기')).toBeGreaterThan(
       labelWidth('서빙고·한강로'),
     );

@@ -235,7 +235,7 @@ test('desktop labels keep a four-character minimum width and the hover card draw
   test.skip(isMobile, 'hover card is desktop-only');
   await zoneView(page);
   const label = page.getByRole('button', { name: '권역 압구정', exact: true });
-  await expect.poll(async () => (await label.boundingBox())?.width).toBe(108);
+  await expect.poll(async () => (await label.boundingBox())?.width).toBe(104);
   await label.hover();
   const card = page.getByRole('tooltip');
   await expect(card).toContainText('압구정');

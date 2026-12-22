@@ -13,6 +13,7 @@ export function ZoneGradeCard({ zone }: { zone: Zone }) {
         grade={zone.grade}
         value={zone.value}
         label={zone.live ? '초기 급지' : undefined}
+        icon={zone.live ? 'initial' : 'vote'}
         rankText={
           zone.live ? zone.detail : '검토용 예시 · 실제 급지·순위 미연결'
         }
@@ -30,6 +31,7 @@ export function ZoneGradeCard({ zone }: { zone: Zone }) {
             : view.value
       }
       label={basisLabel[basis]}
+      icon={basis}
       rankText={view.detail}
       data-collecting={view.collecting || undefined}
     />

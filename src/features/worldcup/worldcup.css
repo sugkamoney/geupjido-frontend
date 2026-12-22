@@ -126,10 +126,8 @@
   font: var(--type-caption-12-medium);
   color: var(--text-secondary);
 }
-.worldcup-band.ui-grade[data-grade='1'] .worldcup-district,
-.worldcup-band.ui-grade[data-grade='4'] .worldcup-district,
-.worldcup-band.ui-grade[data-grade='5'] .worldcup-district {
-  color: var(--text-on-action);
+.worldcup-band.ui-grade[data-grade] .worldcup-district {
+  color: var(--text-primary);
 }
 .worldcup-band > div {
   display: flex;

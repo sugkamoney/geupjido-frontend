@@ -197,15 +197,14 @@
 
 .ui-grade {
   --grade-color: var(--map-grade-1);
-  --grade-text: var(--text-on-action);
+  /* Figma 12/22: every grade uses text/primary for contrast. */
+  --grade-text: var(--text-primary);
 }
 .ui-grade[data-grade='2'] {
   --grade-color: var(--map-grade-2);
-  --grade-text: var(--text-primary);
 }
 .ui-grade[data-grade='3'] {
   --grade-color: var(--map-grade-3);
-  --grade-text: var(--text-primary);
 }
 .ui-grade[data-grade='4'] {
   --grade-color: var(--map-grade-4);
@@ -241,14 +240,16 @@
   padding-inline: var(--space-8);
   font: var(--type-body-13-medium);
 }
-.ui-grade-chip-icon {
+.ui-grade-chip-icon,
+.ui-grade-card-icon {
   flex: none;
   width: 12px;
   height: 12px;
   background: currentColor;
   mask: url('/assets/icons/basis-price.svg') center / contain no-repeat;
 }
-.ui-grade-chip-icon[data-icon='vote'] {
+.ui-grade-chip-icon[data-icon='vote'],
+.ui-grade-card-icon[data-icon='vote'] {
   mask-image: url('/assets/icons/basis-vote.svg');
 }
 .ui-grade-chip[data-size='default'] .ui-grade-chip-icon {
@@ -262,8 +263,8 @@
   gap: var(--space-4);
   width: 328px;
   max-width: 100%;
-  min-height: 104px;
-  padding: 14px;
+  min-height: 108px;
+  padding: var(--space-16);
   overflow: hidden;
   border-radius: var(--radius-12);
   color: var(--grade-text);
@@ -305,22 +306,25 @@
   z-index: 2;
 }
 .ui-grade-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
   font: var(--type-body-15-semibold);
+}
+.ui-grade-card-icon {
+  width: 16px;
+  height: 16px;
 }
 .ui-grade-value {
   font: var(--type-title-24);
 }
 .ui-grade-rank {
+  color: var(--text-secondary);
   font: var(--type-caption-12-regular);
   overflow-wrap: anywhere;
 }
 .ui-grade-card:not([data-grade]) {
   --grade-text: var(--text-primary);
-}
-.ui-grade-card:not([data-grade]) .ui-grade-rank,
-.ui-grade-card[data-grade='2'] .ui-grade-rank,
-.ui-grade-card[data-grade='3'] .ui-grade-rank {
-  color: var(--text-secondary);
 }
 .ui-grade-stage {
   width: 328px;

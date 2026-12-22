@@ -41,6 +41,31 @@ export function DesignSystemPage() {
           {grades.map((grade) => (
             <GradeChip key={grade} grade={grade} value={`${grade}.3`} />
           ))}
+          <GradeChip value="—" />
+        </div>
+        {(['initial', 'vote'] as const).map((icon) => (
+          <div className="ds-row" key={icon}>
+            {grades.map((grade) => (
+              <GradeChip
+                key={grade}
+                grade={grade}
+                value={`${grade}.3`}
+                icon={icon}
+                size="default"
+              />
+            ))}
+            <GradeChip value="—" icon={icon} size="default" />
+          </div>
+        ))}
+        <div className="ds-row">
+          {grades.map((grade) => (
+            <GradeChip
+              key={grade}
+              grade={grade}
+              value={`${grade}.3`}
+              icon="initial"
+            />
+          ))}
         </div>
         <div className="ds-grid">
           {grades.map((grade) => (
@@ -48,9 +73,17 @@ export function DesignSystemPage() {
               key={grade}
               grade={grade}
               value={`${grade}.3`}
+              label="초기 급지"
+              icon="initial"
               rankText="162개 권역 중 94위"
             />
           ))}
+          <GradeCard
+            value="모으는 중"
+            label="민심 급지"
+            icon="vote"
+            rankText="표가 더 모이면 급지가 나와요"
+          />
         </div>
         <div className="ds-grid">
           <GradeStage stage="Collecting" />

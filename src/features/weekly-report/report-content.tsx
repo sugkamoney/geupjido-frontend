@@ -122,14 +122,7 @@ function ReportGrade({
   format?: TierFormat;
 }) {
   const grade = value === undefined ? undefined : tierGrade(value);
-  const icon =
-    grade === undefined
-      ? 'grade-collecting'
-      : grade === 1
-        ? 'grade-one'
-        : grade === 2 || grade === 3
-          ? 'grade-dark'
-          : 'grade-light';
+  const icon = grade === undefined ? 'grade-collecting' : 'grade-dark';
   return (
     <span
       className={

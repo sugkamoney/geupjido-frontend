@@ -31,6 +31,9 @@
   gap: var(--space-16);
   align-items: center;
 }
+.ds-row + .ds-row {
+  margin-top: var(--space-12);
+}
 .ds-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 328px), 1fr));

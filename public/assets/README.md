@@ -73,9 +73,9 @@ root width/height와 path를 보존한다. `MapSurface`의 해당 slot에서 사
 
 ## 급지 기준 자산
 
-| 파일                  | Figma node                 | 용도                    |
-| --------------------- | -------------------------- | ----------------------- |
-| icons/basis-price.svg | 914:2554, Icon/Basis/Price | 14×14, 초기 급지 아이콘 |
-| icons/basis-vote.svg  | 914:2547, Icon/Basis/Vote  | 14×14, 민심 급지 아이콘 |
+| 파일                  | Figma node                 | 용도                        |
+| --------------------- | -------------------------- | --------------------------- |
+| icons/basis-price.svg | 914:2554, Icon/Basis/Price | 14×14, 초기 급지(표) 아이콘 |
+| icons/basis-vote.svg  | 914:2547, Icon/Basis/Vote  | 14×14, 민심 급지 아이콘     |
 
-export의 프레임 배경만 빼고 path·viewBox는 그대로 두었다. 스위치(20)·라벨 칩(12)·상세 칩(14)·마우스 카드 줄(16)에서 CSS mask로 써 색을 각 위치의 글자색으로 정한다. 토스트 아이콘(934:4949)은 `src/features/map-basis/assets/basis-swap.svg`에 있다.
+export의 프레임 배경만 빼고 path·viewBox는 그대로 두었다. 스위치(20)·라벨 칩(12)·상세 칩(14)·마우스 카드 줄(16)에서 CSS mask로 써 색을 각 위치의 글자색으로 정한다. 급지 카드(16)도 같은 자산을 쓴다. 상태 카드의 초기 아이콘은 같은 원본의 16×16 export `src/features/map-status/assets/basis-initial.svg`다. 토스트 아이콘(934:4949)은 `src/features/map-basis/assets/basis-swap.svg`에 있다.

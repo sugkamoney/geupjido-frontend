@@ -52,14 +52,14 @@ export function labelName(item: Pick<MapLabel, 'kind' | 'name'>) {
 }
 /**
  * 라벨 폭 = 좌우 여백 8·8 + 급지 칩 40 + 간격 4 + 이름 폭. 이름 폭은 한글·한자
- * 한 자를 12px(12px 글꼴의 1em, 실제 글꼴보다 넉넉함), 그 밖의 글자를 7.5px로 잡는다.
- * 최소 폭은 4글자 이름이 들어가는 108px이고, 그보다 긴 이름만 늘어난다.
+ * 한 자를 11px(실제 글꼴 약 10.4px보다 넉넉함), 그 밖의 글자를 7.5px로 잡는다.
+ * 최소 폭은 4글자 이름이 들어가는 104px(Figma Map/Label, 12/22)이고, 그보다 긴 이름만 늘어난다.
  */
 const LABEL_CHROME = 8 + 40 + 4 + 8;
 const wide = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af\u4e00-\u9fff]/;
 const textWidth = (text: string) =>
-  [...text].reduce((sum, ch) => sum + (wide.test(ch) ? 12 : 7.5), 0);
-export const LABEL_MIN_WIDTH = LABEL_CHROME + 4 * 12;
+  [...text].reduce((sum, ch) => sum + (wide.test(ch) ? 11 : 7.5), 0);
+export const LABEL_MIN_WIDTH = LABEL_CHROME + 4 * 11;
 export function labelWidth(name: string) {
   return Math.max(LABEL_MIN_WIDTH, Math.ceil(LABEL_CHROME + textWidth(name)));
 }
