@@ -125,6 +125,56 @@ test('hides only the bubble when a panel leaves no room at 900', async ({
   expect((await rectOf(voteButton(page)))!.x).toBeGreaterThan(panel.right);
 });
 
+test('the bubble sways 4 without moving the box that decides its room', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'The vote entry is desktop-only.');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/');
+  await expect(bubble(page)).toBeVisible();
+  // The fallback font is wider; a late swap would move the resting box.
+  await page.evaluate(() => document.fonts.ready);
+  const painted = bubble(page).locator('span');
+  /** Stops the sway at `time` and reads both boxes. */
+  const at = (time: number) =>
+    painted.evaluate((node, currentTime) => {
+      const [sway] = node.getAnimations();
+      sway?.pause();
+      if (sway) sway.currentTime = currentTime;
+      const timing = sway?.effect?.getTiming();
+      return {
+        painted: node.getBoundingClientRect().x,
+        resting: node.parentElement!.getBoundingClientRect().x,
+        duration: timing?.duration,
+        iterations: timing?.iterations,
+      };
+    }, time);
+  const start = await at(0);
+  const middle = await at(1200);
+  expect(start).toMatchObject({ duration: 2400, iterations: Infinity });
+  expect(start.painted).toBe(start.resting);
+  expect(middle.resting).toBe(start.resting);
+  expect(middle.painted - start.painted).toBeCloseTo(-4, 2);
+
+  // At the edge of its room beside the ranking (454 + 8 + 4), both ends of the
+  // sway agree.
+  await page.getByRole('button', { name: '랭킹', exact: true }).click();
+  await expect(page.locator('.shell-left-panel')).toBeVisible();
+  for (const time of [0, 1200]) {
+    await page.setViewportSize({ width: 924, height: 720 });
+    await expect(bubble(page)).toBeVisible();
+    await at(time);
+    await page.setViewportSize({ width: 923, height: 720 });
+    await expect(bubble(page)).toBeHidden();
+    await page.setViewportSize({ width: 924, height: 720 });
+    await expect(bubble(page)).toBeVisible();
+  }
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await painted.evaluate((node) => node.getAnimations().length)).toBe(0);
+});
+
 const overlaps = (
   a: { x: number; y: number; right: number; bottom: number },
   b: { x: number; y: number; right: number; bottom: number },

@@ -142,6 +142,15 @@ describe('vote bubble room', () => {
     expect(voteBubbleBlocked(box(60, 159, 450, 205), map, [])).toBe(true);
   });
 
+  it('keeps the 4 of its sway free on the left', () => {
+    const panel = (right: number) => [box(400, 16, right, 704)];
+    const bubble = box(782, 159, 1172, 205);
+    expect(voteBubbleBlocked(bubble, map, panel(770))).toBe(false);
+    expect(voteBubbleBlocked(bubble, map, panel(771))).toBe(true);
+    expect(voteBubbleBlocked(box(84, 159, 474, 205), map, [])).toBe(false);
+    expect(voteBubbleBlocked(box(83, 159, 473, 205), map, [])).toBe(true);
+  });
+
   it('ignores obstacles above or below the bubble', () => {
     expect(
       voteBubbleBlocked(box(782, 159, 1172, 205), map, [

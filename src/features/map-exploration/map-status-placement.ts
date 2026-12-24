@@ -144,16 +144,21 @@ export function placeMapStatusChip(map: Box, obstacles: Box[]) {
   return best;
 }
 
+// How far left the painted bubble sways from its resting box (map-vote-sway).
+const bubbleSway = 4;
+
 /**
  * The Map/Vote Bubble sits left of the button and may reach past the slot.
  * It is blocked when it leaves the map (inset 16) or meets any obstacle.
+ * `bubble` is the resting box, so the answer never depends on the sway.
  */
 export function voteBubbleBlocked(bubble: Box, map: Box, obstacles: Box[]) {
-  if (bubble.left < map.left + inset || bubble.top < map.top) return true;
+  const left = bubble.left - bubbleSway;
+  if (left < map.left + inset || bubble.top < map.top) return true;
   return obstacles.some(
     (box) =>
       box.left - gap < bubble.right &&
-      box.right + gap > bubble.left &&
+      box.right + gap > left &&
       box.top - gap < bubble.bottom &&
       box.bottom + gap > bubble.top,
   );

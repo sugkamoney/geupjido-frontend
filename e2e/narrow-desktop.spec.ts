@@ -341,11 +341,13 @@ test('only the screen width picks the chip, also while the popover is open', asy
     await page.setViewportSize({ width, height: 900 });
     await expect.poll(layout, `${width}`).toEqual(expected);
     await expect(page.locator(parts.popover)).toBeVisible();
-    const { chip } = await boxes(page);
-    expect([chip!.x + chip!.width, chip!.y], `${width}`).toEqual([
-      width - 16,
-      16,
-    ]);
+    // The chip can step aside for a frame while the switch is still moving.
+    await expect
+      .poll(async () => {
+        const { chip } = await boxes(page);
+        return chip && [chip.x + chip.width, chip.y];
+      }, `${width}`)
+      .toEqual([width - 16, 16]);
   }
   // 768–1100 keeps its review layout until it has a design.
   await page.setViewportSize({ width: 1100, height: 900 });

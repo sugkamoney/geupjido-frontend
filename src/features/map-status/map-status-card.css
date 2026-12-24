@@ -386,28 +386,30 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .map-vote-button::before {
-    animation: none;
-  }
-}
-
-/* Figma Map/Vote Bubble (926:2330): always 12 left of the button. */
+/* Figma Map/Vote Bubble (926:2330): always 12 left of the button. This box
+   rests in place for the room check (map-status-slot.tsx); only the painted
+   child sways, by the 4 that voteBubbleBlocked keeps free on the left. */
 .map-vote-bubble {
   position: absolute;
   inset-block-start: 50%;
   inset-inline-end: calc(100% + var(--space-12));
   margin: 0;
+  translate: 0 -50%;
+}
+
+.map-vote-bubble > span {
+  position: relative;
+  display: block;
   padding: var(--space-12) var(--space-16);
   border-radius: var(--radius-12);
   background: var(--bg-bubble);
   color: var(--text-on-action);
   font: var(--type-body-15-semibold);
   white-space: nowrap;
-  translate: 0 -50%;
+  animation: map-vote-sway 2.4s ease-in-out infinite;
 }
 
-.map-vote-bubble::after {
+.map-vote-bubble > span::after {
   position: absolute;
   inset-block-start: calc(50% - 7px);
   /* Fully outside: the translucent fills must not overlap. */
@@ -422,4 +424,17 @@
 /* The slot hides only the bubble when it would cover a shell obstacle. */
 [data-vote-bubble-hidden] .map-vote-bubble {
   visibility: hidden;
+}
+
+@keyframes map-vote-sway {
+  50% {
+    translate: -4px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-vote-button::before,
+  .map-vote-bubble > span {
+    animation: none;
+  }
 }

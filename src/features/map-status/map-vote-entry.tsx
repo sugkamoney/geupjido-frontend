@@ -19,7 +19,7 @@ export function MapVoteEntry({
   return (
     <div className="map-vote">
       <p className="map-vote-bubble" id={bubbleId}>
-        {voteBubbleText}
+        <span>{voteBubbleText}</span>
       </p>
       <button
         type="button"
