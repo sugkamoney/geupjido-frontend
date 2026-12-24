@@ -18,7 +18,7 @@
 | 소비 지점 | 바뀌는 것 |
 | --- | --- |
 | [`map-surface.tsx`](../../src/features/map-exploration/map-surface.tsx) | 라벨 칩 값·색·기준 아이콘, 중심 점·선택 면 색, 마우스 카드의 켜진 줄, 지도 고지 문구(`민심 급지 · 서비스 데이터`) |
-| [`zone-detail-basis.tsx`](../../src/features/map-exploration/zone-detail-basis.tsx) | 권역 상세 급지 카드, 단지 순위 안내, 급지 출처 안내 |
+| [`zone-detail-basis.tsx`](../../src/features/map-exploration/zone-detail-basis.tsx) | 권역 상세 급지 카드, 초기 급지 안내 줄. 기준은 context가 아니라 `basis` prop으로 받는다. 목록 부제는 기준과 상관없다 |
 | [`search-results.tsx`](../../src/features/search/search-results.tsx) | 구·권역 결과의 급지 칩 |
 
 ## 데이터: 두 기준의 표시값을 함께 만든다
@@ -100,7 +100,7 @@ basis 아이콘은 export의 프레임 배경을 빼고 아이콘 path와 14×14
 | RTL | `map-status-slot.test.tsx` | 놓인 스위치는 피하고 숨긴 스위치(`data-placed="false"`)는 장애물에서 제외 |
 | RTL | `live-page.test.tsx` | 라벨 칩·상세 카드·순위 안내·상태 카드 기준 전환, 상태 재요청 없음 |
 | 단위 | `label-grade-chip.test.tsx`, `detail-basis-origin.test.tsx` | 숫자 전환·되돌리기·`—`·동작 줄이기, 목록에서 연 상세의 기준 |
-| E2E | `e2e/pc-behavior.spec.ts` | 목록에서 연 상세, 목록 스크롤 유지, 프레임별 숫자·색 전환 |
+| E2E | `e2e/pc-behavior.spec.ts` | 목록에서 연 상세, 목록 스크롤 유지, 숫자(가짜 시계)와 색(전환을 멈추고 시각 지정)의 0.45초 전환 |
 | E2E | `e2e/map-basis.spec.ts` | 1920×1080·1280×720 패널 없음/권역/랭킹+권역 위치와 충돌 없음, 기준 전환 시 라벨·마우스 카드·상세·상태 카드·고지, 모으는 중, 토스트 위치·사라짐, 팝오버 열린 채 전환, 키보드, 모바일 미노출 |
 
 ## 알려진 한계

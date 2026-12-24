@@ -148,6 +148,17 @@ test('ranking keeps its place except for another grade tab', async ({
   expect(await top()).toBe(400);
   await page.getByRole('button', { name: /^2급지/ }).click();
   await expect.poll(top).toBe(0);
+
+  // The note over the collecting list leaves and returns with each load.
+  await page.getByRole('button', { name: /^모으는 중/ }).click();
+  const note = page.locator('.ranking-note');
+  await expect(note).toBeVisible();
+  await scroll.evaluate((node) => (node.scrollTop = 200));
+  await page.getByLabel('지역', { exact: true }).selectOption('SEOUL');
+  await expect(page.getByRole('button', { name: /랭킹 권역/ })).toHaveCount(2);
+  await page.getByLabel('지역', { exact: true }).selectOption('ALL');
+  await expect(page.getByRole('button', { name: /랭킹 권역/ })).toHaveCount(30);
+  expect(await top()).toBe(200);
 });
 
 test('the complex list keeps its place on a row press and a basis switch', async ({
@@ -168,7 +179,13 @@ test('the complex list keeps its place on a row press and a basis switch', async
   // The basis note under the grade card leaves and the list grows.
   await page.getByRole('radio', { name: '민심 급지' }).click();
   await expect(page.getByText(/초기 급지는 표가 모이기 전/)).toHaveCount(0);
-  await page.waitForTimeout(100);
+  // The list's ResizeObserver runs before the second frame.
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
   expect(await top()).toBe(500);
   await page.getByRole('button', { name: '권역 모으는권역' }).click();
   await expect(
@@ -177,56 +194,111 @@ test('the complex list keeps its place on a row press and a basis switch', async
   await expect.poll(top).toBe(0);
 });
 
-/** Text and color of one label chip on every frame until 600ms after a click. */
-const record = (page: Page, label: string) =>
-  page.evaluate(
-    ({ label }) =>
-      new Promise<{ at: number; text: string; color: string }[]>((resolve) => {
-        const chip = document.querySelector(
-          `[aria-label="${label}"] .ui-grade-chip`,
-        )!;
-        const frames: { at: number; text: string; color: string }[] = [];
-        document
-          .querySelector<HTMLElement>('[role="radio"][aria-label="민심 급지"]')!
-          .click();
-        const start = performance.now();
-        requestAnimationFrame(function step(now) {
-          frames.push({
-            at: now - start,
-            text: chip.textContent!,
-            color: getComputedStyle(chip).backgroundColor,
-          });
-          if (now - start < 600) requestAnimationFrame(step);
-          else resolve(frames);
-        });
-      }),
-    { label },
-  );
+const chip = (page: Page, label: string) =>
+  page.getByRole('button', { name: label }).locator('.ui-grade-chip');
 
-test('switching the basis counts label numbers and fades chip colors', async ({
+/** Stops the page's timers and animation frames; runFor moves them. */
+const freeze = async (page: Page) => {
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 1000);
+};
+
+/** 0.45s and 1 - (1 - t)^3, from the PC HTML. */
+const DURATION = 450;
+const eased = (from: number, to: number, at: number) =>
+  from + (to - from) * (1 - (1 - at / DURATION) ** 3);
+
+/**
+ * Switches to the vote basis and reads the chip's fades at set times instead
+ * of on live frames, so a slow machine reads the same colors.
+ */
+const fades = (page: Page, label: string, times: number[]) =>
+  chip(page, label).evaluate(async (node, times) => {
+    document
+      .querySelector<HTMLElement>('[role="radio"][aria-label="민심 급지"]')!
+      .click();
+    // React renders the click in a microtask, before the next frame.
+    for (let turn = 0; turn < 10; turn++) await null;
+    const animations = node.getAnimations() as CSSTransition[];
+    animations.forEach((animation) => animation.pause());
+    return {
+      properties: animations.map((item) => item.transitionProperty).sort(),
+      colors: times.map((time) => {
+        animations.forEach((animation) => (animation.currentTime = time));
+        return getComputedStyle(node)
+          .backgroundColor.match(/[\d.]+/g)!
+          .slice(0, 3)
+          .map(Number);
+      }),
+    };
+  }, times);
+
+test('switching the basis counts label numbers for 0.45s', async ({ page }) => {
+  await freeze(page);
+  const number = chip(page, '권역 예시권역');
+  await expect(number).toHaveText('5.1');
+  await page.getByRole('radio', { name: '민심 급지' }).click();
+  let elapsed = 0;
+  for (const at of [80, 160, 320]) {
+    await page.clock.runFor(at - elapsed);
+    elapsed = at;
+    // One frame (16ms) and the rounding to one decimal.
+    const slack = eased(5.1, 1.4, at - 17) - eased(5.1, 1.4, at) + 0.05;
+    const shown = Number(await number.textContent());
+    expect(Math.abs(shown - eased(5.1, 1.4, at)), `${at}ms`).toBeLessThan(
+      slack + 0.001,
+    );
+  }
+  await page.clock.runFor(DURATION - elapsed + 34);
+  await expect(number).toHaveText('1.4');
+});
+
+test('switching the basis fades chip colors on the same curve', async ({
   page,
 }) => {
-  const frames = await record(page, '권역 예시권역');
-  expect(frames.at(-1)!.text).toBe('1.4');
-  const between = frames.filter(
-    ({ text }) => Number(text) > 1.4 && Number(text) < 5.1,
-  );
-  expect(between.length).toBeGreaterThan(2);
-  expect(new Set(frames.map(({ color }) => color)).size).toBeGreaterThan(3);
+  const { properties, colors } = await fades(page, '권역 예시권역', [
+    0,
+    150,
+    300,
+    DURATION,
+  ]);
+  // Both grades write in white, so only the background fades.
+  expect(properties).toEqual(['background-color']);
+  const [from, early, late, to] = colors as number[][];
+  expect(from).not.toEqual(to);
+  for (const [at, color] of [
+    [150, early!],
+    [300, late!],
+  ] as const)
+    color.forEach((channel, index) =>
+      expect(
+        Math.abs(channel - eased(from![index]!, to![index]!, at)),
+        `${at}ms`,
+      ).toBeLessThanOrEqual(2),
+    );
 });
 
 test('a label without a grade fades its color but never counts', async ({
   page,
 }) => {
-  const frames = await record(page, '권역 모으는권역');
-  expect(new Set(frames.map(({ text }) => text))).toEqual(new Set(['—']));
-  expect(new Set(frames.map(({ color }) => color)).size).toBeGreaterThan(3);
+  await freeze(page);
+  const { properties, colors } = await fades(page, '권역 모으는권역', [
+    0,
+    150,
+    DURATION,
+  ]);
+  expect(properties).toEqual(['background-color', 'color']);
+  expect(new Set(colors.map(String)).size).toBe(3);
+  for (let frame = 0; frame < 6; frame++) {
+    expect(await chip(page, '권역 모으는권역').textContent()).toBe('—');
+    await page.clock.runFor(100);
+  }
 });
 
 test('reduced motion swaps numbers and colors at once', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const frames = await record(page, '권역 예시권역');
-  expect(new Set(frames.slice(1).map(({ text }) => text)).size).toBe(1);
-  expect(new Set(frames.slice(1).map(({ color }) => color)).size).toBe(1);
-  expect(frames.at(-1)!.text).toBe('1.4');
+  await freeze(page);
+  const { properties } = await fades(page, '권역 예시권역', []);
+  expect(properties).toEqual([]);
+  expect(await chip(page, '권역 예시권역').textContent()).toBe('1.4');
 });
