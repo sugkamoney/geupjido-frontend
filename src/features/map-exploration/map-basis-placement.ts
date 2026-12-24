@@ -2,7 +2,7 @@ import { statusChip } from './map-status-placement';
 import type { Box } from './use-shell-obstacles';
 
 const inset = 16;
-const gap = 8;
+export const gap = 8;
 
 type Size = { width: number; height: number };
 

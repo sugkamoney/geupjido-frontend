@@ -43,6 +43,7 @@ const parts = {
   detail: '.shell-detail',
   search: '.ui-search-field',
   basis: '.map-basis-switch',
+  toast: '.map-basis-toast',
   chip: '.map-status-summary',
   popover: '.map-status-panel',
   vote: '.map-vote-button',
@@ -470,23 +471,67 @@ test('the collecting note keeps one line and its gaps at every panel width', asy
   }
 });
 
-test('the basis toast stays clear of the detail under a dropped switch', async ({
+for (const width of [1101, 1172, 1173, 1280, 1300, 1440, 1919]) {
+  test(`the basis toast covers no other part at ${width}`, async ({ page }) => {
+    // Reduced motion: the toast appears in place without the slide-in.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto('/');
+    await ready(page);
+    await visitPanelSets(page, async (panels) => {
+      for (const [name, text] of [
+        ['민심 급지', '민심 급지를 보고 있어요회색은 모으는 중이에요'],
+        ['초기 급지', '초기 급지를 보고 있어요'],
+      ] as const) {
+        const at = `${width} ${panels} ${name}`;
+        await page.getByRole('radio', { name }).click();
+        await expect(page.locator(parts.toast)).toHaveText(text);
+        const found = await boxes(page);
+        const { toast, basis, search, vote } = found;
+        expectNoOverlap(found, at);
+        expect(toast!.y - basis!.y - basis!.height, at).toBe(12);
+        // Search and detail share the left limit: 8 right of the detail.
+        expect(toast!.x, at).toBeGreaterThanOrEqual(search!.x);
+        const right = toast!.x + toast!.width;
+        expect(right, at).toBeLessThanOrEqual(vote!.x - 8);
+        // It leaves the switch's center only as far as those limits ask.
+        const centered = basis!.x + basis!.width / 2 - toast!.width / 2;
+        const limited = Math.max(
+          search!.x,
+          Math.min(centered, vote!.x - 8 - toast!.width),
+        );
+        expect(Math.abs(toast!.x - limited), at).toBeLessThanOrEqual(1);
+      }
+    });
+  });
+}
+
+test('the basis toast is centered again outside the narrow widths', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 1101, height: 720 });
+  await page.setViewportSize({ width: 1280, height: 1080 });
   await page.goto('/');
   await ready(page);
   await openZone(page);
   await openRanking(page);
-  await expect.poll(async () => (await boxes(page)).basis?.y).toBe(68);
-  await page.getByRole('radio', { name: '민심 급지' }).click();
-  const toast = page.locator('.map-basis-toast');
-  await expect(toast).toBeVisible();
-  const box = (await toast.boundingBox())!;
-  const { detail, vote } = await boxes(page);
-  expect(box.x).toBeGreaterThanOrEqual(detail!.x + detail!.width + 8);
-  expect(box.x + box.width).toBeLessThanOrEqual(vote!.x);
+  const vote = page.getByRole('radio', { name: '민심 급지' });
+  const initial = page.getByRole('radio', { name: '초기 급지' });
+  /** How far the toast's center is from the switch's. */
+  const offset = async () => {
+    const { toast, basis } = await boxes(page);
+    return toast && basis
+      ? Math.abs(toast.x + toast.width / 2 - basis.x - basis.width / 2)
+      : null;
+  };
+  await vote.click();
+  await expect.poll(offset).toBeGreaterThan(8);
+  for (const width of [1920, 1100]) {
+    await page.setViewportSize({ width, height: 1080 });
+    await initial.click();
+    await vote.click();
+    await expect.poll(offset, `${width}`).toBeLessThanOrEqual(1);
+  }
 });
 
 test('the timeline intro picture is not cropped by the narrow panel', async ({

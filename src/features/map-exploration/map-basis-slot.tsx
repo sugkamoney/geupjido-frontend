@@ -3,6 +3,7 @@ import { isNarrowDesktop } from '../../components/app-shell/use-shell-layout';
 import { MapBasisSwitch, MapBasisToast } from '../map-basis/basis-switch';
 import type { MapBasis } from '../map-basis/model';
 import {
+  gap,
   placeBasisSwitch,
   placeNarrowBasisSwitch,
 } from './map-basis-placement';
@@ -23,12 +24,15 @@ const obstacleSelector = [
   '.exploration-map-status',
 ];
 const chipSelector = '.map-status[data-chip] .map-status-summary';
+const voteSelector = '.map-vote-button';
 // The switch itself is observed so a late font swap re-centers it. Only the
 // chip's width is read, never its place: the status slot avoids this switch.
+// The vote button's place limits the toast, which the status slot ignores.
 const selector = [
   ...panelSelector,
   ...obstacleSelector,
   chipSelector,
+  voteSelector,
   '.map-basis-switch',
 ];
 
@@ -54,8 +58,10 @@ export function MapBasisSlot({
         .map((node) => node.getBoundingClientRect());
     const [search] = boxes([searchSelector]);
     const [chip] = boxes([chipSelector]);
+    const [vote] = boxes([voteSelector]);
+    const narrow = isNarrowDesktop();
     const next =
-      search && isNarrowDesktop()
+      search && narrow
         ? placeNarrowBasisSwitch(
             map,
             { width, height },
@@ -75,8 +81,17 @@ export function MapBasisSlot({
     slot.style.top = `${next.top}px`;
     slot.toggleAttribute(
       'data-below-search',
-      isNarrowDesktop() && !!search && map.top + next.top > search.top,
+      narrow && !!search && map.top + next.top > search.top,
     );
+    // The toast stays between the search's left edge and the vote button.
+    const center = map.left + next.left + width / 2;
+    const limit = (name: string, x?: number) => {
+      if (narrow && x !== undefined)
+        slot.style.setProperty(name, `${x - center}px`);
+      else slot.style.removeProperty(name);
+    };
+    limit('--basis-toast-start', search?.left);
+    limit('--basis-toast-end', vote && vote.left - gap);
   });
   return (
     <div
