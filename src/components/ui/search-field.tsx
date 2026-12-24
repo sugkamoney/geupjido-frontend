@@ -36,7 +36,7 @@ export function SearchField({
         }}
         type="search"
         aria-label={label}
-        placeholder={props.placeholder ?? '권역·단지·구 검색'}
+        placeholder={props.placeholder ?? '권역, 구, 단지 검색'}
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
       />

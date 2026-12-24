@@ -600,7 +600,7 @@ describe('live exploration route', () => {
     ).toBeVisible();
 
     fireEvent.click(screen.getByRole('radio', { name: '초기 급지' }));
-    expect(card()).toHaveTextContent('초기 급지2.110개 권역 중 2위');
+    expect(card()).toHaveTextContent('초기 급지2.110곳 중 2위');
     expect(probe).toHaveTextContent('initial ready');
     // The status query key has no basis; switching never refetches it.
     expect(request).toHaveBeenCalledTimes(statusRequests);
