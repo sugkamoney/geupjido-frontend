@@ -31,7 +31,9 @@
     --shell-panel: 340px;
     --shell-detail: 320px;
     --shell-search: 300px;
+    /* The design's widths. map-basis-slot.tsx raises them to the drawn ones. */
     --shell-chip: 115px;
+    --shell-basis: 158px;
   }
   .app-shell[data-panel-open='true'] {
     --shell-detail-x: calc(var(--shell-rail) + var(--shell-panel) + 16px);
@@ -45,17 +47,13 @@
   }
 }
 @media (min-width: 1101px) and (max-width: 1919px) {
-  /* The chip shows a loading or error text instead of the basis name. */
-  .app-shell:has(.map-status[data-chip-message]) {
-    --shell-chip: 160px;
-  }
   .app-shell .shell-search-row {
     /* Up to the chip: 8, chip, 16. */
     --search-alone: calc(
       100% - var(--shell-search-x) - var(--shell-chip) - 24px
     );
-    /* Up to the switch beside it: 158 and another 8. */
-    --search-beside: calc(var(--search-alone) - 166px);
+    /* Up to the switch beside it: the switch and another 8. */
+    --search-beside: calc(var(--search-alone) - var(--shell-basis) - 8px);
     /* Under 160 the switch drops below the search (map-basis-placement.ts),
        which then takes its room: the product is 0 or less from 160 up and
        larger than any row below it. */

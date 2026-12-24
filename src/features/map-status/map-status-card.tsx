@@ -348,7 +348,6 @@ export function MapStatusCard({
       ref={root}
       className="map-status"
       data-chip={chip || undefined}
-      data-chip-message={!!chipMessage || undefined}
       onKeyDown={(event) => {
         event.stopPropagation();
         if (open) dismissOnEscape(event.nativeEvent);

@@ -157,17 +157,30 @@ test('the bubble sways 4 without moving the box that decides its room', async ({
   expect(middle.resting).toBe(start.resting);
   expect(middle.painted - start.painted).toBeCloseTo(-4, 2);
 
-  // At the edge of its room beside the ranking (454 + 8 + 4), both ends of the
-  // sway agree.
+  // At the edge of its room beside the ranking (8 and the sway's 4), both ends
+  // of the sway agree. The edge follows from how wide this system draws the text.
   await page.getByRole('button', { name: '랭킹', exact: true }).click();
   await expect(page.locator('.shell-left-panel')).toBeVisible();
+  const near = 960;
+  await page.setViewportSize({ width: near, height: 720 });
+  const spare = () =>
+    page.evaluate(() => {
+      const box = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect();
+      return (
+        box('.map-vote-bubble').left - box('.shell-left-panel').right - 8 - 4
+      );
+    });
+  await expect.poll(spare).toBeLessThan(near / 2);
+  await expect(bubble(page)).toBeVisible();
+  const edge = near - Math.floor(await spare());
   for (const time of [0, 1200]) {
-    await page.setViewportSize({ width: 924, height: 720 });
+    await page.setViewportSize({ width: edge, height: 720 });
     await expect(bubble(page)).toBeVisible();
     await at(time);
-    await page.setViewportSize({ width: 923, height: 720 });
+    await page.setViewportSize({ width: edge - 1, height: 720 });
     await expect(bubble(page)).toBeHidden();
-    await page.setViewportSize({ width: 924, height: 720 });
+    await page.setViewportSize({ width: edge, height: 720 });
     await expect(bubble(page)).toBeVisible();
   }
 

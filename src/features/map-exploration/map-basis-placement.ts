@@ -3,6 +3,8 @@ import type { Box } from './use-shell-obstacles';
 
 const inset = 16;
 export const gap = 8;
+/** The switch as the design's font draws it here. */
+export const basisSwitchWidth = 158;
 
 type Size = { width: number; height: number };
 
