@@ -88,9 +88,9 @@ type WorldcupSource = { api: WorldcupApi; label: string; timeline: … };
 ```
 `proceed()`는 `feedback`에서는 남은 시간을 건너뛰고, `end`에서는 다음 대진을 불러온다. `stops: false`면 지금 흐름 그대로다.
 
-- [ ] `flow.ts` 테스트: `endAfter`(9·10·20·30·59·60), `toastAfter`(20·30·40·50), `railGoal(0)` = `30판 결과까지` 0/30, `railGoal(29)` = 29/30, `railGoal(30)` = `60판 결과까지` 0/30, `railGoal(60)` = 30/30
-- [ ] `seen-results.ts` 테스트: 같은 날 두 번째는 본 것, 다음 날은 안 본 것, `localStorage`가 던져도 페이지 안에서 기억
-- [ ] hook 테스트(`stops: true`). 일반 게임은 먼저 `progress`를 읽고, 10판을 마칠 때마다 다시 읽는다:
+- [x] `flow.ts` 테스트: `endAfter`(9·10·20·30·59·60), `toastAfter`(20·30·40·50), `railGoal(0)` = `30판 결과까지` 0/30, `railGoal(29)` = 29/30, `railGoal(30)` = `60판 결과까지` 0/30, `railGoal(60)` = 30/30
+- [x] `seen-results.ts` 테스트: 같은 날 두 번째는 본 것, 다음 날은 안 본 것, `localStorage`가 던져도 페이지 안에서 기억
+- [x] hook 테스트(`stops: true`). 일반 게임은 먼저 `progress`를 읽고, 10판을 마칠 때마다 다시 읽는다:
   - 10판째 → `end: 'ten'`, `proceed()` 전에는 POST가 없다
   - 20판째 → `toast: 20`과 함께 다음 게임으로 자동 진행
   - 30판째 → `end: 'thirty'` / 60판째 → `end: 'sixty'`이고 POST가 없다
@@ -100,9 +100,9 @@ type WorldcupSource = { api: WorldcupApi; label: string; timeline: … };
   - 권역 비교 10판째 → `end: 'zone'`, `progress`를 읽지 않음
   - `feedback`에서 `proceed()` 두 번 → 한 판만 넘어감
   - `stops: false` → 기존 테스트가 모두 그대로 통과
-- [ ] `fixture-api.ts`: 기존 `FixtureScenario` 7개를 지키고 `end10`·`end20`·`end30`·`end60`(각 판 직전), `r30`·`r60`·`none`을 더한다. 결과는 `thirtyRecord`·`sixtyRecord`와 같은 모양의 고정값이다.
-- [ ] 예시 경로가 서버 타임라인을 읽지 않는지 확인한다. `exploration-page.tsx`의 `worldcupSource.api` 분기를 `live`로 바꾼다.
-- [ ] `pnpm check`와 전체 E2E를 통과시키고 커밋한다. 이 PR에서 사용자 화면은 바뀌지 않는다.
+- [x] `fixture-api.ts`: 기존 `FixtureScenario` 7개를 지키고 `end10`·`end20`·`end30`·`end60`(각 판 직전), `r30`·`r60`·`none`을 더한다. 결과는 `thirtyRecord`·`sixtyRecord`와 같은 모양의 고정값이다.
+- [x] 예시 경로가 서버 타임라인을 읽지 않는지 확인한다. `exploration-page.tsx`의 `worldcupSource.api` 분기를 `live`로 바꾼다.
+- [x] `pnpm check`와 전체 E2E를 통과시키고 커밋한다. 이 PR에서 사용자 화면은 바뀌지 않는다.
 
 ---
 

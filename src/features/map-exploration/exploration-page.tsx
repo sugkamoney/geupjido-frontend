@@ -13,6 +13,7 @@ import { WorldcupDialog } from '../worldcup/worldcup-dialog';
 import { Timeline, TimelineFilters } from '../worldcup/timeline';
 import {
   fixtureWorldcupSource,
+  withNavigation,
   type WorldcupSource,
   type TimelineEntry,
   type Match,
@@ -126,7 +127,7 @@ export function ExplorationPage({
     setOwnTimeline((rows) => [
       {
         id: `own-${crypto.randomUUID()}`,
-        match,
+        match: withNavigation(match, data.zones),
         picked: choice,
         author: '나',
         time: '방금',
@@ -171,7 +172,7 @@ export function ExplorationPage({
     (searchZone?.id === zoneId ? searchZone : undefined) ??
     (selectedZone?.id === zoneId ? selectedZone : undefined);
   const liveTimeline = useLiveTimeline(
-    worldcupSource.api,
+    live ? worldcupSource.api : undefined,
     timelineFilter === 'zone' ? zone?.id : undefined,
     revision,
   );
@@ -369,9 +370,7 @@ export function ExplorationPage({
         {...(live ? { ...rankingSlot, ...reportSlot } : {})}
         onWorldcupStart={(origin) => openWorldcup(origin)}
         timelineVisible={
-          worldcupSource.api
-            ? liveTimeline.visible
-            : worldcupSource.timeline.visible
+          live ? liveTimeline.visible : worldcupSource.timeline.visible
         }
         timelineHeader={
           <TimelineFilters
@@ -381,7 +380,7 @@ export function ExplorationPage({
           />
         }
         timeline={
-          live && worldcupSource.api ? (
+          live ? (
             <LiveTimeline
               filter={timelineFilter}
               model={liveTimeline}

@@ -1,6 +1,6 @@
 # 월드컵 실제 API 구조와 검증
 
-> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.5 · 갱신: 2026-12-24
+> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.6 · 갱신: 2026-12-24
 
 제품 기준은 [월드컵 SDD](../product/specs/worldcup/README.md), 구현 선택의 근거는 [ADR-009](../history/ADR-009-worldcup-server-game-state.md)다. develop `0b545035` 기반의 지정 Orca worktree에서 FE만 변경했다. 코드 작성·수정은 100% AI다. 최초 인계는 구현·검증까지였고, 후속 사용자 요청으로 커밋·push·develop 대상 PR 생성까지 승인됐다. merge는 포함하지 않는다.
 
@@ -10,13 +10,17 @@
 - `api/validation.ts`: 모든 네트워크 JSON을 unknown으로 받아 카드(급지1.0~5.9)·고정10판·연속 확정 기록·다음 판·완료·좌우 합100 또는 비공개 null·진행 수·목록을 검증한다. 계약 오류는 예시값으로 복구하지 않는다. 카드의 `zoneId`·`regionCode`·`initialTier`는 서버가 이 값을 저장하기 전에 만든 게임에서 `null`이다. `initialTier`가 `null`이면 `zoneTier`로 대신하지 않는다.
 - `api/client.ts`: 상대 `/api/v1/worldcup`와 `credentials: 'include'`, `cache: 'no-store'`, AbortSignal을 사용한다. 서버 오류 메시지를 그대로 UI에 노출하지 않고 status/code를 구분한다. 요청 전·응답·JSON 해석 후 취소를 확인한다.
 - 30판·60판 결과(`GET /results/30`, `/results/60`)는 `api.result30`·`api.result60`으로 읽는다. 계산은 서버가 하고 프런트는 값끼리 맞는지만 확인한다. 30판은 `state`가 `READY`일 때만 `tendency`와 `alignedPercent`가 있다. 60판은 대표 유형이 있을 때만 이름·강도가 있고 이미지를 저장할 수 있으며, 지표는 입지·신축·대단지·가치 순서의 4개다. 화면에 쓰지 않는 유형별 점수(`types`)는 읽지 않는다. 아직 판이 모자라면 409 `RESULT_NOT_READY`, 오늘 기록이 없으면 404 `RESULT_NOT_FOUND`다. 이 값을 보여 주는 화면은 아직 없다.
-- `live-source.ts`: 실제 API capability를 제공한다. 예시 loadMatch/submit으로 fallback하면 명시적으로 실패한다. `source.ts`의 기존 cursor source와 `/worldcup?scenario=`는 검토용이다.
-- `use-live-worldcup.ts`: 세션별 게임 snapshot, 일반/권역 scope, 제출 잠금, 불확실한 응답 복구, 피드백/다음 판 타이머, 날짜 경계를 소유한다. `use-worldcup.ts`는 실제 source면 이 hook을 선택하고 예시 흐름도 유지한다.
+- `live-source.ts`: 실제 서버를 부르는 `WorldcupApi`를 화면에 넘긴다. 예시 데이터로 대신하지 않는다.
+- `fixture-api.ts`: 예시 경로(`/worldcup?scenario=`, `/map-exploration/fixtures`)가 쓰는 `WorldcupApi`다. 서버 계약과 같은 모양의 게임·진행·결과를 페이지 메모리에만 두고 서버를 부르지 않는다. 그래서 예시 경로도 실제와 같은 hook으로 움직이고, 권역 비교 시작 조건(단지 5곳)과 하루 60판 한도도 같다. 새로고침하면 처음으로 돌아간다. `scenario` 값은 `mixed`(기본)·`hidden`·`unavailable`·`failure`·`pending`·`sparse`·`long`과, 각 판을 고르기 직전에서 시작하는 `end10`·`end20`·`end30`·`end60`, 30판을 마친 `r30`, 60판을 마친 `r60`, 60판을 모두 넘겨 유형이 없는 `none`이다. 서버 계약에는 비율을 숨기는 이유가 하나뿐이라 `unavailable`은 `hidden`과 같게 보인다.
+- `source.ts`: 화면이 받는 `WorldcupSource`(`api`, 안내 문구, 예시 타임라인)를 정한다. `api`는 늘 있으므로 실제 경로인지는 `ExplorationPage`의 `live`로 구분한다. 예시 경로는 서버 타임라인을 읽지 않는다.
+- `use-live-worldcup.ts`: 세션별 게임 snapshot, 일반/권역 scope, 제출 잠금, 불확실한 응답 복구, 피드백/다음 판 타이머, 날짜 경계를 소유한다. 실제 경로와 예시 경로가 함께 쓰는 하나뿐인 진행 hook이다.
+- `flow.ts`: 오늘 판 수로 다음 화면(`endAfter`), 지나가는 알림(`toastAfter`), 진행판의 목표와 10칸(`railGoal`, `railCells`)을 정하는 순수 함수다.
+- `seen-results.ts`: 오늘 30판·60판 결과를 보았는지 `localStorage`에 한국 날짜로 남긴다. 저장이 막히면 페이지 메모리에만 남긴다. 날짜는 서버가 준 값을 쓴다.
 - `use-live-data.ts`, `live-data.tsx`: 진행·타임라인 읽기, scope별 취소, 오류·빈 목록·재시도, 타임라인 이동의 로컬 취소·오류 UI를 담당한다. 실제 상세 조회·이동의 권위와 최신 탐색 취소는 ExplorationPage가 소유한다. 페이지 성공 revision·재진입·1분 주기·window focus에서 재조회한다. 전체 선택5건 미만이면 타임라인 영역을 숨긴다.
 - `worldcup-dialog.tsx`: 기존 native dialog·Button·CloseButton·토큰·집/왕관 자산을 재사용한다. 실제 카드에 대표 거래·계약일을 표시하고 예시 역·소개는 표시하지 않는다.
 - `ExplorationPage`: 모달 진입 scope·페이지 My Picks·읽기 refresh revision과 타임라인 이동 요청을 소유한다. 실제 지도 메뉴/권역 상세를 활성화하고 실제 source에는 예시 본인 타임라인을 추가하지 않는다.
 
-게임 카드에는 zoneId/좌표가 없다. 이 카드의 권역 정보는 표시용이며 navigationZone을 만들지 않는다. 타임라인에는 실제 zoneId가 있으므로 지도 source.loadZone으로 좌표·geometry를 확인한 다음 기존 선택 경계로 이동한다. 급지 없는 타임라인 행에 임의 급지를 표시하지 않는다.
+게임 카드에는 권역 ID만 있고 좌표가 없다. 실제 경로에서는 이 카드로 지도를 옮기지 않으며 `navigationZone`을 만들지 않는다. 예시 경로는 페이지가 가진 예시 권역에서 같은 ID를 찾아 `navigationZone`을 붙이므로(`withNavigation`), 내 선택 줄을 눌러도 그 권역이 열린다. 서버 타임라인에는 실제 zoneId가 있으므로 지도 source.loadZone으로 좌표·geometry를 확인한 다음 기존 선택 경계로 이동한다. 급지 없는 타임라인 행에 임의 급지를 표시하지 않는다.
 
 ## 게임 흐름과 경합
 
@@ -27,6 +31,19 @@
 5. 네트워크·응답 검증 실패로 결과가 불확실하면 재시도에서 먼저 current를 읽는다. 같은 snapshot의 같은 선택/넘김이 저장됐으면 재전송 없이 성공을 확인한다. 다른 확정 기록·다른 게임이면 최신 진행으로 돌아가며 본인 새 선택으로 세지 않는다. 미저장일 때만 같은 요청을 보낸다. 시작 응답 유실도 재시도 GET으로 이미 생성된 게임을 찾는다.
 6.10판 완료 후 피드백 시간을 마치면 최신 current를 확인하고 다음 게임을 시작한다. 다른 탭에서 이미 시작한 미완료 게임이 있으면 그것을 이어간다. 일일 한도에 도달하면 자동 생성/재전송을 멈춘다.
 7. 한국 날짜는 Asia/Seoul로 비교한다. 일반 조회·시작·재시도 GET이 자정을 가로지르면 새 날짜 current를 읽는다. 열린 전날 카드도 다음 입력 전에 다시 읽고 투표하지 않는다. 권역 비교는 날짜로 초기화하지 않는다.
+
+### 10판마다 멈추는 단계
+
+hook은 `{ reduced, stops }`를 받는다. `stops: false`면 위 6번처럼 10판 뒤 바로 다음 게임으로 이어지고 `/progress`를 읽지 않는다. **지금은 모든 화면이 `stops: false`를 넘긴다.** `stops: true`는 월드컵 새 창이 쓸 흐름이며 단위 테스트로만 확인했다.
+
+| 때 | `stops: true`일 때 |
+|---|---|
+| 일반 월드컵을 열 때 | `/progress`를 먼저 읽는다. 60판이면 `current`만 읽고 `end: 'sixty'`, 30판이고 그날 30판 결과를 본 적이 없으면 `end: 'thirty'`, 그 밖에는 대진 |
+| 10판째를 저장한 뒤 | `/progress`를 다시 읽는다. 10·30·60판이면 `end`에서 멈추고, 20·40·50판이면 `toast`와 함께 다음 게임으로 간다 |
+| 권역 비교 10판째 뒤 | `/progress`를 읽지 않고 `end: 'zone'` |
+| `/progress`를 읽지 못함 | 결과 화면만 건너뛰고 대진으로 이어진다. 판 수(`done`)는 비워 둔다 |
+
+판 수는 서버의 `completedRounds`(넘긴 판 포함)를 기준으로 하고, 게임 안에서는 저장된 기록 수를 더해 센다. `end`에서는 게임을 새로 시작하지 않는다. `proceed()`는 `feedback`에서는 남은 시간을 건너뛰고 `end`에서는 다음 대진을 부르며, 잇달아 불러도 한 번만 움직인다. `stops`는 진행 도중에 바뀌어도 되고, 그때 게임을 다시 읽지 않는다.
 
 서버는 외부 game ID·version·startedAt을 제공하지 않는다. 프론트는 10판 snapshot과 이미 확인한 선택/넘김 기록으로 변경을 확인한다. 서로 다른 두 게임의 snapshot이 완전히 같고 기존 확정 기록도 구분되지 않는 극단적 경합은 클라이언트만으로 식별할 수 없다. 다중 탭에서 조회와 PUT 사이의 원자적 게임 버전 조건이 필요해지면 BE 계약 보완을 검토한다.
 
@@ -84,6 +101,7 @@ PR10은 최종 재확인(2026-11-20)에도 OPEN이다. 부모의 ResizeObserver 
 | 1.2 | 2026-11-20 | 실제 개발 Origin CORS 확인·5.x 카드 급지 검증 보완 |
 | 1.3 | 2026-11-20 | E2E 생성 HTML의 개발 서버 새로고침 간섭 차단 |
 | 1.5 | 2026-12-24 | 30판·60판 결과 API와 카드의 초기 급지·권역·지역 값 추가 |
+| 1.6 | 2026-12-24 | 예시 경로도 같은 진행 hook을 쓰도록 메모리 `WorldcupApi`로 교체, 10판마다 멈추는 단계 추가 |
 
 ## PR 제출
 

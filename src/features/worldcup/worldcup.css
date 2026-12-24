@@ -157,18 +157,6 @@
   margin: 2px 0 0;
   font: var(--type-body-13-medium);
 }
-.worldcup-apartment .worldcup-station {
-  color: var(--text-tertiary);
-  font: var(--type-caption-12-medium-18);
-}
-.worldcup-description {
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-tertiary);
-  font: var(--type-caption-12-medium);
-}
 .worldcup-card .ui-button:disabled {
   opacity: 1;
 }
@@ -503,9 +491,6 @@
   }
 }
 @media (max-width: 767px) and (max-height: 740px) {
-  .worldcup-station {
-    display: none;
-  }
   .worldcup-picks {
     min-height: 100px;
     padding: 8px 12px;
