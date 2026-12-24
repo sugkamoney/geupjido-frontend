@@ -3,12 +3,17 @@ import { createWorldcupApi, WorldcupApiError } from './client';
 import {
   parseGame,
   parseProgress,
+  parseSixtyResult,
+  parseThirtyResult,
   parseTimeline,
   parseZones,
+  WorldcupContractError,
 } from './validation';
 import {
   gameRecord,
   progressRecord,
+  sixtyRecord,
+  thirtyRecord,
   timelineRecord,
   zoneSelectionRecord,
 } from './test-data';
@@ -110,4 +115,138 @@ it('accepts fractional fifth-grade cards and rejects tiers outside the five grad
     expect(parseGame(withTier(tier)).matchups[0]!.left.zoneTier).toBe(tier);
   for (const tier of [0.9, 5.91, 6, NaN, Infinity])
     expect(() => parseGame(withTier(tier))).toThrow();
+});
+
+it('accepts a missing initial tier and rejects initial tiers outside the five grade bands', () => {
+  const withInitialTier = (initialTier: number | null) => {
+    const game = gameRecord();
+    game.matchups[0]!.left.initialTier = initialTier;
+    return game;
+  };
+  for (const tier of [null, 1, 5.9])
+    expect(parseGame(withInitialTier(tier)).matchups[0]!.left.initialTier).toBe(
+      tier,
+    );
+  for (const tier of [0.9, 6.0, NaN])
+    expect(() => parseGame(withInitialTier(tier))).toThrow(
+      WorldcupContractError,
+    );
+});
+it('keeps the zone and region of a card and allows older games without them', () => {
+  const game = gameRecord();
+  game.matchups[0]!.left.zoneId = null;
+  game.matchups[0]!.left.regionCode = null;
+  const { left, right } = parseGame(game).matchups[0]!;
+  expect([left.zoneId, left.regionCode]).toEqual([null, null]);
+  expect([right.zoneId, right.regionCode]).toEqual(['zone-a', 'seoul']);
+});
+
+const noComparison = {
+  comparableRounds: 0,
+  alignedRounds: 0,
+  differentRounds: 0,
+  tendency: null,
+  alignedPercent: null,
+};
+it.each([
+  thirtyRecord(),
+  thirtyRecord({
+    state: 'INSUFFICIENT',
+    comparableRounds: 9,
+    alignedRounds: 6,
+    differentRounds: 3,
+    sameZoneRounds: 16,
+    tendency: null,
+    alignedPercent: null,
+  }),
+  thirtyRecord({
+    ...noComparison,
+    state: 'NO_COMPARABLE',
+    sameZoneRounds: 25,
+  }),
+  thirtyRecord({
+    ...noComparison,
+    state: 'ALL_SKIPPED',
+    selectedRounds: 0,
+    skippedRounds: 30,
+    sameZoneRounds: 0,
+  }),
+])('reads a 30-round result in state $state as the server sent it', (value) => {
+  expect(parseThirtyResult(value)).toEqual(value);
+});
+it.each([
+  ['a missing tendency', { tendency: null }],
+  ['a missing percent', { alignedPercent: null }],
+  ['a percent above 100', { alignedPercent: 100.1 }],
+  ['a split that does not add up', { comparableRounds: 22 }],
+  ['picks and skips that are not 30 rounds', { skippedRounds: 6 }],
+  ['a percent without enough rounds', { state: 'INSUFFICIENT' }],
+  ['an unknown state', { state: 'DONE' }],
+])('rejects a 30-round result with %s', (_name, overrides) => {
+  expect(() => parseThirtyResult({ ...thirtyRecord(), ...overrides })).toThrow(
+    WorldcupContractError,
+  );
+});
+
+const noType = {
+  representativeType: null,
+  representativeLabel: null,
+  strength: null,
+  shareImageAvailable: false,
+};
+it('reads a 60-round result with and without a representative type', () => {
+  const result = parseSixtyResult(sixtyRecord());
+  expect(result).toMatchObject({
+    representativeType: 'LOCATION',
+    strength: 'CLEAR',
+    shareImageAvailable: true,
+  });
+  expect(result.metrics.map((m) => m.metric)).toEqual([
+    'LOCATION',
+    'NEW_BUILD',
+    'LARGE_COMPLEX',
+    'VALUE',
+  ]);
+  expect(parseSixtyResult(sixtyRecord(noType))).toMatchObject(noType);
+});
+const metrics = sixtyRecord().metrics;
+it.each([
+  ['metrics in another order', { metrics: [...metrics].reverse() }],
+  ['only three metrics', { metrics: metrics.slice(1) }],
+  [
+    'a percent on a metric without enough rounds',
+    {
+      metrics: [{ ...metrics[0], state: 'INSUFFICIENT' }, ...metrics.slice(1)],
+    },
+  ],
+  [
+    'no percent on a ready metric',
+    { metrics: [{ ...metrics[0], percent: null }, ...metrics.slice(1)] },
+  ],
+  ['a type without its strength', { strength: null }],
+  ['a share image without a type', { ...noType, shareImageAvailable: true }],
+  ['an unknown type', { representativeType: 'RIVER' }],
+  ['picks and skips that are not 60 rounds', { skippedRounds: 0 }],
+])('rejects a 60-round result with %s', (_name, overrides) => {
+  expect(() => parseSixtyResult({ ...sixtyRecord(), ...overrides })).toThrow(
+    WorldcupContractError,
+  );
+});
+it('requests both results and reports one that is not ready yet by its code', async () => {
+  const fetcher = vi.fn(async (url: string) =>
+    url.endsWith('/30')
+      ? new Response(JSON.stringify(thirtyRecord()))
+      : new Response('{"code":"RESULT_NOT_READY"}', { status: 409 }),
+  );
+  vi.stubGlobal('fetch', fetcher);
+  const api = createWorldcupApi(),
+    signal = new AbortController().signal;
+  expect((await api.result30(signal)).state).toBe('READY');
+  await expect(api.result60(signal)).rejects.toEqual(
+    new WorldcupApiError(409, 'RESULT_NOT_READY'),
+  );
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+    '/api/v1/worldcup/results/30',
+    '/api/v1/worldcup/results/60',
+  ]);
 });

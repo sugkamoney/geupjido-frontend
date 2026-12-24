@@ -177,6 +177,74 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/worldcup/selections/map': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 내 선택 지도 권역별 누적 비교·선택·표시 단계 조회 */
+    get: operations['get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/worldcup/selections/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 내 월드컵 선택 기록과 대진별 조회 시점 같은 선택 비율 조회 */
+    get: operations['get_1'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/worldcup/results/60': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 오늘 월드컵 60판의 개인 성향과 네 지표 조회 */
+    get: operations['getToday'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/worldcup/results/30': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 오늘 월드컵 30판의 초기 급지 순서 비교 결과 조회 */
+    get: operations['getToday_1'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/worldcup/progress': {
     parameters: {
       query?: never;
@@ -185,7 +253,7 @@ export interface paths {
       cookie?: never;
     };
     /** 오늘 일반 월드컵 진행 판과 남은 판 조회 */
-    get: operations['get'];
+    get: operations['get_2'];
     put?: never;
     post?: never;
     delete?: never;
@@ -383,12 +451,19 @@ export interface components {
       name?: string;
       cityName?: string;
       zoneName?: string;
+      /** @description 게임 생성 당시의 현재 공개 급지 */
       zoneTier?: number;
       /** Format: int32 */
       households?: number;
       /** Format: int32 */
       approvalYear?: number;
       representativeSale?: components['schemas']['RepresentativeSale'];
+      /** @description 게임 생성 당시 권역 ID. 이전 형식의 게임에서는 null */
+      zoneId?: string | null;
+      /** @description 게임 생성 당시 광역 지역 코드. 이전 형식의 게임에서는 null */
+      regionCode?: string | null;
+      /** @description 서비스의 초기 편집 급지. 이전 형식의 게임에서는 null */
+      initialTier?: number | null;
     };
     RepresentativeSale: {
       exclusiveAreaSquareMeters?: number;
@@ -470,6 +545,241 @@ export interface components {
     };
     WorldcupTimelineResponse: {
       items?: components['schemas']['Entry'][];
+    };
+    /** @description 익명 방문자의 전체 기간 권역 간 선택을 누적한 지도 통계 */
+    WorldcupSelectionMapResponse: {
+      /** @description 현재 지도에 표시되는 서비스 권역 전체. 비교가 없는 권역도 0회로 포함 */
+      zones?: components['schemas']['Zone'][];
+    };
+    Zone: {
+      /** @description 기존 지도 API 권역 ID */
+      zoneId?: string;
+      /**
+       * Format: int64
+       * @description 다른 권역과 실제로 비교한 누적 판 수
+       */
+      comparisonCount?: number;
+      /**
+       * Format: int64
+       * @description 해당 권역 단지를 선택한 누적 판 수
+       */
+      selectionCount?: number;
+      /**
+       * Format: int32
+       * @description 선택 수 / 비교 수 × 100, 정수 반올림. 비교 0판이면 null
+       */
+      selectionRatePercent?: number | null;
+      /**
+       * @description 반올림 전 비율과 비교 판 수로 정한 지도 표시 단계
+       * @enum {string}
+       */
+      band?:
+        | 'NO_COMPARISON'
+        | 'LOW_SAMPLE'
+        | 'BELOW_30'
+        | 'FROM_30_TO_BELOW_70'
+        | 'AT_LEAST_70';
+      /** @description 저표본 회색 권역에 표시할 선택 경험 점의 기준 */
+      hasSelection?: boolean;
+    };
+    /** @description 일반 월드컵에서 실제로 고른 개인 대진 최근 100건의 페이지 */
+    WorldcupPersonalHistoryResponse: {
+      /**
+       * Format: int32
+       * @description 1부터 시작하는 요청 페이지
+       */
+      page?: number;
+      /**
+       * Format: int32
+       * @description 한 페이지 항목 수. 항상 3
+       */
+      pageSize?: number;
+      /**
+       * Format: int32
+       * @description 전체 또는 권역 필터에 맞는 최신 최대 100건의 수
+       */
+      totalCount?: number;
+      /**
+       * Format: int32
+       * @description 3건씩 나눈 전체 페이지 수. 기록이 없으면 0
+       */
+      totalPages?: number;
+      items?: components['schemas']['Entry'][];
+    };
+    MetricResponse: {
+      /**
+       * @description 지표 코드
+       * @enum {string}
+       */
+      metric?: 'LOCATION' | 'NEW_BUILD' | 'LARGE_COMPLEX' | 'VALUE';
+      /**
+       * Format: int32
+       * @description 비교 가능한 선택 수 n
+       */
+      eligibleRounds?: number;
+      /**
+       * Format: int32
+       * @description 지표 방향으로 선택한 수 m
+       */
+      supportingRounds?: number;
+      /**
+       * Format: int32
+       * @description 숫자 표시 최소 비교 판 수
+       */
+      minimumRounds?: number;
+      /**
+       * @description 숫자 표시 가능 또는 비교 판 부족
+       * @enum {string}
+       */
+      state?: 'READY' | 'INSUFFICIENT';
+      /** @description m/n × 100. 비교 판 부족이면 null */
+      percent?: number | null;
+    };
+    TypeScoreResponse: {
+      /**
+       * @description 유형 코드
+       * @enum {string}
+       */
+      type?:
+        | 'LOCATION'
+        | 'NEW_BUILD'
+        | 'LARGE_COMPLEX'
+        | 'HIDDEN_VALUE'
+        | 'SEOUL'
+        | 'METRO_AREA';
+      /** @description 유형 한글 이름 */
+      label?: string;
+      /**
+       * Format: int32
+       * @description 판별 조건을 만족한 대진 수 n
+       */
+      eligibleRounds?: number;
+      /**
+       * Format: int32
+       * @description 그 유형을 지지하는 선택 수 m
+       */
+      supportingRounds?: number;
+      /** @description (2m-n)/(n+5), 소수 넷째 자리 표시. 선별은 반올림 전 값 사용 */
+      score?: number;
+      /** @description m/n × 100. n=0이면 null */
+      supportPercent?: number | null;
+    };
+    /** @description 오늘 일반 월드컵 1~60판의 여섯 성향과 네 지표 */
+    WorldcupSixtyRoundResultResponse: {
+      /**
+       * Format: date
+       * @description 서버가 판단한 한국 날짜
+       */
+      date?: string;
+      /**
+       * Format: int32
+       * @description 진행 판 수. 선택과 건너뛰기를 합쳐 60
+       */
+      resultRounds?: number;
+      /**
+       * Format: int32
+       * @description 실제 선택한 판 수
+       */
+      selectedRounds?: number;
+      /**
+       * Format: int32
+       * @description 건너뛴 판 수
+       */
+      skippedRounds?: number;
+      /**
+       * @description 근거 m이 1 이상인 유형 중 점수 1위. 모두 0이면 null
+       * @enum {string|null}
+       */
+      representativeType?:
+        | 'LOCATION'
+        | 'NEW_BUILD'
+        | 'LARGE_COMPLEX'
+        | 'HIDDEN_VALUE'
+        | 'SEOUL'
+        | 'METRO_AREA'
+        | null;
+      /** @description 대표 유형의 한글 이름. 대표 유형이 없으면 null */
+      representativeLabel?: string | null;
+      /**
+       * @description 대표 유형의 n>=5, 지지율>=70%면 CLEAR, 아니면 EARLY. 유형이 없으면 null
+       * @enum {string|null}
+       */
+      strength?: 'CLEAR' | 'EARLY' | null;
+      /** @description 결과 화면 안내 문구 */
+      headline?: string;
+      /** @description 대표 유형이 있을 때만 성향 이미지 저장 버튼 표시 */
+      shareImageAvailable?: boolean;
+      /** @description 정해진 순서의 여섯 유형별 근거와 점수 */
+      types?: components['schemas']['TypeScoreResponse'][];
+      /** @description 입지·신축·대단지·가치 순서의 네 지표 */
+      metrics?: components['schemas']['MetricResponse'][];
+    };
+    /** @description 오늘 일반 월드컵 1~30판의 초기 급지 순서 비교 결과 */
+    WorldcupThirtyRoundResultResponse: {
+      /**
+       * Format: date
+       * @description 서버가 판단한 한국 날짜
+       */
+      date?: string;
+      /**
+       * Format: int32
+       * @description 결과 범위의 진행 판 수. 선택과 건너뛰기를 합쳐 30
+       */
+      resultRounds?: number;
+      /**
+       * Format: int32
+       * @description 첫 30판에서 실제 선택한 판 수
+       */
+      selectedRounds?: number;
+      /**
+       * Format: int32
+       * @description 첫 30판에서 건너뛴 판 수
+       */
+      skippedRounds?: number;
+      /**
+       * Format: int32
+       * @description 서로 다른 권역·서로 다른 초기 급지에서 실제 선택한 판 수
+       */
+      comparableRounds?: number;
+      /**
+       * Format: int32
+       * @description 초기 급지가 높은 쪽을 선택한 판 수
+       */
+      alignedRounds?: number;
+      /**
+       * Format: int32
+       * @description 초기 급지가 낮은 쪽을 선택한 판 수
+       */
+      differentRounds?: number;
+      /**
+       * Format: int32
+       * @description 같은 권역 대진이라 급지 비교에서 제외한 판 수
+       */
+      sameZoneRounds?: number;
+      /**
+       * Format: int32
+       * @description 양쪽 초기 급지가 같아 제외한 판 수
+       */
+      sameTierRounds?: number;
+      /**
+       * Format: int32
+       * @description 한쪽 이상 초기 급지가 없어 제외한 판 수
+       */
+      missingInitialTierRounds?: number;
+      /**
+       * @description 비교 가능 판의 표본 상태
+       * @enum {string}
+       */
+      state?: 'READY' | 'INSUFFICIENT' | 'ALL_SKIPPED' | 'NO_COMPARABLE';
+      /**
+       * @description 10판 이상일 때만 제공하는 급지 순서 선택 경향
+       * @enum {string|null}
+       */
+      tendency?: 'ALIGNED' | 'MIXED' | 'DIFFERENT' | null;
+      /** @description 같게 ÷ 비교 가능 판 × 100. 비교 가능 판이 10판 미만이면 null */
+      alignedPercent?: number | null;
+      /** @description 상태와 경향에 따른 화면 안내 문구 */
+      headline?: string;
     };
     WorldcupDailyProgressResponse: {
       /** Format: date */
@@ -1125,6 +1435,142 @@ export interface operations {
     };
   };
   get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: {
+        gjd_uid?: string;
+      };
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorldcupSelectionMapResponse'];
+        };
+      };
+    };
+  };
+  get_1: {
+    parameters: {
+      query?: {
+        page?: number;
+        zoneId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: {
+        gjd_uid?: string;
+      };
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 개인 기록 페이지 또는 무쿠키 빈 목록 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorldcupPersonalHistoryResponse'];
+        };
+      };
+      /** @description 잘못된 페이지 또는 빈 권역 ID */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorResponse'];
+        };
+      };
+    };
+  };
+  getToday: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: {
+        gjd_uid?: string;
+      };
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 60판 결과 또는 같은 날 결과 재조회 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorldcupSixtyRoundResultResponse'];
+        };
+      };
+      /** @description 익명 방문 기록 없음 */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorResponse'];
+        };
+      };
+      /** @description 오늘 일반 월드컵 60판 미완료 */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorResponse'];
+        };
+      };
+    };
+  };
+  getToday_1: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: {
+        gjd_uid?: string;
+      };
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 30판 결과 또는 같은 날 결과 재조회 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorldcupThirtyRoundResultResponse'];
+        };
+      };
+      /** @description 익명 방문 기록 없음 */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorResponse'];
+        };
+      };
+      /** @description 오늘 일반 월드컵 30판 미완료 */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorResponse'];
+        };
+      };
+    };
+  };
+  get_2: {
     parameters: {
       query?: never;
       header?: never;

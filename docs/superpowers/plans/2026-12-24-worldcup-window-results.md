@@ -60,9 +60,9 @@
 - `WorldcupApi.result30(signal): Promise<ThirtyResult>`, `result60(signal): Promise<SixtyResult>`
 - 테스트 데이터 `thirtyRecord(overrides?)`, `sixtyRecord(overrides?)`
 
-- [ ] 개발 서버 OpenAPI를 저장하고 `pnpm api:generate`를 돌린다. 2026-12-24 기준 기존 스키마에서 바뀐 것은 `MatchCard`뿐이다. 다른 변경이 보이면 멈추고 보고한다.
-- [ ] 실패하는 테스트를 쓴다: 네 `state`가 그대로 읽힘 / `READY`인데 `tendency`나 `alignedPercent`가 `null`이면 `WorldcupContractError` / `comparableRounds !== alignedRounds + differentRounds`면 오류 / `metrics`가 입지·신축·대단지·가치 순서의 4개가 아니면 오류 / `INSUFFICIENT` 지표에 `percent`가 있으면 오류 / 409 `RESULT_NOT_READY`가 `WorldcupApiError`로 옴 / `initialTier: null` 허용, 0.9와 6.0은 거부
-- [ ] 구현하고 `pnpm vitest run src/features/worldcup/api`가 통과하는지 본 뒤 커밋한다.
+- [x] 개발 서버 OpenAPI를 저장하고 `pnpm api:generate`를 돌린다. 2026-12-24 기준 기존 스키마에서 바뀐 것은 `MatchCard`뿐이다. 다른 변경이 보이면 멈추고 보고한다.
+- [x] 실패하는 테스트를 쓴다: 네 `state`가 그대로 읽힘 / `READY`인데 `tendency`나 `alignedPercent`가 `null`이면 `WorldcupContractError` / `comparableRounds !== alignedRounds + differentRounds`면 오류 / `metrics`가 입지·신축·대단지·가치 순서의 4개가 아니면 오류 / `INSUFFICIENT` 지표에 `percent`가 있으면 오류 / 409 `RESULT_NOT_READY`가 `WorldcupApiError`로 옴 / `initialTier: null` 허용, 0.9와 6.0은 거부
+- [x] 구현하고 `pnpm vitest run src/features/worldcup/api`가 통과하는지 본 뒤 커밋한다.
 
 ### Task 2: 한 가지 진행 hook과 멈춤 단계
 

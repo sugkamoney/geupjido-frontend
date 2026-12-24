@@ -3,8 +3,14 @@ type Schema = components['schemas'];
 /** Deployed OpenAPI omits required/null annotations. Validated refinements follow BE docs. */
 export type GameCard = Omit<
   Required<Schema['MatchCard']>,
-  'representativeSale'
-> & { representativeSale: Required<Schema['RepresentativeSale']> };
+  'representativeSale' | 'zoneId' | 'regionCode' | 'initialTier'
+> & {
+  representativeSale: Required<Schema['RepresentativeSale']>;
+  /** These three are null in games stored before the server kept them. */
+  zoneId: string | null;
+  regionCode: string | null;
+  initialTier: number | null;
+};
 export type GameRound = Omit<Required<Schema['Round']>, 'left' | 'right'> & {
   left: GameCard;
   right: GameCard;
@@ -44,3 +50,26 @@ export type LiveTimelineEntry = Omit<
   'left' | 'right'
 > & { left: TimelineCandidate; right: TimelineCandidate };
 export type LiveTimeline = { items: LiveTimelineEntry[] };
+type ThirtySchema = Required<Schema['WorldcupThirtyRoundResultResponse']>;
+export type ThirtyResult = Omit<ThirtySchema, 'tendency' | 'alignedPercent'> & {
+  tendency: 'ALIGNED' | 'MIXED' | 'DIFFERENT' | null;
+  alignedPercent: number | null;
+};
+export type PersonalityType = Required<Schema['TypeScoreResponse']>['type'];
+export type Metric = Omit<Required<Schema['MetricResponse']>, 'percent'> & {
+  percent: number | null;
+};
+/** `types[]` (the score of every type) is not shown, so it is not read. */
+export type SixtyResult = Omit<
+  Required<Schema['WorldcupSixtyRoundResultResponse']>,
+  | 'representativeType'
+  | 'representativeLabel'
+  | 'strength'
+  | 'types'
+  | 'metrics'
+> & {
+  representativeType: PersonalityType | null;
+  representativeLabel: string | null;
+  strength: 'CLEAR' | 'EARLY' | null;
+  metrics: Metric[];
+};
