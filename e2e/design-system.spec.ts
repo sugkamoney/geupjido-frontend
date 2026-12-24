@@ -11,7 +11,6 @@ test('Tailwind utilities control common UI visibility and width', async ({
     '.ui-map-control',
     '.ui-grade-chip',
     '.ui-grade-card',
-    '.ui-grade-stage',
     '.ui-search-field',
   ];
   for (const selector of selectors) {
@@ -126,10 +125,6 @@ test('variants have original geometry, colours and real hover/pressed states', a
       'height',
       '108px',
     );
-    await expect(page.locator('.ui-grade-stage').first()).toHaveCSS(
-      'height',
-      '75px',
-    );
   }
   // Figma 12/22: text on every grade is text/primary.
   for (const grade of [1, 2, 3, 4, 5]) {
@@ -137,6 +132,9 @@ test('variants have original geometry, colours and real hover/pressed states', a
       await expect(
         page.locator(`.ui-grade-${kind}[data-grade='${grade}']`).first(),
       ).toHaveCSS('color', 'rgb(22, 24, 28)');
+    await expect(
+      page.locator(`.ui-grade-card[data-grade='${grade}'] .ui-grade-rank`),
+    ).toHaveCSS('color', 'rgb(22, 24, 28)');
   }
   await expect(
     page.getByRole('button', { name: '비활성 버튼' }),
@@ -162,7 +160,7 @@ test('narrow layouts and zoomed text retain content and visible focus', async ({
   await page.evaluate(() => {
     const text = Array.from(
       document.querySelectorAll<HTMLElement>(
-        'button span, .ui-grade-card > span, .ui-grade-stage p, .ui-grade-stage li > span[aria-current], input',
+        'button span, .ui-grade-card > span, input',
       ),
     );
     const styles = text.map((element) => ({

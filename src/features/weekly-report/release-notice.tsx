@@ -17,7 +17,7 @@ export function FirstReportNotice({
       </p>
       <p className="weekly-report__first-title">첫 리포트를 준비하고 있어요</p>
       <p className="weekly-report__first-text">
-        표가 충분히 모이면 7일마다 권역별 급지 흐름을 정리해 올려요.
+        급지가 어떻게 바뀌었는지 7일마다 정리해요.
       </p>
       <p className="weekly-report__release">
         <span>공개 예정</span>

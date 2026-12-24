@@ -1,6 +1,6 @@
 # 디자인 시스템 코드 기반
 
-> 상태: develop 통합 완료 (PR #2 · 2c3a1f4) · 버전: 1.4 · 갱신: 2026-12-22
+> 상태: develop 통합 완료 (PR #2 · 2c3a1f4) · 버전: 1.6 · 갱신: 2026-12-24
 
 ## 목적과 경계
 
@@ -15,13 +15,13 @@ React·TS strict·Vite·Tailwind의 기존 구성을 유지한다.
    `tokens.css`는 CSS 변수와 타이포 utility로 연결한다.
 2. 현재 범위에서 쓰는 24/16 아이콘 및 왕관·집 그림을 로컬 자산으로 보존한다.
    Pretendard 1.3.9의 전체 400/500/600/700을 로컬 제공한다.
-3. `src/components/ui/`에 Button, GradeChip, GradeStage, GradeCard,
+3. `src/components/ui/`에 Button, GradeChip, GradeCard,
    SearchField, CloseButton, PanelHandle, MapControl을 구현한다.
    native button/input의 속성·ref·이벤트를 유지하며 상태는 브라우저에서 유도한다.
-   2026-12-12 `VoteProgress`(Figma `Zone Row`의 `Votes`, "79 / 80표" + 72×4 막대)와
+   2026-12-12 `VoteProgress`(Figma `Zone Row`의 `Votes`, "모인 표 46 / 50표" + 72×4 막대)와
    `leastFilled`(가장 덜 찬 조건 선택)를 더했다. 랭킹과 리포트의 모으는 중 행이 함께 쓴다.
-   행이 버튼이라 안쪽 `progressbar`는 노출되지 않으므로(버튼 자식은 presentational), `sr-only` 글자
-   `조건 이름 현재 / 목표`가 버튼 이름에 들어가고 보이는 글자와 막대는 `aria-hidden`이다.
+   행이 버튼이라 안쪽 `progressbar`는 노출되지 않으므로(버튼 자식은 presentational), 보이는 글자
+   `조건 이름 현재 / 목표`가 그대로 버튼 이름에 들어가고 막대는 `aria-hidden`이다.
 4. `/design-system` 카탈로그에서 variant와 키보드·터치·작은 화면을 검증한다.
    홈 제품 흐름은 초기화 상태를 유지한다.
 5. RTL 상호작용, 운영 빌드 Playwright, Figma 시각 대조 후 문서·커밋을 정리한다.
@@ -37,7 +37,6 @@ effect 스타일 8개를 읽었다. Components(`82:4`)는 인스턴스 모음이
 |---|---|---|
 | Button `460:898` | Gradient / Primary / Outline / Subtle / Text, Crown | Default/Hover/Pressed는 실제 CSS 상태. 원본은 Gradient·Outline·Subtle·Text Pressed variant가 없음 |
 | Grade Chip `453:947` | Grade 1~5, Value | 색 구간을 숫자에서 계산하지 않음 |
-| Grade Stage `432:846` | Collecting / Provisional / Confirmed | 2026-12-22 핸드오프에서 "안 쓰는 것". 검토 페이지에만 남음 |
 | Grade Card `453:1026` | Grade 1~5·모으는 중, 외부 값·순위 문구, `icon` | 328×108, 여백 16. 기준 글자 앞 아이콘 16, 집 그림과 급지 그라데이션 |
 | Search/Field `454:921` | Default / Focused / Filled | 입력·지우기만, 검색 결과·정렬은 후속 범위 |
 | Close Button `459:855` | Default / Hover / Pressed | 접근 가능한 이름 필수 |
@@ -45,14 +44,13 @@ effect 스타일 8개를 읽었다. Components(`82:4`)는 인스턴스 모음이
 | Map Control `460:1022` | Plus / Minus / Expand, Default / Hover / Pressed | SDK 동작은 호출자 소유 |
 
 Grade Card 5의 원본 색은 `#8AA8F5`, 칩의 `map/grade-5`는 `#94B2FF`이다.
-카드 색은 컴포넌트 semantic 확장으로 보존한다. 원본 Stage의 지난 막대
-`#40454C`도 semantic 확장으로 연결한다. MD의 map/land·map/water는 현재
+카드 색은 컴포넌트 semantic 확장으로 보존한다. MD의 map/land·map/water는 현재
 파일 변수에 없으므로 MD 출처를 표시한 별도 semantic 값으로 둔다.
 
 ## 검증 계획과 미정 사항
 
 native 키보드 활성화·disabled·폼 type, 검색 controlled 입력·한글 composition·지우기 후
-focus, Stage 현재 단계 전달, SVG/이미지 로드, 터치 hit area, 긴 문구·좁은 폭을 확인한다.
+focus, SVG/이미지 로드, 터치 hit area, 긴 문구·좁은 폭을 확인한다.
 모바일 전체 레이아웃·최소 viewport·브라우저 버전은 확정하지 않는다.
 급지 범위·색 경계·단계 임계값·투표·비율 공개 정책은 구현하지 않는다.
 잔여 패널/목록/지도 라벨/월드컵 컴포넌트는 실제 기능 SDD에서 검토한다.
@@ -69,7 +67,7 @@ CSS 이름은 Figma의 slash·공백을 하이픈으로, 대소문자를 소문�
 CSS font-weight에 직접 넣지 않고 생성된 `--type-*`의 400/500/600/700을 사용한다.
 
 `semantic-extensions.css`는 원본 fill이나 MD에만 있는 값 및 접근성 확장을 둔다.
-`--stage-past`, `--grade-card-5`, `--grade-card-3-end`는 원본 component fill 출처다.
+`--grade-card-5`, `--grade-card-3-end`는 원본 component fill 출처다.
 `--map-land`·`--map-water`는 MD 출처다. 터치 목표 크기 44px,
 disabled 글자색과 누락된 Pressed 스타일은 구현 보완이며 Figma variant라고 표시하지 않는다.
 
@@ -86,11 +84,10 @@ CSS 생성물을 직접 편집하지 않는다. Tailwind에서는
 ## 컴포넌트 사용
 
 ```tsx
-import { Button, GradeChip, GradeStage, SearchField, PanelHandle } from '../components/ui';
+import { Button, GradeChip, SearchField, PanelHandle } from '../components/ui';
 
 <Button variant="Outline" onClick={openComparison}>이 권역 단지 비교하기</Button>
 <GradeChip grade={appearanceGrade} value={displayValue} />
-<GradeStage stage={stage} />
 <SearchField label="지역 검색" value={query} onValueChange={setQuery} onKeyDown={handleSearchKey} />
 <PanelHandle expanded={open} aria-controls="timeline" onClick={togglePanel} />
 ```
@@ -121,7 +118,6 @@ native search input을 사용한다. 원본 Focused는 입력 focus일 때 유�
 Filled는 focus 없이 value가 있을 때다. 빈 값에서는 불필요한 지우기 버튼을 숨긴다.
 readOnly이면 입력과 지우기를 모두 막고 지우기 버튼을 숨긴다.
 GradeChip/Card는 숫자에서 급지 색을 계산하지 않고 명시적 `grade`와 표시 문자열을 받는다.
-GradeStage는 `stage`만 받아 문구와 `aria-current="step"`을 표시한다.
 
 ## 자산과 시각 검증
 
@@ -203,3 +199,4 @@ visible focus와 native 키보드 활성화를 제공하고 hover는 hover 가�
 | 1.3 | 2026-12-12 | 모으는 중 표 막대 `VoteProgress`·`leastFilled` 추가 |
 | 1.4 | 2026-12-22 | 급지 위 글자 모두 검정, 초기 아이콘 표 모양, GradeCard 기준 아이콘·108 높이, `Body/13 Regular` 추가 |
 | 1.5 | 2026-12-22 | Button `Text` 종류, `VoteProgress`의 조건 이름 표시(`showLabel`) 추가 |
+| 1.6 | 2026-12-24 | 쓰지 않는 `GradeStage`와 `--stage-past` 삭제, `VoteProgress`는 늘 조건 이름 표시(`showLabel` 제거), 급지 카드 순위 글자 `text/primary` |

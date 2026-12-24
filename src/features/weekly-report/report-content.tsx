@@ -214,22 +214,21 @@ export function CollectingZones({
           onSelect={onSelectZone && (() => onSelectZone(zone.zoneId))}
         >
           <VoteProgress
-            showLabel
             conditions={[
               {
-                label: '유효표',
+                label: '모인 표',
                 count: zone.validVoteCount,
                 required: zone.requiredValidVoteCount,
                 unit: '표',
               },
               {
-                label: '참여자',
+                label: '참여',
                 count: zone.participantCount,
                 required: zone.requiredParticipantCount,
                 unit: '명',
               },
               {
-                label: '권역 간 유효표',
+                label: '다른 권역과',
                 count: zone.crossZoneVoteCount,
                 required: zone.requiredCrossZoneVoteCount,
                 unit: '표',

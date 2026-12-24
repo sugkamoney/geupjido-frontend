@@ -286,7 +286,6 @@ it('uses the selected source zone display fields and current apartment fields in
     ...fixtures.zones[0]!,
     grade: 5 as const,
     value: '5.5',
-    stage: 'Confirmed' as const,
   };
   const updatedApartment = {
     ...fixtures.apartments[0]!,
@@ -313,9 +312,6 @@ it('uses the selected source zone display fields and current apartment fields in
   expect(
     document.querySelector('.ui-grade-card .ui-grade-value'),
   ).toHaveTextContent('5.5');
-  expect(
-    document.querySelector('.ui-grade-stage [aria-current="step"]'),
-  ).toHaveTextContent('민심급지');
   await user.click(row);
   expect(
     await screen.findByRole('button', {

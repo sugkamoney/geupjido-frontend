@@ -111,7 +111,7 @@ test.describe('desktop timeline', () => {
       await openZoneDetail(page, empty!.zoneName);
       await page.getByRole('button', { name: '월드컵', exact: true }).click();
       await page
-        .getByRole('button', { name: `${empty!.zoneName} 대진` })
+        .getByRole('button', { name: `${empty!.zoneName}만`, exact: true })
         .click();
       await expect(heading(page)).toBeVisible();
       // 로딩(role=status)·실패(role=alert)도 .shell-empty라, 불러오기가 끝난 뒤 빈 결과 분기만 본다.

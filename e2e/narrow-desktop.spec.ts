@@ -139,7 +139,7 @@ for (const [width, height, expected] of [
     );
     await expect(
       page.getByRole('combobox', { name: '지역 검색' }),
-    ).toHaveAttribute('placeholder', '권역·단지·구 검색');
+    ).toHaveAttribute('placeholder', '권역, 구, 단지 검색');
   });
 }
 
@@ -213,7 +213,7 @@ test('the chip and the switch keep their rule at the edge widths', async ({
       if (width === 1200 && panels === 'both')
         await expect(
           page.getByRole('combobox', { name: '지역 검색' }),
-        ).toHaveAttribute('placeholder', '권역·단지 검색');
+        ).toHaveAttribute('placeholder', '권역, 단지 검색');
     });
   }
 });
@@ -406,6 +406,68 @@ test('ranking filters keep the 20 inset and one line in the narrow panel', async
   await expect
     .poll(metrics)
     .toEqual({ inset: 20, padding: '12px', gap: 8, oneLine: true });
+});
+
+test('the collecting note keeps one line and its gaps at every panel width', async ({
+  page,
+}) => {
+  await page.route('**/api/v1/rankings/zones*', (route) => {
+    const tab = new URL(route.request().url()).searchParams.get('tab');
+    return route.fulfill({
+      json: {
+        ...responseBody(),
+        tab,
+        zones: [
+          {
+            zoneId: zoneRecord.id,
+            name: '예시권역',
+            cityName: '예시구',
+            regionName: '서울',
+            rankingBasis: 'INITIAL',
+            tier: null,
+            rank: null,
+            rankTotal: 27,
+            previousTier: null,
+            tierDelta: null,
+            movement: 'NONE',
+            validVoteCount: 46,
+            participantCount: 10,
+            crossZoneVoteCount: 20,
+          },
+        ],
+      },
+    });
+  });
+  await page.goto('/');
+  await ready(page);
+  await openRanking(page);
+  const note = page.getByText('표와 참여한 사람이 더 모이면 급지가 나와요.');
+  await expect(page.locator('.ranking-zone')).toBeVisible();
+  await expect(note).toHaveCount(0);
+  await page.getByRole('button', { name: /^모으는 중/ }).click();
+  await expect(note).toHaveCSS('color', 'rgb(154, 160, 168)');
+  for (const [width, height, panel] of [
+    [1920, 1080, 390],
+    [1440, 900, 340],
+    [1280, 800, 320],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const box = (selector: string) =>
+            document.querySelector(selector)!.getBoundingClientRect();
+          const note = box('.ranking-note');
+          return {
+            panel: Math.round(box('.shell-left-panel').width),
+            height: note.height,
+            above: Math.round(note.top - box('.ranking-controls').bottom),
+            below: Math.round(box('.ranking-zones').top - note.bottom),
+          };
+        }),
+      )
+      .toEqual({ panel, height: 18, above: 12, below: 4 });
+  }
 });
 
 test('the basis toast stays clear of the detail under a dropped switch', async ({

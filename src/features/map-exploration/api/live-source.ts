@@ -62,9 +62,8 @@ export function zoneViews(zone: MapZone): BasisViews {
       summary:
         rankText(zone.initialRank, zone.initialRankTotal) ?? '순위 정보 없음',
       detail:
-        zone.initialRank === null
-          ? '초기 급지 순위 정보 없음'
-          : `${zone.initialRankTotal}개 권역 중 ${zone.initialRank}위`,
+        rankText(zone.initialRank, zone.initialRankTotal) ??
+        '초기 급지 순위 정보 없음',
       collecting: false,
     },
     vote:

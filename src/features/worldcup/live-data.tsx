@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { WorldcupApi } from './api/client';
 import type { LiveTimelineEntry, Progress } from './api/contracts';
+import { emptyZoneTimeline } from './model';
 import { useRead, useReadClock, type useLiveTimeline } from './use-live-data';
 import { useDelayedFlag } from '../../components/ui';
 export function DailyProgress({
@@ -69,10 +70,12 @@ function relativeTime(time: string) {
 export function LiveTimeline({
   model,
   filter = 'all',
+  zoneName,
   onZone,
 }: {
   model: ReturnType<typeof useLiveTimeline>;
   filter?: 'all' | 'zone';
+  zoneName?: string;
   onZone: (id: string, signal: AbortSignal) => Promise<void>;
 }) {
   const { all, read, zoneId } = model;
@@ -151,7 +154,9 @@ export function LiveTimeline({
             />
           ))
         ) : (
-          <p className="shell-empty">이 권역의 대진이 아직 없어요.</p>
+          <p className="shell-empty">
+            {zoneName && emptyZoneTimeline(zoneName)}
+          </p>
         )}
       </>
     );

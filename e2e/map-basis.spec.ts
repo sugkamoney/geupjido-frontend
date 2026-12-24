@@ -218,7 +218,7 @@ test('switching to the vote basis updates labels, hover card, detail and status 
   await expect(page.getByRole('radio', { name: '민심 급지' })).toBeChecked();
   const toast = page.locator('.map-basis-toast');
   await expect(page.getByRole('status').filter({ has: toast })).toHaveText(
-    '민심 급지를 보고 있어요회색은 모으는 중',
+    '민심 급지를 보고 있어요회색은 모으는 중이에요',
   );
   const toastBox = (await toast.boundingBox())!;
   const group = (await switchBox(page))!;
@@ -272,7 +272,7 @@ test('switching to the vote basis updates labels, hover card, detail and status 
   await expect(page.getByRole('radio', { name: '초기 급지' })).toBeFocused();
   await expect(page.getByRole('radio', { name: '초기 급지' })).toBeChecked();
   await expect(toast).toHaveText('초기 급지를 보고 있어요');
-  await expect(grade).toHaveText('초기 급지2.110개 권역 중 2위');
+  await expect(grade).toHaveText('초기 급지2.110곳 중 2위');
   await expect(collecting.getByLabel('초기 급지 2.1')).toBeVisible();
 });
 

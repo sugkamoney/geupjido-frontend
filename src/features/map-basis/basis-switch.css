@@ -83,6 +83,14 @@
   color: var(--text-tertiary);
 }
 
+/* Temporary until 768–1279 gets the tablet layout: a dropped switch leaves the
+   toast little room before the vote button. */
+.exploration-basis-slot[data-below-search] .map-basis-toast {
+  gap: var(--space-4);
+  padding-inline: var(--space-12);
+  font: var(--type-body-13-regular);
+}
+
 @keyframes map-basis-toast {
   0% {
     opacity: 0;

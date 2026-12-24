@@ -32,11 +32,10 @@ export function TimelinePanel({
       data-timeline-scrolled={scrolled}
     >
       <header className="shell-timeline-intro">
-        <h2>아파트 월드컵</h2>
+        <h2>아파트 고르기</h2>
         <p>
-          두 곳 중 더 살고 싶은 곳을 골라 보세요.
-          <br />
-          고른 결과가 모여 민심급지가 만들어집니다!
+          더 살고 싶은 곳을 골라 보세요.
+          <br />내 선택이 모여 민심급지도가 만들어집니다!
         </p>
         <img src="/assets/images/worldcup-intro.png" alt="" />
         <Button

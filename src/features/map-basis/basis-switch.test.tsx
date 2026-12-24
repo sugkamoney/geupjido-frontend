@@ -75,7 +75,9 @@ describe('map basis switch', () => {
     const region = screen.getByRole('status');
     expect(region).toBeEmptyDOMElement();
     fireEvent.click(screen.getByRole('radio', { name: '민심 급지' }));
-    expect(region).toHaveTextContent('민심 급지를 보고 있어요회색은 모으는 중');
+    expect(region).toHaveTextContent(
+      '민심 급지를 보고 있어요회색은 모으는 중이에요',
+    );
     act(() => vi.advanceTimersByTime(BASIS_TOAST_MS - 100));
     fireEvent.click(screen.getByRole('radio', { name: '초기 급지' }));
     // A new change restarts the 2.4s window.

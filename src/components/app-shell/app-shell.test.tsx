@@ -131,11 +131,27 @@ describe('app shell boundaries', () => {
       screen.getByRole('searchbox', { name: '지역 검색' }),
       '검토 검색어',
     );
+    expect(screen.getByRole('searchbox')).toHaveAttribute(
+      'placeholder',
+      '권역, 구, 단지 검색',
+    );
     await user.click(screen.getByRole('button', { name: '월드컵' }));
     expect(screen.getByRole('searchbox')).toHaveValue('검토 검색어');
     await user.click(screen.getByRole('button', { name: '검색어 지우기' }));
     expect(screen.getByRole('searchbox')).toHaveValue('');
     expect(screen.getByRole('searchbox')).toHaveFocus();
+  });
+
+  it('introduces the worldcup in the timeline panel', async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByRole('button', { name: '월드컵' }));
+    const panel = screen.getByRole('region', { name: '월드컵 타임라인 패널' });
+    expect(
+      within(panel).getByRole('heading', { name: '아파트 고르기' }),
+    ).toBeVisible();
+    expect(panel).toHaveTextContent(
+      '더 살고 싶은 곳을 골라 보세요.내 선택이 모여 민심급지도가 만들어집니다!',
+    );
   });
 
   it('does not invent map actions or expose undecided menus on the home shell', async () => {

@@ -430,9 +430,7 @@ test('live timeline preserves scroll across zone changes and resets only when a 
   await page
     .getByRole('option', { name: '예시권역 예시구', exact: true })
     .click();
-  await page
-    .getByRole('button', { name: '예시권역 대진', exact: true })
-    .click();
+  await page.getByRole('button', { name: '예시권역만', exact: true }).click();
   await expect(list.locator('.worldcup-timeline-row')).toHaveCount(20);
   expect(await list.evaluate((node) => node.scrollTop)).toBe(0);
   await list.evaluate((node) => {

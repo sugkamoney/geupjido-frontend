@@ -330,57 +330,12 @@
   font: var(--type-title-24);
 }
 .ui-grade-rank {
-  color: var(--text-secondary);
+  color: var(--text-primary);
   font: var(--type-caption-12-regular);
   overflow-wrap: anywhere;
 }
 .ui-grade-card:not([data-grade]) {
   --grade-text: var(--text-primary);
-}
-.ui-grade-stage {
-  width: 328px;
-  max-width: 100%;
-  padding: var(--space-12);
-  border: var(--stroke-1) solid var(--border-default);
-  border-radius: var(--radius-12);
-  background: var(--bg-surface);
-}
-.ui-grade-stage ol {
-  display: flex;
-  gap: var(--space-4);
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.ui-grade-stage li {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  gap: 6px;
-  color: var(--text-tertiary);
-  font: var(--type-caption-12-regular);
-}
-.ui-stage-bar {
-  height: 3px;
-  border-radius: var(--radius-2);
-  background: var(--border-default);
-}
-.ui-grade-stage [data-state='past'] .ui-stage-bar {
-  background: var(--stage-past);
-}
-.ui-grade-stage [data-state='current'] .ui-stage-bar {
-  background: var(--action-primary);
-}
-.ui-grade-stage [aria-current] {
-  color: var(--text-primary);
-  font: var(--type-caption-12-semibold);
-}
-.ui-grade-stage p {
-  margin: var(--space-8) 0 0;
-  color: var(--text-secondary);
-  font: var(--type-caption-12-medium);
-  overflow-wrap: anywhere;
 }
 
 .ui-search-field {
@@ -458,9 +413,6 @@
   .ui-control,
   .ui-search-field {
     border: 1px solid ButtonText;
-  }
-  .ui-grade-stage [aria-current] {
-    text-decoration: underline;
   }
 }
 /* Figma Zone Row `Votes`: Caption/12 Regular count, 72×4 track, gap 4. */

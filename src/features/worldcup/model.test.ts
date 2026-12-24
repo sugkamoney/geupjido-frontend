@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { describeApartment, objectParticle, progressDelay } from './model';
+import {
+  describeApartment,
+  emptyZoneTimeline,
+  objectParticle,
+  progressDelay,
+} from './model';
 import type { Apartment } from '../map-exploration/types';
 const apt = (
   id: string,
@@ -89,5 +94,13 @@ describe('worldcup presentation', () => {
     );
     expect(objectParticle('압구정')).toBe('을');
     expect(objectParticle('청라')).toBe('를');
+  });
+  it('fits the subject particle of the empty zone timeline to the name', () => {
+    expect(emptyZoneTimeline('압구정')).toBe(
+      '압구정이 나온 판이 아직 없어요. 전체를 눌러 다른 판을 보세요.',
+    );
+    expect(emptyZoneTimeline('청라')).toBe(
+      '청라가 나온 판이 아직 없어요. 전체를 눌러 다른 판을 보세요.',
+    );
   });
 });

@@ -189,6 +189,13 @@
   pointer-events: none;
 }
 
+/* 12 under the filters (the scroll gap), 4 over the list. */
+.ranking-note {
+  margin: 0 0 calc(var(--space-4) - var(--space-12));
+  color: var(--text-tertiary);
+  font: var(--type-paragraph-12);
+}
+
 .ranking-zones {
   margin: 0;
   padding: 0;

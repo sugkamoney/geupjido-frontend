@@ -73,14 +73,25 @@ export type RankingPanelProps = {
   selectedZoneId?: string | null;
 };
 
-const publicationFormat = new Intl.DateTimeFormat('ko-KR', {
+const publicationFormat = new Intl.DateTimeFormat('en-US', {
   timeZone: 'Asia/Seoul',
-  month: 'long',
+  month: 'numeric',
   day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
+  hour: 'numeric',
+  minute: 'numeric',
   hourCycle: 'h23',
 });
+
+/** "12월 6일 오후 3시"; minutes only off the hour. */
+function formatPublication(iso: string): string {
+  const { month, day, hour, minute } = Object.fromEntries(
+    publicationFormat
+      .formatToParts(new Date(iso))
+      .map(({ type, value }) => [type, Number(value)]),
+  ) as Record<'month' | 'day' | 'hour' | 'minute', number>;
+  const clock = `${hour < 12 ? '오전' : '오후'} ${hour % 12 || 12}시`;
+  return `${month}월 ${day}일 ${clock}${minute ? ` ${minute}분` : ''}`;
+}
 
 function RankingMovement({
   zone,
@@ -192,19 +203,19 @@ function RankingZoneRow({
             className="ranking-progress"
             conditions={[
               {
-                label: '유효표',
+                label: '모인 표',
                 count: zone.validVoteCount,
                 required: 50,
                 unit: '표',
               },
               {
-                label: '참여자',
+                label: '참여',
                 count: zone.participantCount,
                 required: 10,
                 unit: '명',
               },
               {
-                label: '권역 간 유효표',
+                label: '다른 권역과',
                 count: zone.crossZoneVoteCount,
                 required: 20,
                 unit: '표',
@@ -275,9 +286,9 @@ export function RankingPanel({
           <br />
           {publication ? (
             <>
-              최근 발표{' '}
+              최근 반영{' '}
               <time dateTime={publication}>
-                {publicationFormat.format(new Date(publication))}
+                {formatPublication(publication)}
               </time>
             </>
           ) : regionResult ? (
@@ -399,6 +410,11 @@ export function RankingPanel({
         {status === 'ready' && !loading && zones.length === 0 && (
           <p className="ranking-status" role="status">
             조건에 맞는 권역이 없어요.
+          </p>
+        )}
+        {collecting && status === 'ready' && !loading && zones.length > 0 && (
+          <p className="ranking-note">
+            표와 참여한 사람이 더 모이면 급지가 나와요.
           </p>
         )}
         {(stale ? staleZones : zones).length > 0 &&

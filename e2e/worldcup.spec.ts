@@ -210,7 +210,7 @@ test('desktop centers the full picks and window group and preserves timeline scr
     page.getByRole('heading', { name: '청담', exact: true }),
   ).toBeVisible();
   expect(await list.evaluate((n) => n.scrollTop)).toBe(180);
-  await page.getByRole('button', { name: '청담 대진', exact: true }).click();
+  await page.getByRole('button', { name: '청담만', exact: true }).click();
   expect(await list.evaluate((n) => n.scrollTop)).toBe(0);
   await page.goto('/worldcup?scenario=sparse');
   await page.getByRole('button', { name: '월드컵', exact: true }).click();

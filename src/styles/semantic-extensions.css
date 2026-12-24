@@ -2,7 +2,6 @@
 :root {
   --map-land: var(--bg-pressed);
   --map-water: var(--sky-200);
-  --stage-past: #40454c;
   --grade-card-5: #8aa8f5;
   --grade-card-3-end: #ffeba4;
   --action-gradient-hover-end: var(--blue-400);

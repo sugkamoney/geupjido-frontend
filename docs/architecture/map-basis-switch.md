@@ -1,6 +1,6 @@
 # 지도 급지 기준 스위치 구조
 
-> 상태: 데스크톱 구현·자동 검증 · 실제 API·NAVER 수동 smoke 별도 · 버전: 0.8 · 갱신: 2026-12-24
+> 상태: 데스크톱 구현·자동 검증 · 실제 API·NAVER 수동 smoke 별도 · 버전: 0.9 · 갱신: 2026-12-24
 
 지도 화면(`/`, `/map-exploration`)의 데스크톱 급지 기준 스위치(초기 / 민심)와 기준 변경 토스트, 기준에 따라 바뀌는 라벨·마우스 카드·권역 상세·검색 결과·상태 카드의 구조를 기록한다. 제품 동작은 [지도 탐색 요구사항](../product/specs/map-exploration/requirements.md#급지-기준-초기민심), 결정 이유는 [ADR-011](../history/ADR-011-map-basis-render-time-views.md)을 따른다.
 
@@ -29,7 +29,7 @@
 | --- | --- | --- | --- |
 | 권역 칩 | `initialTier`를 소수 둘째 자리부터 버린 한 자리, 색은 그 표시값의 정수부([`tier.ts`](../../src/components/ui/tier.ts)). 값이 없으면 `—` 중립색 | `voteTier` 같은 방식 | `—`, 중립색(bg/neutral·text/tertiary). 급지 없는 칩·카드의 색은 [`ui.css`](../../src/components/ui/ui.css)의 `.ui-grade:not([data-grade])` 하나가 정한다 |
 | 권역 카드 줄 | `{initialRankTotal}곳 중 {initialRank}위` | `{voteRankTotal}곳 중 {voteRank}위` | `표가 더 모이면 나와요` |
-| 권역 상세 카드 | `{initialRankTotal}개 권역 중 {initialRank}위` | `급지가 나온 {voteRankTotal}곳 중 {voteRank}위` | 값 `모으는 중`, `표가 더 모이면 급지가 나와요` |
+| 권역 상세 카드 | `{initialRankTotal}곳 중 {initialRank}위` | `급지가 나온 {voteRankTotal}곳 중 {voteRank}위` | 값 `모으는 중`, `표가 더 모이면 급지가 나와요` |
 | 구 칩·카드 줄 | `initialTier`, `권역 {initialTierZoneCount}곳 평균` | `voteTier`, `표가 모인 {voteTierZoneCount}곳 평균` | `—`, `표가 더 모이면 나와요` |
 
 - 초기 급지가 없으면 기존처럼 `정보 없음`·중립색이다. 순위가 `null`이면 `순위 정보 없음`이다.
@@ -94,7 +94,7 @@ basis 아이콘은 export의 프레임 배경을 빼고 아이콘 path와 14×14
 ## 알려진 한계
 
 - 기준 유지 범위(새로고침·URL·다른 탭)는 제품 결정 대기다. 지금은 페이지 메모리에만 있다.
-- 예시 경로는 views가 없어 기존 라벨·마우스 카드·Grade Stage를 유지한다. Figma에서 폐기된 Grade Stage는 실제 화면에서 쓰지 않는다.
+- 예시 경로는 views가 없어 기존 라벨·마우스 카드를 유지한다.
 - 랭킹 패널의 기준 표시는 이 스위치와 연결하지 않았다.
 - 투표함(Map/Vote Button)은 상태 카드 컴포넌트 안 다음 grid 행이다(`map-vote-entry.tsx`). 배치 높이에 투표함(12+80)을 넣고, 말풍선 겹침은 슬롯이 같은 장애물 목록으로 판정한다(`voteBubbleBlocked`). 월드컵 열기는 `ExplorationPage`의 `desktopMapOverlay({ openWorldcup })`로 전달한다.
 
@@ -102,7 +102,8 @@ basis 아이콘은 export의 프레임 배경을 빼고 아이콘 path와 14×14
 
 | 버전 | 날짜 | 변경 |
 | --- | --- | --- |
-| 0.8 | 2026-12-24 | 좁은 데스크톱에서 가운데 우선 배치, 구간을 1919px까지 확대 |
+| 0.9 | 2026-12-24 | 좁은 데스크톱에서 가운데 우선 배치, 구간을 1919px까지 확대 |
+| 0.8 | 2026-12-24 | 초기 상세 순위 문구를 권역 카드 줄과 같은 `N곳 중 n위`로 통일, 내려간 스위치의 토스트 글자·여백 축소(임시) |
 | 0.7 | 2026-12-22 | 1101~1623px에서 검색창 옆 배치, 내려간 스위치의 토스트 왼쪽 맞춤 |
 | 0.6 | 2026-12-22 | 초기 아이콘을 표 모양으로 교체, 급지 카드에 기준 아이콘 추가 |
 | 0.5 | 2026-12-19 | 투표함 배치·말풍선 숨김·월드컵 열기 전달 구조 |

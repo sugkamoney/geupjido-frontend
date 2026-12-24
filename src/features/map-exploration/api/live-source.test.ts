@@ -164,7 +164,7 @@ describe('basis views', () => {
         grade: 2,
         value: '2.1',
         summary: '10곳 중 2위',
-        detail: '10개 권역 중 2위',
+        detail: '10곳 중 2위',
         collecting: false,
       },
       vote: {
@@ -192,7 +192,7 @@ describe('basis views', () => {
     expect(viewForBasis(zone, 'initial')).toMatchObject({
       grade: 2,
       value: '2.1',
-      detail: '10개 권역 중 2위',
+      detail: '10곳 중 2위',
     });
   });
   it('averages city tiers per basis and keeps a missing vote average collecting', () => {
