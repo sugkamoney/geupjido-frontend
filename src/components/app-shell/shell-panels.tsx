@@ -37,7 +37,13 @@ export function TimelinePanel({
           더 살고 싶은 곳을 골라 보세요.
           <br />내 선택이 모여 민심급지도가 만들어집니다!
         </p>
-        <img src="/assets/images/worldcup-intro.png" alt="" />
+        {/* The file's size, so its space is held before it loads. */}
+        <img
+          src="/assets/images/worldcup-intro.png"
+          width={2172}
+          height={724}
+          alt=""
+        />
         <Button
           variant="Gradient"
           className="w-full"
