@@ -7,7 +7,7 @@ import {
 } from '../src/features/map-exploration/api/test-data';
 import { responseBody } from '../src/features/ranking/api/test-data';
 
-/** Figma 1209:8504. Desktop widths 1101–1623; below and above are unchanged. */
+/** Figma 1209:8504. Desktop widths 1101–1919; below and above are unchanged. */
 const city = {
   ...cityRecord,
   bounds: { west: 126.98, south: 37.47, east: 127.05, north: 37.53 },
@@ -79,7 +79,7 @@ const openRanking = async (page: Page) => {
   await expect(page.locator(parts.panel)).toBeVisible();
 };
 const ready = async (page: Page) => {
-  await expect(page.locator(parts.chip)).toContainText('5 / 6곳');
+  await expect(page.locator('.map-status-trigger')).toContainText('초기 급지');
   await page.evaluate(() => document.fonts.ready);
 };
 
@@ -114,8 +114,8 @@ for (const [width, height, expected] of [
     {
       panel: { x: 64, y: 0, width: 320, height: 800 },
       detail: { x: 400, y: 16, width: 300, height: 768 },
-      search: { x: 708, y: 16, width: 193, height: 44 },
-      basis: { x: 909, y: 16, height: 44 },
+      search: { x: 708, y: 16, width: 260, height: 44 },
+      basis: { x: 976, y: 16, height: 44 },
       vote: { x: 1184, y: 72, width: 80, height: 80 },
     },
   ],
@@ -132,36 +132,66 @@ for (const [width, height, expected] of [
     const { chip } = await boxes(page);
     expect(chip).toMatchObject({ y: 16, height: 44 });
     expect(chip!.x + chip!.width).toBe(width - 16);
-    expect(chip!.width).toBeLessThanOrEqual(184);
+    expect(Math.abs(chip!.width - 115)).toBeLessThanOrEqual(1);
     await expect(page.locator('.map-vote-bubble')).toBeHidden();
     await expect(page.locator(parts.vote)).toHaveAccessibleDescription(
-      '내 한 표로 민심 급지를 바꿀 수 있어요. 투표해 볼까요?',
+      '민심 급지는 표로 정해져요. 한 표 보태 볼까요?',
     );
     await expect(
       page.getByRole('combobox', { name: '지역 검색' }),
-    ).toHaveAttribute(
-      'placeholder',
-      width === 1280 ? '권역·단지 검색' : '권역·단지·구 검색',
-    );
+    ).toHaveAttribute('placeholder', '권역·단지·구 검색');
   });
 }
 
-test('the chip and the switch keep their rule whatever panels are open', async ({
+/** Opens and closes the panels in the order that visits all four sets. */
+async function visitPanelSets(
+  page: Page,
+  check: (panels: 'none' | 'detail' | 'both' | 'ranking') => Promise<void>,
+) {
+  await check('none');
+  await openZone(page);
+  await check('detail');
+  await openRanking(page);
+  await check('both');
+  await page.getByRole('button', { name: '권역 상세 닫기' }).click();
+  await check('ranking');
+}
+
+test('the switch centers in the free map and else sits beside the search', async ({
   page,
 }) => {
-  for (const [width, height] of [
-    [1623, 900],
-    [1440, 900],
-    [1280, 720],
-    [1247, 720],
-    [1246, 720],
-    [1101, 720],
+  // Measured in the 12/24 handoff HTML (?scr=1440, ?scr=1280). A lone detail
+  // starts at 76 here and at 80 there, so its center is 2 to the left.
+  for (const [width, height, search, basis] of [
+    [1440, 900, 300, { none: 681, detail: 843, both: 1056, ranking: 851 }],
+    [1280, 800, 260, { none: 601, detail: 753, both: 976, ranking: 761 }],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
     await ready(page);
-    const check = async (label: string, dropped = false) => {
-      const at = `${width} ${label}`;
+    await visitPanelSets(page, async (panels) => {
+      await expect
+        .poll(async () => {
+          const found = await boxes(page);
+          return [found.search?.width, found.basis?.x, found.basis?.y];
+        }, `${width} ${panels}`)
+        .toEqual([search, basis[panels], 16]);
+      expectNoOverlap(await boxes(page), `${width} ${panels}`);
+    });
+  }
+});
+
+test('the chip and the switch keep their rule at the edge widths', async ({
+  page,
+}) => {
+  for (const width of [1919, 1439, 1200, 1173, 1172, 1101]) {
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto('/');
+    await ready(page);
+    await visitPanelSets(page, async (panels) => {
+      const at = `${width} ${panels}`;
+      // The switch leaves the row only when the search would go under 160.
+      const dropped = panels === 'both' && width <= 1172;
       await expect
         .poll(async () => {
           const { search, basis, chip } = await boxes(page);
@@ -170,22 +200,21 @@ test('the chip and the switch keep their rule whatever panels are open', async (
             chip: [chip.x + chip.width, chip.y],
             basis: dropped
               ? [basis.x - search.x, basis.y]
-              : [basis.x - search.x - search.width, basis.y],
+              : [basis.x - search.x - search.width >= 8, basis.y],
+            search: search.width >= 160,
           };
         }, at)
         .toEqual({
           chip: [width - 16, 16],
-          basis: dropped ? [0, 68] : [8, 16],
+          basis: dropped ? [0, 68] : [true, 16],
+          search: true,
         });
       expectNoOverlap(await boxes(page), at);
-    };
-    await check('no panel');
-    await openZone(page);
-    await check('detail');
-    await openRanking(page);
-    await check('ranking + detail', width <= 1246);
-    await page.getByRole('button', { name: '권역 상세 닫기' }).click();
-    await check('ranking');
+      if (width === 1200 && panels === 'both')
+        await expect(
+          page.getByRole('combobox', { name: '지역 검색' }),
+        ).toHaveAttribute('placeholder', '권역·단지 검색');
+    });
   }
 });
 
@@ -228,23 +257,11 @@ test('the popover opens 8 below the chip and pushes the vote button', async ({
   }
 });
 
-test('a chip wider than the design keeps its right edge, open or closed', async ({
+test('a chip with an error text keeps its right edge, open or closed', async ({
   page,
 }) => {
   await page.route('**/api/v1/map/status', (route) =>
-    route.fulfill({
-      json: {
-        ...mapStatusFixture,
-        zoneCount: 282,
-        initialTierZoneCount: 282,
-        missingInitialTierZoneCount: 0,
-        collectingZoneCount: 282 - mapStatusFixture.voteBasedZoneCount,
-        initialGradeCounts: [30, 60, 90, 60, 42].map((count, index) => ({
-          grade: index + 1,
-          count,
-        })),
-      },
-    }),
+    route.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } }),
   );
   // Unrounded: a 2px shift must not hide in rounding.
   const edges = () =>
@@ -266,11 +283,14 @@ test('a chip wider than the design keeps its right edge, open or closed', async 
   for (const [width, height] of [
     [1440, 900],
     [1280, 800],
+    [1223, 800],
     [1101, 800],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
-    await expect(page.locator(parts.chip)).toContainText('282 / 282곳');
+    await expect(page.locator('.map-status-trigger')).toHaveText(
+      '불러오지 못했어요',
+    );
     await page.evaluate(() => document.fonts.ready);
     for (const panels of ['none', 'ranking + detail']) {
       if (panels !== 'none') {
@@ -297,7 +317,7 @@ test('a chip wider than the design keeps its right edge, open or closed', async 
 test('only the screen width picks the chip, also while the popover is open', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1624, height: 900 });
+  await page.setViewportSize({ width: 1920, height: 900 });
   await page.goto('/');
   await ready(page);
   await openZone(page);
@@ -309,12 +329,14 @@ test('only the screen width picks the chip, also while the popover is open', asy
   await expect.poll(layout).toEqual([390, 360, 340, true]);
   await page.locator('.map-status-trigger').click();
   for (const [width, expected] of [
-    [1623, [340, 320, 300, false]],
+    [1919, [340, 320, 300, false]],
+    [1624, [340, 320, 300, false]],
     [1440, [340, 320, 300, false]],
-    [1439, [320, 300, 300, false]],
-    [1246, [320, 300, 300, false]],
-    [1101, [320, 300, 181, false]],
-    [1624, [390, 360, 340, true]],
+    [1439, [320, 300, 260, false]],
+    [1173, [320, 300, 160, false]],
+    [1172, [320, 300, 260, false]],
+    [1101, [320, 300, 254, false]],
+    [1920, [390, 360, 340, true]],
   ] as const) {
     await page.setViewportSize({ width, height: 900 });
     await expect.poll(layout, `${width}`).toEqual(expected);
@@ -339,7 +361,7 @@ test('search results stay readable under the short field', async ({ page }) => {
   await page.getByRole('combobox', { name: '지역 검색' }).fill('없는 곳');
   const results = page.locator('.shell-search-results');
   await expect(results).toBeVisible();
-  expect((await results.boundingBox())!.width).toBe(300);
+  expect((await results.boundingBox())!.width).toBe(260);
   const { chip, vote } = await boxes(page);
   expect(chip!.y).toBe(16);
   expect(vote).toMatchObject({ x: 1184, y: 72 });

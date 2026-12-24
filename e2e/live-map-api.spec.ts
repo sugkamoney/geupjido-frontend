@@ -40,7 +40,7 @@ test('live map status uses the design widths and supports dismissal', async ({
   test.skip(isMobile, 'The state card is desktop-only.');
   const trigger = page.getByRole('button', { name: '초기 급지 지도 상태' });
   const summary = page.locator('.map-status-summary');
-  const panel = page.getByRole('region', { name: '지금 지도 상태' });
+  const panel = page.getByRole('region', { name: '초기 급지 상태' });
 
   for (const [path, width, height] of [
     // The 256 card, then the 44 chip of the narrow desktop layout.
@@ -49,7 +49,9 @@ test('live map status uses the design widths and supports dismissal', async ({
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto(path);
-    await expect(summary).toContainText('5 / 6곳');
+    await expect(summary).toContainText(
+      width === 1920 ? '초기 급지 5 / 6곳' : '초기 급지',
+    );
     const collapsed = async () => {
       const box = await summary.boundingBox();
       return width === 1920 ? box?.width : box?.height;
@@ -117,12 +119,12 @@ test('short desktop scrolls the popover and keeps the summary in place', async (
   await page.setViewportSize({ width: 1280, height: 225 });
   await page.goto('/');
   const summary = page.locator('.map-status-summary');
-  await expect(summary).toContainText('5 / 6곳');
+  await expect(summary).toHaveText('초기 급지');
   // The summary is 1px taller in the fallback font; compare after web fonts load.
   await page.evaluate(() => document.fonts.ready);
   const trigger = summary.getByRole('button', { name: '초기 급지 지도 상태' });
   await trigger.click();
-  const panel = page.getByRole('region', { name: '지금 지도 상태' });
+  const panel = page.getByRole('region', { name: '초기 급지 상태' });
   const summaryBounds = await summary.boundingBox();
   await expect
     .poll(() => panel.evaluate((node) => node.scrollHeight - node.clientHeight))
@@ -149,7 +151,7 @@ test('map status returns collapsed after the slot loses placement', async ({
   test.skip(isMobile, 'The state card is desktop-only.');
   await page.goto('/');
   const trigger = page.getByRole('button', { name: '초기 급지 지도 상태' });
-  const panel = page.getByRole('region', { name: '지금 지도 상태' });
+  const panel = page.getByRole('region', { name: '초기 급지 상태' });
   await trigger.click();
   await panel.focus();
   await expect(panel).toBeFocused();

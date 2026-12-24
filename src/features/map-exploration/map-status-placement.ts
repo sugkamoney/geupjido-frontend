@@ -11,7 +11,7 @@ const voteHeight = 12 + voteWidth;
 const popoverHeight = 326;
 const expandedHeight = triggerHeight + gap + popoverHeight + voteHeight;
 /** Figma Map/Status Chip (1209:334): the narrow desktop's collapsed status. */
-export const statusChip = { width: 184, height: 44 };
+export const statusChip = { width: 115, height: 44 };
 const chipExpandedHeight = statusChip.height + gap + popoverHeight + voteHeight;
 
 export function placeMapStatus(map: Box, obstacles: Box[]) {

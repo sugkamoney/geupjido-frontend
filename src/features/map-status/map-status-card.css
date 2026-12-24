@@ -34,8 +34,8 @@
 
 /* Figma Map/Status Chip (1209:334): 44 high, 12 left, 10 right, 6 apart. */
 .map-status[data-chip] {
-  --map-status-preferred-width: 184px;
-  /* Counts like 282 / 282 outgrow 184: spill left, never move the right edge. */
+  --map-status-preferred-width: 115px;
+  /* The error text outgrows 115: spill left, never move the right edge. */
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -73,6 +73,12 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
+}
+
+/* Figma 862:1687: the vote card is 124 high, 4 more than its lines. */
+.map-status-trigger:has(.map-status-reservation) {
+  align-content: start;
+  min-block-size: 124px;
 }
 
 .map-status-trigger:focus-visible,
@@ -120,16 +126,11 @@
 
 .map-status-reservation-badge,
 .map-status-reservation-note {
-  color: var(--blue-800);
+  color: var(--text-brand);
   background: var(--action-primary-subtle);
   border-radius: var(--radius-full);
-  padding-inline: var(--space-8);
+  padding: var(--space-4) var(--space-8);
   font: var(--type-caption-12-semibold);
-}
-
-/* Figma 987:1417: the countdown pill sits at the line's right end. */
-.map-status-reservation-badge {
-  margin-inline-start: auto;
 }
 
 .map-status-distribution {
@@ -202,11 +203,12 @@
   justify-content: space-between;
   align-items: baseline;
   gap: var(--space-4) var(--space-12);
+  color: var(--text-tertiary);
   font: var(--type-caption-12-regular);
 }
 
 .map-status h2 {
-  font: var(--type-body-14-semibold);
+  font: var(--type-body-15-semibold);
 }
 
 .map-status-panel :is(h2, p, ul, dl, dd) {
@@ -224,19 +226,30 @@
 }
 
 .map-status-metrics > div {
+  display: grid;
+  gap: 2px;
   border-radius: var(--radius-8);
   background: var(--gray-50);
   padding: var(--space-12);
 }
 
 .map-status-metrics dt,
-.map-status-grades li > span,
-.map-status-detail small {
+.map-status-grades li > span {
   font: var(--type-caption-12-regular);
 }
 
+.map-status-metrics dd {
+  display: flex;
+  align-items: baseline;
+  block-size: 28px;
+  color: var(--text-primary);
+  font: var(--type-caption-12-semibold);
+}
+
+/* Figma Title/20 SemiBold. */
 .map-status-metrics dd strong {
-  font: var(--type-title-22);
+  font-size: 20px;
+  line-height: 28px;
 }
 
 .map-status-grades {
@@ -247,16 +260,20 @@
 
 .map-status-grades li {
   display: grid;
+  gap: 2px;
   justify-items: start;
+}
+
+.map-status-grades li > strong,
+.map-status-detail dt > strong {
+  display: block;
+  font: var(--type-body-14-semibold);
 }
 
 .map-status-grades li::before {
   content: '';
-  inline-size: 24px;
-  max-inline-size: 100%;
+  inline-size: 8px;
   block-size: 8px;
-  margin-block-end: 2px;
-  border-radius: var(--radius-4);
 }
 
 .map-status-details {
@@ -285,11 +302,12 @@
 
 .map-status-detail small {
   display: block;
+  font: var(--type-paragraph-12);
 }
 
 .map-status-detail dd {
-  font-weight: 600;
   color: var(--text-primary);
+  font: var(--type-body-14-semibold);
 }
 
 .map-status-panel footer {
@@ -382,8 +400,7 @@
   margin: 0;
   padding: var(--space-12) var(--space-16);
   border-radius: var(--radius-12);
-  background: var(--action-primary);
-  box-shadow: var(--shadow-brand);
+  background: var(--bg-bubble);
   color: var(--text-on-action);
   font: var(--type-body-15-semibold);
   white-space: nowrap;
@@ -392,15 +409,14 @@
 
 .map-vote-bubble::after {
   position: absolute;
-  inset-block-start: 50%;
-  inset-inline-end: -6px;
-  inline-size: 12px;
-  block-size: 12px;
-  border-radius: 2px;
+  inset-block-start: calc(50% - 7px);
+  /* Fully outside: the translucent fills must not overlap. */
+  inset-inline-start: 100%;
+  inline-size: 7px;
+  block-size: 14px;
   background: inherit;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
   content: '';
-  rotate: 45deg;
-  translate: 0 -50%;
 }
 
 /* The slot hides only the bubble when it would cover a shell obstacle. */

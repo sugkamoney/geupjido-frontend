@@ -7,8 +7,7 @@ function setRingRate(button: HTMLElement, rate: number) {
     turn.updatePlaybackRate(rate);
 }
 
-export const voteBubbleText =
-  '내 한 표로 민심 급지를 바꿀 수 있어요. 투표해 볼까요?';
+export const voteBubbleText = '민심 급지는 표로 정해져요. 한 표 보태 볼까요?';
 
 /** Figma Map/Vote Button (862:1748) with its Map/Vote Bubble (926:2330). */
 export function MapVoteEntry({

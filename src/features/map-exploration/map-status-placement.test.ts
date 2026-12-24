@@ -86,7 +86,7 @@ describe('narrow desktop status chip placement', () => {
       placeMapStatusChip(box(64, 0, 1101, 900), [
         rail,
         box(400, 16, 700, 884),
-        box(708, 16, 893, 60),
+        box(708, 16, 962, 60),
         box(708, 68, 866, 112),
         box(1045, 650, 1085, 884),
       ]),
@@ -106,7 +106,7 @@ describe('narrow desktop status chip placement', () => {
     expect(
       placeMapStatusChip(box(64, 0, 1101, 900), [
         rail,
-        box(708, 16, 893, 60),
+        box(708, 16, 962, 60),
         box(708, 68, 997, 600),
       ]),
     ).toEqual({ right: 1085, top: 16, width: 80, height: 470 });

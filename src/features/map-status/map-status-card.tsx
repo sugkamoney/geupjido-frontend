@@ -8,9 +8,9 @@ import {
 } from 'react';
 import { Button, useDelayedFlag } from '../../components/ui';
 import initialIcon from './assets/basis-initial.svg';
+import voteIcon from './assets/basis-vote.svg';
 import calendarIcon from './assets/calendar.svg';
 import chevronIcon from './assets/chevron-down.svg';
-import peopleIcon from './assets/people.svg';
 import type { MapStatus } from './validation';
 import { MapVoteEntry } from './map-vote-entry';
 import './map-status-card.css';
@@ -27,14 +27,6 @@ export type MapStatusCardProps = {
 };
 
 const number = new Intl.NumberFormat('ko-KR');
-const koreanTime = new Intl.DateTimeFormat('ko-KR', {
-  timeZone: 'Asia/Seoul',
-  month: 'long',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-  hour12: true,
-});
 
 const phaseMessage = {
   loading: '불러오는 중',
@@ -43,21 +35,6 @@ const phaseMessage = {
   refreshing: '갱신 중',
   'refresh-error': '마지막으로 불러온 정보 · 갱신 실패',
 } satisfies Record<MapStatusCardProps['phase'], string>;
-
-const koreanDayPeriods: Readonly<Record<string, string>> = {
-  AM: '오전',
-  PM: '오후',
-};
-
-function Time({ instant }: { instant: string }) {
-  const label = koreanTime
-    .formatToParts(new Date(instant))
-    .map(({ type, value }) =>
-      type === 'dayPeriod' ? (koreanDayPeriods[value] ?? value) : value,
-    )
-    .join('');
-  return <time dateTime={instant}>{label}</time>;
-}
 
 const MINUTE = 60_000;
 
@@ -98,9 +75,16 @@ function koreanParts(time: number) {
   };
 }
 
+/** Figma Map/Status Popover: the aggregation's date in KST, `11월 10일`. */
+function CompletedDate({ instant }: { instant: string }) {
+  const { month, date } = koreanParts(Date.parse(instant));
+  return <time dateTime={instant}>{`${month}월 ${date}일`}</time>;
+}
+
 /**
  * Figma Map/Status Card time in KST: `오후 9시` today, `내일 오후 9시`
- * tomorrow, `12월 14일 오후 9시` otherwise; minutes only off the hour.
+ * tomorrow, `12월 14일 오후 9시` otherwise; minutes only off the hour. The
+ * popover also names today: `오늘 오후 9시`.
  */
 function reservationTime(deadline: number, now: number) {
   const at = koreanParts(deadline);
@@ -110,10 +94,15 @@ function reservationTime(deadline: number, now: number) {
   const period = at.hour < 12 ? '오전' : '오후';
   const hour = at.hour % 12 || 12;
   const minute = at.minute ? `:${String(at.minute).padStart(2, '0')}` : '시';
-  return `${day}${period} ${hour}${minute}`;
+  return { today: days === 0, time: `${day}${period} ${hour}${minute}` };
 }
 
-type Countdown = { elapsed: boolean; label: string | null; time: string };
+type Countdown = {
+  elapsed: boolean;
+  label: string | null;
+  today: boolean;
+  time: string;
+};
 const ELAPSED = '\u0000elapsed';
 const SEPARATOR = '\u0001';
 
@@ -165,39 +154,50 @@ function useReservationCountdown(instant?: string | null): Countdown {
     () => {
       if (!Number.isFinite(deadline)) return '';
       const now = Date.now();
-      return `${reservationCountdown(deadline - now) ?? ELAPSED}${SEPARATOR}${reservationTime(deadline, now)}`;
+      const { today, time } = reservationTime(deadline, now);
+      return [
+        reservationCountdown(deadline - now) ?? ELAPSED,
+        time,
+        today ? 'today' : '',
+      ].join(SEPARATOR);
     },
     () => '',
   );
-  const [label = '', time = ''] = snapshot.split(SEPARATOR);
+  const [label = '', time = '', today] = snapshot.split(SEPARATOR);
   return {
     elapsed: label === ELAPSED,
     label: label && label !== ELAPSED ? label : null,
+    today: today === 'today',
     time,
   };
 }
 
 function Reservation({
   instant,
-  countdown: { elapsed, label, time },
+  countdown: { elapsed, label, today, time },
+  detailed = false,
 }: {
   instant: string | null;
   countdown: Countdown;
+  /** The popover's line: names today and adds the countdown badge. */
+  detailed?: boolean;
 }) {
   return (
     <span className="map-status-line map-status-reservation">
       <img src={calendarIcon} alt="" />
       {instant ? (
         <span>
-          다음 반영{' '}
+          다음 업데이트{' '}
           <strong>
-            <time dateTime={instant}>{time}</time>
+            <time dateTime={instant}>
+              {detailed && today ? `오늘 ${time}` : time}
+            </time>
           </strong>
         </span>
       ) : (
-        <span>예정된 반영 없음</span>
+        <span>예정된 업데이트 없음</span>
       )}
-      {instant && label && (
+      {detailed && instant && label && (
         <span className="map-status-reservation-badge">{label}</span>
       )}
       {elapsed && (
@@ -230,11 +230,11 @@ function Distribution({
 function Metric({
   label,
   count,
-  unit = '곳',
+  unit,
 }: {
   label: string;
   count: number;
-  unit?: string;
+  unit: string;
 }) {
   return (
     <div>
@@ -254,7 +254,7 @@ function Detail({
   active = false,
 }: {
   label: string;
-  description: string;
+  description?: string;
   count: number;
   active?: boolean;
 }) {
@@ -262,7 +262,7 @@ function Detail({
     <div className="map-status-detail" data-active={active}>
       <dt>
         <strong>{label}</strong>
-        <small>{description}</small>
+        {description && <small>{description}</small>}
       </dt>
       <dd>{number.format(count)}곳</dd>
     </div>
@@ -297,22 +297,10 @@ export function MapStatusCard({
   const slow = useDelayedFlag(busy);
   const message = busy && !slow ? '' : phaseMessage[phase];
   const canRetry = phase === 'error' || phase === 'refresh-error';
-  // The chip keeps one 44 line; the popover has the full message and retry.
-  const chipText = data ? (
-    <>
-      {basisLabel}{' '}
-      {vote ? (
-        <strong>{number.format(data.voteBasedZoneCount)}</strong>
-      ) : (
-        number.format(data.initialTierZoneCount)
-      )}{' '}
-      / {number.format(data.zoneCount)}곳
-    </>
-  ) : phase === 'error' ? (
-    '불러오지 못했어요'
-  ) : (
-    message || `${basisLabel} 기준`
-  );
+  // The chip only names the basis. Without any data it says why instead; the
+  // popover has the full message and retry.
+  const chipMessage =
+    !chip || data ? '' : phase === 'error' ? '불러오지 못했어요' : message;
   const retry = canRetry && (
     <Button
       variant="Subtle"
@@ -360,6 +348,7 @@ export function MapStatusCard({
       ref={root}
       className="map-status"
       data-chip={chip || undefined}
+      data-chip-message={!!chipMessage || undefined}
       onKeyDown={(event) => {
         event.stopPropagation();
         if (open) dismissOnEscape(event.nativeEvent);
@@ -376,22 +365,20 @@ export function MapStatusCard({
           type="button"
           aria-label={`${basisLabel} 지도 상태`}
           aria-describedby={
-            chip
-              ? `${panelId}-summary`
-              : data
-                ? [vote && `${panelId}-participation`, `${panelId}-summary`]
-                    .filter(Boolean)
-                    .join(' ')
-                : undefined
+            data && !chip
+              ? [vote && `${panelId}-participation`, `${panelId}-summary`]
+                  .filter(Boolean)
+                  .join(' ')
+              : undefined
           }
           aria-controls={panelId}
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
           <span className="map-status-line">
-            <img src={vote ? peopleIcon : initialIcon} alt="" />
+            <img src={vote ? voteIcon : initialIcon} alt="" />
             {chip ? (
-              <span id={`${panelId}-summary`}>{chipText}</span>
+              <span>{chipMessage || basisLabel}</span>
             ) : vote && data ? (
               <span id={`${panelId}-participation`}>
                 <strong>{number.format(data.participantCount)}</strong>명 참여 ·{' '}
@@ -443,12 +430,12 @@ export function MapStatusCard({
         {open && (
           <>
             <header className="map-status-panel-header">
-              <h2 id={titleId}>지금 지도 상태</h2>
+              <h2 id={titleId}>{basisLabel} 상태</h2>
               {vote && data && (
                 <span>
                   {data.lastCompletedAt ? (
                     <>
-                      마지막 집계 <Time instant={data.lastCompletedAt} />
+                      <CompletedDate instant={data.lastCompletedAt} /> 기준
                     </>
                   ) : (
                     '아직 집계 전이에요'
@@ -458,33 +445,20 @@ export function MapStatusCard({
             </header>
             {data && (
               <>
-                <dl className="map-status-metrics">
-                  {vote ? (
-                    <>
-                      <Metric
-                        label="참여한 사람"
-                        count={data.participantCount}
-                        unit="명"
-                      />
-                      <Metric
-                        label="모인 표"
-                        count={data.validVoteCount}
-                        unit="표"
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <Metric
-                        label="초기 급지"
-                        count={data.initialTierZoneCount}
-                      />
-                      <Metric
-                        label="초기 급지 없음"
-                        count={data.missingInitialTierZoneCount}
-                      />
-                    </>
-                  )}
-                </dl>
+                {vote && (
+                  <dl className="map-status-metrics">
+                    <Metric
+                      label="참여한 사람"
+                      count={data.participantCount}
+                      unit="명"
+                    />
+                    <Metric
+                      label="모인 표"
+                      count={data.validVoteCount}
+                      unit="표"
+                    />
+                  </dl>
+                )}
                 <Distribution segments={segments} total={data.zoneCount} />
                 {!vote && (
                   <ul
@@ -505,20 +479,18 @@ export function MapStatusCard({
                     <>
                       <Detail
                         label="민심 급지"
-                        description="투표를 반영해 민심 급지가 정해진 권역"
+                        description="표가 충분히 모여 급지가 나온 곳"
                         count={data.voteBasedZoneCount}
                         active
                       />
                       <Detail
                         label="모으는 중"
-                        description="민심 급지에 반영할 투표를 모으는 권역"
                         count={data.collectingZoneCount}
                       />
                     </>
                   ) : (
                     <Detail
                       label="초기 급지 없음"
-                      description="초기 급지가 없는 권역"
                       count={data.missingInitialTierZoneCount}
                     />
                   )}
@@ -528,6 +500,7 @@ export function MapStatusCard({
                     <Reservation
                       instant={data.nextScheduledAt}
                       countdown={countdown}
+                      detailed
                     />
                   </footer>
                 )}

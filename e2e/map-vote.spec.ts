@@ -69,7 +69,7 @@ test('sits 12 below the status card and moves under the open popover', async ({
   await expect(bubble(page)).toBeVisible();
   expect((await rectOf(bubble(page)))!.right).toBe(1812);
   await expect(voteButton(page)).toHaveAccessibleDescription(
-    '내 한 표로 민심 급지를 바꿀 수 있어요. 투표해 볼까요?',
+    '민심 급지는 표로 정해져요. 한 표 보태 볼까요?',
   );
 
   // The vote basis card is taller; the button follows it.
@@ -78,7 +78,7 @@ test('sits 12 below the status card and moves under the open popover', async ({
   expect((await rectOf(voteButton(page)))!.x).toBe(1824);
 
   await page.getByRole('button', { name: '민심 급지 지도 상태' }).click();
-  const popover = page.getByRole('region', { name: '지금 지도 상태' });
+  const popover = page.getByRole('region', { name: '민심 급지 상태' });
   await expect(popover).toBeVisible();
   const panel = (await rectOf(popover))!;
   await expect
@@ -96,13 +96,13 @@ test('opens the worldcup once from an open popover and returns focus', async ({
   await page.goto('/');
   await page.getByRole('button', { name: '초기 급지 지도 상태' }).click();
   await expect(
-    page.getByRole('region', { name: '지금 지도 상태' }),
+    page.getByRole('region', { name: '초기 급지 상태' }),
   ).toBeVisible();
   await voteButton(page).click();
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(
-    page.getByRole('region', { name: '지금 지도 상태' }),
+    page.getByRole('region', { name: '초기 급지 상태' }),
   ).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
@@ -178,7 +178,7 @@ test('the spinning ring adds no phantom scroll to the card stack', async ({
   await page.goto('/');
   await page.getByRole('button', { name: '초기 급지 지도 상태' }).click();
   await expect(
-    page.getByRole('region', { name: '지금 지도 상태' }),
+    page.getByRole('region', { name: '초기 급지 상태' }),
   ).toBeVisible();
   const content = page.locator('.exploration-status-card-slot > div');
   for (let sample = 0; sample < 6; sample += 1) {
@@ -199,7 +199,7 @@ test('a scrolling card stack hides the bubble instead of clipping it', async ({
   isMobile,
 }) => {
   test.skip(isMobile, 'The vote entry is desktop-only.');
-  await page.setViewportSize({ width: 1700, height: 440 });
+  await page.setViewportSize({ width: 1920, height: 440 });
   await page.goto('/');
   await page.getByRole('radio', { name: '민심 급지' }).click();
   await page.getByRole('button', { name: '민심 급지 지도 상태' }).click();

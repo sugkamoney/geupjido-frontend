@@ -211,7 +211,7 @@ test('switching to the vote basis updates labels, hover card, detail and status 
 
   // An open status popover closes, and the click switches the basis once.
   await page.getByRole('button', { name: '초기 급지 지도 상태' }).click();
-  const popover = page.getByRole('region', { name: '지금 지도 상태' });
+  const popover = page.getByRole('region', { name: '초기 급지 상태' });
   await expect(popover).toBeVisible();
   await page.getByRole('radio', { name: '민심 급지' }).click();
   await expect(popover).toBeHidden();

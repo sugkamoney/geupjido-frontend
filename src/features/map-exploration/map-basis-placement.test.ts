@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   placeBasisSwitch,
-  placeBasisSwitchBesideSearch,
+  placeNarrowBasisSwitch,
 } from './map-basis-placement';
 
 const box = (left: number, top: number, right: number, bottom: number) => ({
@@ -71,54 +71,73 @@ describe('desktop basis switch placement', () => {
 describe('narrow desktop basis switch placement', () => {
   const narrow = { width: 158, height: 44 };
 
-  it('sits 8 right of the search whatever panels are open', () => {
-    // No panel and ranking + zone detail at 1440, then 1280.
-    for (const [width, left, right] of [
-      [1440, 80, 380],
-      [1440, 748, 1048],
-      [1280, 708, 901],
-    ] as const) {
+  it('centers between the search start and the map edge when that is free', () => {
+    // The 12/24 handoff HTML: no panel, ranking, zone detail at 1440 and 1280.
+    for (const [width, left, search, x] of [
+      [1440, 80, 300, 681],
+      [1440, 420, 300, 851],
+      [1440, 408, 300, 845],
+      [1280, 80, 260, 601],
+      [1280, 400, 260, 761],
+      [1280, 388, 260, 755],
+    ] as const)
       expect(
-        placeBasisSwitchBesideSearch(
+        placeNarrowBasisSwitch(
+          map(width, 800),
+          narrow,
+          box(left, 16, left + search, 60),
+          [],
+        ),
+      ).toEqual({ left: x, top: 16 });
+  });
+
+  it('sits 8 right of the search when the center would touch it', () => {
+    // Ranking + zone detail at 1440, then 1280.
+    for (const [width, left, right] of [
+      [1440, 748, 1048],
+      [1280, 708, 968],
+    ] as const)
+      expect(
+        placeNarrowBasisSwitch(
           map(width, 800),
           narrow,
           box(left, 16, right, 60),
           [],
         ),
       ).toEqual({ left: right + 8, top: 16 });
-    }
+  });
+
+  it('leaves a chip with a longer text its room', () => {
+    // 1280 ranking + zone detail, first load failed.
+    const at = (right: number, chip: number) =>
+      placeNarrowBasisSwitch(
+        map(1280, 800),
+        narrow,
+        box(708, 16, right, 60),
+        [],
+        chip,
+      );
+    expect(at(968, 160)).toEqual({ left: 708, top: 68 });
+    expect(at(930, 160)).toEqual({ left: 938, top: 16 });
   });
 
   it('drops below the search, left aligned, when the chip needs the room', () => {
     expect(
-      placeBasisSwitchBesideSearch(
-        map(1246, 800),
-        narrow,
-        box(708, 16, 1008, 60),
-        [],
-      ),
+      placeNarrowBasisSwitch(map(1172, 800), narrow, box(708, 16, 968, 60), []),
     ).toEqual({ left: 708, top: 68 });
   });
 
   it('moves below search results while it is dropped', () => {
     expect(
-      placeBasisSwitchBesideSearch(
-        map(1246, 800),
-        narrow,
-        box(708, 16, 1008, 60),
-        [box(708, 68, 1008, 300)],
-      ),
+      placeNarrowBasisSwitch(map(1172, 800), narrow, box(708, 16, 968, 60), [
+        box(708, 68, 968, 300),
+      ]),
     ).toEqual({ left: 708, top: 308 });
   });
 
   it('gives up when there is no room below either', () => {
     expect(
-      placeBasisSwitchBesideSearch(
-        map(1246, 120),
-        narrow,
-        box(708, 16, 1008, 60),
-        [],
-      ),
+      placeNarrowBasisSwitch(map(1172, 120), narrow, box(708, 16, 968, 60), []),
     ).toBeUndefined();
   });
 });

@@ -8,7 +8,7 @@
   --action-gradient-hover-end: var(--blue-400);
   --control-focus: var(--action-primary);
   --control-touch-target: 44px;
-  /* Figma Shadow/Brand (Map/Vote Button, Map/Vote Bubble). */
+  /* Figma Shadow/Brand (Map/Vote Button). */
   --shadow-brand:
     0px 1px 2px 0px rgb(16 18 22 / 5%), 0px 4px 16px 0px rgb(21 120 251 / 28%);
 

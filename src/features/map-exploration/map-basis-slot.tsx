@@ -4,7 +4,7 @@ import { MapBasisSwitch, MapBasisToast } from '../map-basis/basis-switch';
 import type { MapBasis } from '../map-basis/model';
 import {
   placeBasisSwitch,
-  placeBasisSwitchBesideSearch,
+  placeNarrowBasisSwitch,
 } from './map-basis-placement';
 import { useShellObstacles } from './use-shell-obstacles';
 
@@ -22,8 +22,15 @@ const obstacleSelector = [
   '.exploration-data-state',
   '.exploration-map-status',
 ];
-// The switch itself is observed so a late font swap re-centers it.
-const selector = [...panelSelector, ...obstacleSelector, '.map-basis-switch'];
+const chipSelector = '.map-status[data-chip] .map-status-summary';
+// The switch itself is observed so a late font swap re-centers it. Only the
+// chip's width is read, never its place: the status slot avoids this switch.
+const selector = [
+  ...panelSelector,
+  ...obstacleSelector,
+  chipSelector,
+  '.map-basis-switch',
+];
 
 /** Desktop map overlay: basis switch with its toast below. */
 export function MapBasisSlot({
@@ -46,13 +53,15 @@ export function MapBasisSlot({
         .filter((node) => node.matches(list.join(', ')))
         .map((node) => node.getBoundingClientRect());
     const [search] = boxes([searchSelector]);
+    const [chip] = boxes([chipSelector]);
     const next =
       search && isNarrowDesktop()
-        ? placeBasisSwitchBesideSearch(
+        ? placeNarrowBasisSwitch(
             map,
             { width, height },
             search,
             boxes(obstacleSelector.filter((name) => name !== searchSelector)),
+            chip?.width,
           )
         : placeBasisSwitch(
             map,
