@@ -18,6 +18,7 @@ import {
   viewForBasis,
   type MapBasis,
 } from '../map-basis/model';
+import { LabelGradeChip } from './label-grade-chip';
 import { MapTarget } from './map-target';
 import { useMapInput } from './use-map-input';
 import {
@@ -393,6 +394,7 @@ export function MapSurface({
                   aria-hidden="true"
                 >
                   <path
+                    key={zone.id}
                     data-selected-polygon={zone.id}
                     fillRule="evenodd"
                     d={(zone.geometry
@@ -476,7 +478,8 @@ export function MapSurface({
                             <path d={labelHousePath(width)} />
                           </svg>
                           <span className="exploration-label-body">
-                            <GradeChip
+                            <LabelGradeChip
+                              basis={basis}
                               grade={item.grade}
                               value={item.value}
                               icon={source.views ? basis : undefined}

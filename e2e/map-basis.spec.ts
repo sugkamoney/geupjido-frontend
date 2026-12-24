@@ -260,9 +260,7 @@ test('switching to the vote basis updates labels, hover card, detail and status 
     '민심 급지모으는 중표가 더 모이면 급지가 나와요',
   );
   await expect(
-    page.getByText(
-      /민심 순위는 표가 모이면 나와요\. 지금은 넓이당 가격이 높은 순이에요\./,
-    ),
+    page.getByText('넓이당 가격이 높은 순이에요.', { exact: true }),
   ).toBeVisible();
 
   // The toast leaves after 2.4s; the region stays for later announcements.
