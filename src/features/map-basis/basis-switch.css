@@ -96,7 +96,8 @@
 }
 .exploration-basis-slot[data-below-search] .map-basis-toast::before,
 .exploration-basis-slot[data-below-search] .map-basis-toast::after {
-  flex: 0 1 var(--space-8);
+  /* A width, not a flex-basis: only a width counts in the toast's own size. */
+  width: var(--space-8);
   content: '';
 }
 

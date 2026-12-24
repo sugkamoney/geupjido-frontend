@@ -171,11 +171,20 @@ test('the bubble sways 4 without moving the box that decides its room', async ({
         box('.map-vote-bubble').left - box('.shell-left-panel').right - 8 - 4
       );
     });
-  await expect.poll(spare).toBeLessThan(near / 2);
+  // The card moves once more after the switch does: wait until it rests.
+  await expect
+    .poll(async () => {
+      const before = await spare();
+      await page.waitForTimeout(200);
+      return before < near / 2 && before === (await spare());
+    })
+    .toBe(true);
   await expect(bubble(page)).toBeVisible();
   const edge = near - Math.floor(await spare());
   for (const time of [0, 1200]) {
     await page.setViewportSize({ width: edge, height: 720 });
+    // Less than 1 to spare, so one px narrower has to hide it.
+    await expect.poll(async () => Math.floor(await spare())).toBe(0);
     await expect(bubble(page)).toBeVisible();
     await at(time);
     await page.setViewportSize({ width: edge - 1, height: 720 });

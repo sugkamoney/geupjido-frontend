@@ -580,6 +580,17 @@ for (const [width, letterSpacing] of [
         expect(toast!.x, at).toBeGreaterThanOrEqual(search!.x);
         const right = toast!.x + toast!.width;
         expect(right, at).toBeLessThanOrEqual(vote!.x - 8);
+        // The ends keep 12 (16 after the text in the row) unless it fills the room.
+        const ends = await page.locator(parts.toast).evaluate((node) => {
+          const box = node.getBoundingClientRect();
+          return [
+            node.firstElementChild!.getBoundingClientRect().left - box.left,
+            box.right - node.lastElementChild!.getBoundingClientRect().right,
+          ].map(Math.round);
+        });
+        const dropped = basis!.y > search!.y;
+        if (toast!.width < vote!.x - 8 - search!.x - 1)
+          expect(ends, at).toEqual([12, dropped ? 12 : 16]);
         // It leaves the switch's center only as far as those limits ask.
         const centered = basis!.x + basis!.width / 2 - toast!.width / 2;
         const limited = Math.max(
