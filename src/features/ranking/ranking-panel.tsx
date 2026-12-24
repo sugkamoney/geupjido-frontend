@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { isCompactLayout } from '../../components/app-shell/use-shell-layout';
 import {
   Button,
   formatTier,
@@ -240,7 +241,16 @@ export function RankingPanel({
   useLayoutEffect(() => {
     const scroll = scrollRef.current;
     if (scroll) scroll.scrollTop = 0;
-  }, [region, tab, sort]);
+  }, [tab]);
+  // Sort and region keep the reader's place. The new list may be shorter, or
+  // empty while it loads, so hold the scroll height that this place needs.
+  const [keptTop, setKeptTop] = useState(0);
+  const changeList = (next: RankingPanelQuery) => {
+    const scroll = scrollRef.current;
+    if (scroll && isCompactLayout()) scroll.scrollTop = 0;
+    setKeptTop(scroll?.scrollTop ?? 0);
+    onQueryChange(next);
+  };
 
   const collecting = tab === 'COLLECTING';
   const regionResult = result?.region === region ? result : undefined;
@@ -307,13 +317,14 @@ export function RankingPanel({
                 data-grade={grade ?? undefined}
                 aria-pressed={selected}
                 disabled={count === 0 && !selected}
-                onClick={() =>
+                onClick={() => {
+                  setKeptTop(0);
                   onQueryChange({
                     ...query,
                     tab,
                     sort: tab === 'COLLECTING' ? 'CURRENT' : query.sort,
-                  })
-                }
+                  });
+                }}
               >
                 <span className="ranking-swatch" aria-hidden="true" />
                 <span>{label}</span>
@@ -342,6 +353,13 @@ export function RankingPanel({
       )}
 
       <div className="ranking-scroll" ref={scrollRef}>
+        {keptTop > 0 && (
+          <div
+            className="ranking-scroll-keep"
+            style={{ height: `calc(100% + ${keptTop}px)` }}
+            aria-hidden="true"
+          />
+        )}
         <div className="ranking-controls">
           {!collecting && (
             <div className="ranking-sorts" role="group" aria-label="정렬">
@@ -351,7 +369,7 @@ export function RankingPanel({
                   type="button"
                   className="ranking-sort"
                   aria-pressed={query.sort === value}
-                  onClick={() => onQueryChange({ ...query, sort: value })}
+                  onClick={() => changeList({ ...query, sort: value })}
                 >
                   {label}
                 </button>
@@ -366,7 +384,7 @@ export function RankingPanel({
               aria-label="지역"
               value={query.region}
               onChange={(event) =>
-                onQueryChange({
+                changeList({
                   ...query,
                   region: event.currentTarget
                     .value as RankingPanelQuery['region'],
