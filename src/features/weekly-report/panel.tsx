@@ -12,6 +12,7 @@ import {
   ReportStats,
 } from './report-content';
 import { ReportIcon } from './report-icon';
+import { useReleaseDelay } from './use-release-delay';
 import './panel.css';
 
 export type WeeklyReportPanelProps = {
@@ -91,7 +92,14 @@ export function WeeklyReportPanel({
   const detailQuery = useWeeklyReportDetail(reportId);
   const detail = detailQuery.data;
   const periodEnd = detail?.periodEnd ?? edition?.periodEnd;
-  const state = list?.state;
+  const delayed = useReleaseDelay(
+    list,
+    listQuery.dataUpdatedAt,
+    listQuery.refetch,
+  );
+  // DELAYED within the grace period looks the same as PREPARING.
+  const preparing =
+    !delayed && (list?.state === 'PREPARING' || list?.state === 'DELAYED');
   // Only the screen before the first report shows the running totals.
   const beforeFirst = list !== undefined && !latest;
   const statusQuery = useQuery({
@@ -129,7 +137,7 @@ export function WeeklyReportPanel({
 
         {!firstLoad && beforeFirst && (
           <>
-            {state === 'DELAYED' ? (
+            {delayed ? (
               <DelayedNotice expectedReleaseAt={list.expectedReleaseAt} first />
             ) : (
               <FirstReportNotice
@@ -141,7 +149,7 @@ export function WeeklyReportPanel({
           </>
         )}
 
-        {!firstLoad && latest && state === 'PREPARING' && (
+        {!firstLoad && latest && preparing && (
           <div className="weekly-report__notice" role="status">
             <p>이번 리포트를 준비하고 있어요.</p>
             <p className="weekly-report__caption">
@@ -174,8 +182,14 @@ export function WeeklyReportPanel({
                 )}
               </p>
               <p className="weekly-report__caption">
-                {edition?.latest && <strong>최신 </strong>}
-                7일에 한 번 업데이트
+                {edition?.latest && !delayed ? (
+                  <>
+                    <strong>최신 </strong>
+                    7일에 한 번 업데이트
+                  </>
+                ) : (
+                  '지난 리포트'
+                )}
               </p>
             </div>
             <WeekButton
@@ -186,7 +200,7 @@ export function WeeklyReportPanel({
           </nav>
         )}
 
-        {!firstLoad && latest && state === 'DELAYED' && (
+        {!firstLoad && latest && delayed && (
           <DelayedNotice
             expectedReleaseAt={list.expectedReleaseAt}
             first={false}
