@@ -2,7 +2,9 @@ import { statusChip } from './map-status-placement';
 import type { Box } from './use-shell-obstacles';
 
 const inset = 16;
-const gap = 8;
+export const gap = 8;
+/** The switch as the design's font draws it here. */
+export const basisSwitchWidth = 158;
 
 type Size = { width: number; height: number };
 
@@ -66,23 +68,30 @@ export function placeBasisSwitch(
 }
 
 /**
- * Narrow desktop (Figma 1209:8504): 8 right of the search, leaving the status
- * chip its home. When both do not fit in one row the switch drops 8 below the
- * search and aligns left, which keeps the chip's popover as wide as possible.
+ * Narrow desktop (Figma 1209:8504): centered between the search's left edge
+ * and the map's right edge while that clears the search and the status chip,
+ * otherwise 8 right of the search. When neither fits in the row the switch
+ * drops 8 below the search and aligns left, which keeps the chip's popover as
+ * wide as possible.
  */
-export function placeBasisSwitchBesideSearch(
+export function placeNarrowBasisSwitch(
   map: Box,
   size: Size,
   search: Box,
   obstacles: Box[],
+  /** The rendered chip; a loading or error text outgrows the design's 115. */
+  chipWidth = statusChip.width,
 ) {
   const right = map.right - inset;
   const beside = search.right + gap;
-  if (
-    beside + size.width <= right - statusChip.width - gap &&
-    !overlapping(obstacles, beside, search.top, size).length
-  )
-    return { left: beside - map.left, top: search.top - map.top };
+  const centered = Math.round((search.left + map.right) / 2 - size.width / 2);
+  for (const x of [centered, beside])
+    if (
+      x >= beside &&
+      x + size.width <= right - Math.max(chipWidth, statusChip.width) - gap &&
+      !overlapping(obstacles, x, search.top, size).length
+    )
+      return { left: x - map.left, top: search.top - map.top };
 
   let y = search.bottom + gap;
   // Each pass strictly moves down, past at least one obstacle.

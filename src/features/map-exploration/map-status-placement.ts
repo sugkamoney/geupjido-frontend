@@ -11,7 +11,7 @@ const voteHeight = 12 + voteWidth;
 const popoverHeight = 326;
 const expandedHeight = triggerHeight + gap + popoverHeight + voteHeight;
 /** Figma Map/Status Chip (1209:334): the narrow desktop's collapsed status. */
-export const statusChip = { width: 184, height: 44 };
+export const statusChip = { width: 115, height: 44 };
 const chipExpandedHeight = statusChip.height + gap + popoverHeight + voteHeight;
 
 export function placeMapStatus(map: Box, obstacles: Box[]) {
@@ -144,16 +144,21 @@ export function placeMapStatusChip(map: Box, obstacles: Box[]) {
   return best;
 }
 
+// How far left the painted bubble sways from its resting box (map-vote-sway).
+const bubbleSway = 4;
+
 /**
  * The Map/Vote Bubble sits left of the button and may reach past the slot.
  * It is blocked when it leaves the map (inset 16) or meets any obstacle.
+ * `bubble` is the resting box, so the answer never depends on the sway.
  */
 export function voteBubbleBlocked(bubble: Box, map: Box, obstacles: Box[]) {
-  if (bubble.left < map.left + inset || bubble.top < map.top) return true;
+  const left = bubble.left - bubbleSway;
+  if (left < map.left + inset || bubble.top < map.top) return true;
   return obstacles.some(
     (box) =>
       box.left - gap < bubble.right &&
-      box.right + gap > bubble.left &&
+      box.right + gap > left &&
       box.top - gap < bubble.bottom &&
       box.bottom + gap > bubble.top,
   );

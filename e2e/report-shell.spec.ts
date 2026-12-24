@@ -283,7 +283,7 @@ test.describe('desktop report panel', () => {
       await page.setViewportSize({ width, height });
       await page.goto('/');
       const summary = page.locator('.map-status-summary');
-      await expect(summary).toContainText('5 / 6곳');
+      await expect(summary).toContainText('초기 급지');
       await page.getByRole('button', { name: '리포트', exact: true }).click();
       const panel = page.getByRole('region', { name: '리포트 패널' });
       await panel

@@ -51,14 +51,14 @@
   position: absolute;
   top: calc(100% + var(--space-12));
   left: 50%;
-  translate: -50% 0;
+  /* Centered below the switch. Narrow desktop limits both ends, measured from
+     that center (map-basis-slot.tsx); the left limit wins. */
+  translate: max(
+      var(--basis-toast-start, -100vw),
+      min(-50%, var(--basis-toast-end, 100vw) - 100%)
+    )
+    0;
   pointer-events: none;
-}
-
-/* Left aligned under the search, a centered toast would run under a panel. */
-.exploration-basis-slot[data-below-search] .map-basis-toast-region {
-  left: 0;
-  translate: none;
 }
 
 .map-basis-toast {
@@ -83,12 +83,22 @@
   color: var(--text-tertiary);
 }
 
-/* Temporary until 768–1279 gets the tablet layout: a dropped switch leaves the
-   toast little room before the vote button. */
+/* Temporary until 768–1279 gets the tablet layout: under a dropped switch the
+   room between the detail and the vote button is down to 289 at 1101. The text
+   just fits, so the ends (4 gap and 8) shrink where it is drawn wider. */
+.exploration-basis-slot[data-below-search] .map-basis-toast-region {
+  max-width: calc(var(--basis-toast-end) - var(--basis-toast-start));
+}
 .exploration-basis-slot[data-below-search] .map-basis-toast {
   gap: var(--space-4);
-  padding-inline: var(--space-12);
+  padding-inline: 0;
   font: var(--type-body-13-regular);
+}
+.exploration-basis-slot[data-below-search] .map-basis-toast::before,
+.exploration-basis-slot[data-below-search] .map-basis-toast::after {
+  /* A width, not a flex-basis: only a width counts in the toast's own size. */
+  width: var(--space-8);
+  content: '';
 }
 
 @keyframes map-basis-toast {

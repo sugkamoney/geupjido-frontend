@@ -305,7 +305,16 @@
 }
 
 /* Figma 1209:8504: the 340 panel of 1440, then the 320 panel of 1280. */
-@media (min-width: 1101px) and (max-width: 1623px) {
+@media (min-width: 1101px) and (max-width: 1919px) {
+  /* The 328 retry button is wider than the panel's content. */
+  .ranking-status {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ranking-status > .ui-button {
+    max-width: 100%;
+  }
+
   .ranking-sorts {
     gap: var(--space-4);
   }
