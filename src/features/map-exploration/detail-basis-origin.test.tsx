@@ -152,11 +152,58 @@ it('returns the detail to the map basis when the list panel closes', async () =>
   ).toBeVisible();
 });
 
+/** Every way out of the ranking panel. Its own menu does not close it. */
+const closings = {
+  'the handle': () => fireEvent.click(menu('패널 접기')),
+  'the map menu': () => fireEvent.click(menu('지도')),
+  Escape: () =>
+    fireEvent.keyDown(document.getElementById('shell-ranking')!, {
+      key: 'Escape',
+    }),
+  'the worldcup panel': () => fireEvent.click(menu('월드컵')),
+};
+
+it.each([
+  ['the handle', '랭킹'],
+  ['the handle', '리포트'],
+  ['the map menu', '랭킹'],
+  ['Escape', '랭킹'],
+  ['the worldcup panel', '랭킹'],
+] as const)(
+  'keeps the map basis after closing by %s and opening the %s again',
+  async (closing, panel) => {
+    await start();
+    await openFromList('랭킹');
+    closings[closing]();
+    expect(card()).toHaveTextContent(INITIAL_CARD);
+    fireEvent.click(menu(panel));
+    const row = await screen.findByRole('button', {
+      name: /(랭킹|리포트) 권역/,
+    });
+    expect(card()).toHaveTextContent(INITIAL_CARD);
+    // Only another press in the list brings the vote basis back.
+    fireEvent.click(row);
+    await waitFor(() => expect(card()).toHaveTextContent(VOTE_CARD));
+  },
+);
+
 it('keeps the vote basis when one list panel replaces the other', async () => {
   await start();
   await openFromList('랭킹');
-  fireEvent.click(menu('리포트'));
-  expect(card()).toHaveTextContent(VOTE_CARD);
+  // Every value the card shows on the way, not only the last one.
+  const seen = new Set<string | null>();
+  const observer = new MutationObserver(() => seen.add(card()!.textContent));
+  observer.observe(document.body, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
+  for (const panel of ['리포트', '랭킹']) {
+    fireEvent.click(menu(panel));
+    await screen.findByRole('button', { name: new RegExp(`${panel} 권역`) });
+  }
+  observer.disconnect();
+  expect(seen).toEqual(new Set([VOTE_CARD]));
 });
 
 it('follows the map basis when the same zone is picked on the map', async () => {

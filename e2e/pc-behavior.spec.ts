@@ -116,6 +116,11 @@ test('a zone opened from the ranking shows the vote basis until the panel closes
   await page.getByRole('button', { name: '패널 접기' }).click();
   await expect(grade(page)).toHaveText('초기 급지5.110곳 중 2위');
   await expect(page.getByText(/초기 급지는 표가 모이기 전/)).toBeVisible();
+  // Opening the panel again changes nothing until a row is pressed.
+  await openRanking(page);
+  await expect(grade(page)).toHaveText('초기 급지5.110곳 중 2위');
+  await page.getByRole('button', { name: /랭킹 권역 0/ }).click();
+  await expect(grade(page)).toHaveText('민심 급지1.4급지가 나온 91곳 중 3위');
 });
 
 test('ranking keeps its place except for another grade tab', async ({

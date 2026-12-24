@@ -140,12 +140,14 @@ export function ExplorationPage({
   const [selectedApartment, setSelectedApartment] = useState<Apartment>();
   const [searchTarget, setSearchTarget] = useState<SearchTarget>();
   const [sheetExpanded, setSheetExpanded] = useState(false);
-  // 랭킹·리포트에서 연 상세는 그 패널이 열려 있는 동안 늘 민심 급지다.
-  // 지도에서 고르거나 패널을 닫으면 지도 기준을 따른다. 지도 라벨은 스위치만 따른다.
+  // 랭킹·리포트에서 연 상세는 민심 급지다. 지도에서 고르거나 목록 패널을 닫으면
+  // 지도 기준을 따르고, 패널을 다시 열어도 목록에서 누르기 전까지 그대로다.
+  // 랭킹↔리포트 전환은 한 commit 안에서 닫힘·열림이 이어져 닫힘으로 보지 않는다.
   const mapBasis = useMapBasis();
   const [zoneFromList, setZoneFromList] = useState(false);
   const [listPanelOpen, setListPanelOpen] = useState(false);
-  const detailBasis = zoneFromList && listPanelOpen ? 'vote' : mapBasis;
+  if (zoneFromList && !listPanelOpen) setZoneFromList(false);
+  const detailBasis = zoneFromList ? 'vote' : mapBasis;
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
