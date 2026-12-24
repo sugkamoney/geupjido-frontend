@@ -94,7 +94,7 @@ basis 아이콘은 export의 프레임 배경을 빼고 아이콘 path와 14×14
 ## 알려진 한계
 
 - 기준 유지 범위(새로고침·URL·다른 탭)는 제품 결정 대기다. 지금은 페이지 메모리에만 있다.
-- 예시 경로는 views가 없어 기존 라벨·마우스 카드·Grade Stage를 유지한다. Figma에서 폐기된 Grade Stage는 실제 화면에서 쓰지 않는다.
+- 예시 경로는 views가 없어 기존 라벨·마우스 카드를 유지한다.
 - 랭킹 패널의 기준 표시는 이 스위치와 연결하지 않았다.
 - 투표함(Map/Vote Button)은 상태 카드 컴포넌트 안 다음 grid 행이다(`map-vote-entry.tsx`). 배치 높이에 투표함(12+80)을 넣고, 말풍선 겹침은 슬롯이 같은 장애물 목록으로 판정한다(`voteBubbleBlocked`). 월드컵 열기는 `ExplorationPage`의 `desktopMapOverlay({ openWorldcup })`로 전달한다.
 
