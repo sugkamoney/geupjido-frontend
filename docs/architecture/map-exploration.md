@@ -64,7 +64,7 @@ NAVER 공식 [MapOptions](https://navermaps.github.io/maps.js.ncp/docs/naver.map
 
 지도/목록의 카메라 동작은 분리한다. 지도 핀은 anchor를 해제해 상세/시트 frame이 변경돼도 카메라가 이동하지 않는다. 권역/목록은 anchor를 남겨 frame이 바뀌면 남는 영역 가운데로 옮긴다. 사용자 pan/zoom은 anchor를 해제한다. frame 0은 안전하게 유지하고 잘못된 수치로 계산하지 않는다.
 
-선택 행 스크롤은 목록이 숨겨진 모바일 시트에서 즉시 적용되지 않는 것을 브라우저에서 재현했다. 목록 ResizeObserver로 다시 보일 때/크기 변경 때 가운데를 맞추고 observer를 정리한다. 별도 markup 중복 없이 선택 상세와 지도 pin을 연결한다. 상세에만 존재하는 선택 단지도 viewport overlay로 유지한다.
+선택 행 스크롤은 목록이 숨겨진 모바일 시트에서 즉시 적용되지 않는 것을 브라우저에서 재현했다. 목록 ResizeObserver로 다시 보일 때/크기 변경 때 가운데를 맞추고 observer를 정리한다. 2026-12-24부터 데스크톱은 숨겨졌다 다시 보일 때만 맞춘다. 기준 전환으로 안내 줄이 생기고 없어지며 목록 높이가 바뀌어도 보던 자리를 지키기 위해서다. 목록에서 직접 누른 행도 데스크톱에서는 맞추지 않는다. 별도 markup 중복 없이 선택 상세와 지도 pin을 연결한다. 상세에만 존재하는 선택 단지도 viewport overlay로 유지한다.
 
 상세 변경/닫기/unmount 취소, source가 abort를 무시해도 이전 응답 차단, 닫힌 응답의 재사용 방지, 중복 ID 제거·재시도를 검증했다. fixture viewport 데이터는 동기 정적 공급이며 실제 bounds 요청/debounce/cache 파이프라인 검증은 이 결과에 포함되지 않는다. fixture의 초기 내부 측정 크기 fallback은 layout 준비용이며 운영 좌표를 보정하지 않는다.
 
