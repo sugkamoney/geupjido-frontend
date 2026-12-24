@@ -1,11 +1,13 @@
 import { Button, GradeStage } from '../../components/ui';
 import type { ShellDetail } from '../../components/app-shell/types';
+import type { MapBasis } from '../map-basis/model';
 import type { Apartment, Zone, ZoneDetail } from './types';
 import { ApartmentList } from './apartment-list';
 import { DataNote, RankingNote, ZoneGradeCard } from './zone-detail-basis';
 
 export function buildZoneDetail({
   zone,
+  basis,
   value,
   failed,
   retry,
@@ -14,6 +16,8 @@ export function buildZoneDetail({
   onCompare,
 }: {
   zone: Zone;
+  /** 목록에서 연 상세는 지도 스위치와 다를 수 있다. */
+  basis: MapBasis;
   value?: ZoneDetail;
   failed: boolean;
   retry: () => void;
@@ -25,7 +29,7 @@ export function buildZoneDetail({
     id: zone.id,
     title: zone.name,
     location: `${zone.region ?? '서울'} › ${zone.district ?? ''}`,
-    summary: <ZoneGradeCard zone={zone} />,
+    summary: <ZoneGradeCard zone={zone} basis={basis} />,
     collapsedSelection: selected ? (
       <button
         className="exploration-selected-summary"
@@ -36,7 +40,7 @@ export function buildZoneDetail({
       </button>
     ) : undefined,
     expandedSummary: zone.live ? (
-      <DataNote selected={selected} />
+      <DataNote basis={basis} selected={selected} />
     ) : zone.stage ? (
       <GradeStage stage={zone.stage} />
     ) : (
