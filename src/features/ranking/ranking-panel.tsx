@@ -412,6 +412,11 @@ export function RankingPanel({
             조건에 맞는 권역이 없어요.
           </p>
         )}
+        {collecting && status === 'ready' && !loading && zones.length > 0 && (
+          <p className="ranking-note">
+            표와 참여한 사람이 더 모이면 급지가 나와요.
+          </p>
+        )}
         {(stale ? staleZones : zones).length > 0 &&
           (stale || (status === 'ready' && !loading)) && (
             <ul

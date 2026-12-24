@@ -223,6 +223,44 @@ describe('RankingPanel', () => {
     },
   );
 
+  describe('collecting note', () => {
+    const note = '표와 참여한 사람이 더 모이면 급지가 나와요.';
+    const collectingQuery = {
+      ...query,
+      tab: 'COLLECTING',
+      sort: 'CURRENT',
+    } as const;
+    const collectingResult = { ...result, ...collectingQuery };
+
+    it('sits above the list of the collecting tab', () => {
+      render(
+        <RankingPanel
+          {...props()}
+          query={collectingQuery}
+          result={collectingResult}
+        />,
+      );
+      expect(screen.getByText(note).nextElementSibling).toBe(
+        screen.getByRole('list'),
+      );
+    });
+
+    it('is absent from the grade tabs', () => {
+      render(<RankingPanel {...props()} />);
+      expect(screen.queryByText(note)).toBeNull();
+    });
+
+    it.each([
+      ['an empty list', { result: { ...collectingResult, zones: [] } }],
+      ['the first load', { result: undefined, status: 'loading' }],
+      ['a load from another tab', { result, status: 'loading' }],
+      ['an error', { result: collectingResult, status: 'error' }],
+    ] as const)('gives way to the state of %s', (_, state) => {
+      render(<RankingPanel {...props()} query={collectingQuery} {...state} />);
+      expect(screen.queryByText(note)).toBeNull();
+    });
+  });
+
   it('shows loading, empty results and a retryable error', async () => {
     const input = props();
     const { rerender } = render(<RankingPanel {...input} status="loading" />);
