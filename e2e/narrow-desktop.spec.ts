@@ -154,6 +154,7 @@ test('the chip and the switch keep their rule whatever panels are open', async (
     [1440, 900],
     [1280, 720],
     [1247, 720],
+    [1246, 720],
     [1101, 720],
   ] as const) {
     await page.setViewportSize({ width, height });
@@ -182,7 +183,7 @@ test('the chip and the switch keep their rule whatever panels are open', async (
     await openZone(page);
     await check('detail');
     await openRanking(page);
-    await check('ranking + detail', width === 1101);
+    await check('ranking + detail', width <= 1246);
     await page.getByRole('button', { name: '권역 상세 닫기' }).click();
     await check('ranking');
   }
@@ -311,6 +312,7 @@ test('only the screen width picks the chip, also while the popover is open', asy
     [1623, [340, 320, 300, false]],
     [1440, [340, 320, 300, false]],
     [1439, [320, 300, 300, false]],
+    [1246, [320, 300, 300, false]],
     [1101, [320, 300, 181, false]],
     [1624, [390, 360, 340, true]],
   ] as const) {
