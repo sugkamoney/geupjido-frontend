@@ -62,6 +62,14 @@ function openPanel(
   };
 }
 
+/** Freezes only the clock, so requests still settle on real timers. */
+const setNow = (iso: string) =>
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(iso) });
+const caption = () =>
+  within(screen.getByRole('navigation', { name: '주차 탐색' })).getByText(
+    /지난 리포트|7일에 한 번 업데이트/,
+  );
+
 const beforeFirst = (state: WeeklyReportList['state']) => () => ({
   ...weeklyReportListFixtures.COLLECTING,
   state,
@@ -86,6 +94,7 @@ it.each(['COLLECTING', 'PREPARING'] as const)(
 );
 
 it('says the first report is late without promising an older one', async () => {
+  setNow('2026-11-08T12:30:00.001Z');
   openPanel(beforeFirst('DELAYED'));
   await screen.findByText('첫 리포트가 늦어지고 있어요');
   const notice = screen.getByRole('status');
@@ -153,6 +162,7 @@ it.each([
 ] as const)(
   'keeps published editions available while %s',
   async (state, status) => {
+    setNow('2026-11-29T12:30:00.001Z');
     const { user, requests } = openPanel(() => weeklyReportListFixtures[state]);
     expect(await screen.findByText(latest.summary)).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(status);
@@ -162,6 +172,73 @@ it.each([
     expect(requests).not.toContain('/api/v1/map/status');
   },
 );
+
+it('treats a late report as preparing until 30 minutes have passed', async () => {
+  setNow('2026-11-29T12:30:00Z');
+  openPanel(() => weeklyReportListFixtures.DELAYED);
+  expect(await screen.findByText(latest.summary)).toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '이번 리포트를 준비하고 있어요.',
+  );
+  expect(caption()).toHaveTextContent('최신 7일에 한 번 업데이트');
+});
+
+it('treats a late first report as preparing until 30 minutes have passed', async () => {
+  setNow('2026-11-08T12:30:00Z');
+  openPanel(beforeFirst('DELAYED'));
+  expect(
+    await screen.findByText('첫 리포트를 준비하고 있어요'),
+  ).toBeInTheDocument();
+});
+
+it.each([
+  ['the server already says late', 'DELAYED'],
+  ['the list was read before the release time', 'PREPARING'],
+] as const)(
+  'announces the delay in an open panel when %s',
+  async (_, state) => {
+    vi.useFakeTimers({
+      shouldAdvanceTime: true,
+      now: new Date('2026-11-29T12:29:00Z'),
+    });
+    let list: WeeklyReportList = weeklyReportListFixtures[state];
+    openPanel(() => list);
+    expect(await screen.findByText(latest.summary)).toBeInTheDocument();
+    expect(screen.queryByText(/늦어지고 있어요/)).toBeNull();
+    list = weeklyReportListFixtures.DELAYED;
+    await act(() => vi.advanceTimersByTimeAsync(61_000));
+    expect(
+      await screen.findByText('11월 29일 리포트가 늦어지고 있어요'),
+    ).toBeInTheDocument();
+    expect(caption()).toHaveTextContent('지난 리포트');
+  },
+);
+
+it('shows the new report instead of a delay when it came out meanwhile', async () => {
+  vi.useFakeTimers({
+    shouldAdvanceTime: true,
+    now: new Date('2026-11-29T12:29:00Z'),
+  });
+  let list: WeeklyReportList = weeklyReportListFixtures.DELAYED;
+  openPanel(() => list);
+  expect(await screen.findByText(latest.summary)).toBeInTheDocument();
+  list = {
+    ...weeklyReportListFixtures.PUBLISHED,
+    expectedReleaseAt: '2026-12-06T12:00:00Z',
+  };
+  await act(() => vi.advanceTimersByTimeAsync(61_000));
+  expect(screen.queryByRole('status')).toBeNull();
+  expect(caption()).toHaveTextContent('최신 7일에 한 번 업데이트');
+});
+
+it('calls an older edition a past report', async () => {
+  const { user } = openPanel(() => weeklyReportListFixtures.PUBLISHED);
+  expect(await screen.findByText(latest.summary)).toBeInTheDocument();
+  expect(caption()).toHaveTextContent('최신 7일에 한 번 업데이트');
+  await user.click(screen.getByRole('button', { name: '이전 리포트' }));
+  expect(await screen.findByText(previous.summary)).toBeInTheDocument();
+  expect(caption()).toHaveTextContent(/^지난 리포트$/);
+});
 
 it('follows detail links, distinguishes zero from the first edition, and exposes both endpoints', async () => {
   const { user } = openPanel(

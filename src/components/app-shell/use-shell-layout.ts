@@ -9,6 +9,10 @@ import {
 } from 'react';
 import type { MapFrame, ShellPanelName } from './types';
 
+/** Mobile web shell (one-off check; components that re-render use the hook). */
+export const isCompactLayout = () =>
+  window.matchMedia?.('(max-width: 767px)').matches ?? false;
+
 export function useCompactLayout(onChange: (compact: boolean) => void) {
   const [compact, setCompact] = useState(
     () => window.matchMedia?.('(max-width: 767px)').matches ?? false,

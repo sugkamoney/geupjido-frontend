@@ -95,6 +95,9 @@
 }
 .exploration-area path {
   filter: drop-shadow(0 3px 8px rgb(16 18 22 / 50%));
+  transition:
+    fill 0.45s ease,
+    stroke 0.45s ease;
 }
 .exploration-data-state {
   position: absolute;
@@ -169,6 +172,19 @@
 .exploration-label[data-selected='true'] .exploration-label-body {
   color: var(--text-on-action);
   font: var(--type-caption-12-semibold);
+}
+/* 기준 전환(PC HTML): 숫자(label-grade-chip.tsx)와 같은 0.45초·같은 곡선.
+   아이콘은 currentColor라 글자색을 따라간다. */
+.exploration-label .ui-grade-chip {
+  transition:
+    background-color 0.45s cubic-bezier(0.3333, 1, 0.6667, 1),
+    color 0.45s cubic-bezier(0.3333, 1, 0.6667, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .exploration-label .ui-grade-chip,
+  .exploration-area path {
+    transition: none;
+  }
 }
 .exploration-label-stem {
   width: 1px;

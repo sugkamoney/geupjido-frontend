@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import { isCompactLayout } from '../../components/app-shell/use-shell-layout';
 import { formatArea, formatPrice } from './model';
 import type { Apartment } from './types';
 
@@ -12,8 +13,13 @@ export function ApartmentList({
   onSelect: (item: Apartment) => void;
 }) {
   const selectedRef = useRef<HTMLButtonElement | null>(null);
+  // The row pressed in this list. Its selection keeps the reader's place;
+  // a map pin or a search result still brings the row to the middle.
+  const pressed = useRef<string | undefined>(undefined);
   const selectedRowPresent = apartments.some((item) => item.id === selected);
   useLayoutEffect(() => {
+    const fromList = !!selected && pressed.current === selected;
+    pressed.current = undefined;
     const row = selectedRef.current;
     const list = row?.closest<HTMLElement>('.shell-panel-list');
     if (!row || !list) return;
@@ -28,7 +34,7 @@ export function ApartmentList({
         behavior: 'instant',
       });
     };
-    centerRow();
+    if (!fromList || isCompactLayout()) centerRow();
     let width = list.clientWidth;
     let height = list.clientHeight;
     const observer =
@@ -39,9 +45,12 @@ export function ApartmentList({
             const nextWidth = list.clientWidth;
             const nextHeight = list.clientHeight;
             if (nextWidth === width && nextHeight === height) return;
+            const wasHidden = !height;
             width = nextWidth;
             height = nextHeight;
-            centerRow();
+            // The mobile sheet resizes the list when it opens and closes. On
+            // desktop only the notes above it do, so the place is kept.
+            if (wasHidden || isCompactLayout()) centerRow();
           })
         : undefined;
     observer?.observe(list);
@@ -59,7 +68,10 @@ export function ApartmentList({
             aria-label={`목록 단지 ${item.name}`}
             aria-pressed={item.id === selected}
             data-selected={item.id === selected}
-            onClick={() => onSelect(item)}
+            onClick={() => {
+              pressed.current = item.id;
+              onSelect(item);
+            }}
           >
             <span
               className="exploration-rank-number"

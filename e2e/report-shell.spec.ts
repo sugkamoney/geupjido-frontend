@@ -92,7 +92,10 @@ test.describe('desktop report panel', () => {
         page,
       }) => {
         await page.setViewportSize({ width, height });
-        await page.clock.setFixedTime('2026-11-03T12:00:00Z');
+        // The delay notice starts more than 30 minutes after the release time.
+        await page.clock.setFixedTime(
+          state === 'DELAYED' ? '2026-11-29T12:31:00Z' : '2026-11-03T12:00:00Z',
+        );
         await routes(page);
         await page.route('**/api/v1/reports', (route) =>
           route.fulfill({ json: weeklyReportListFixtures[state] }),
@@ -116,6 +119,11 @@ test.describe('desktop report panel', () => {
           await expect(
             panel.getByText('11월 29일 리포트가 늦어지고 있어요'),
           ).toHaveCSS('color', 'rgb(22, 24, 28)');
+          await expect(
+            panel
+              .getByRole('navigation', { name: '주차 탐색' })
+              .getByText('지난 리포트', { exact: true }),
+          ).toBeVisible();
           // The notice sits between the week navigation and the summary.
           const nav = await panel
             .getByRole('navigation', { name: '주차 탐색' })

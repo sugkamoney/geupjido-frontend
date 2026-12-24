@@ -112,6 +112,7 @@
 }
 
 .ranking-scroll {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -120,6 +121,15 @@
   overflow: auto;
   overscroll-behavior: contain;
   padding: 0 var(--space-20) var(--space-24);
+}
+
+/* Out of flow: only holds the scroll height after a sort or region change. */
+.ranking-scroll-keep {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  pointer-events: none;
 }
 
 .ranking-controls {

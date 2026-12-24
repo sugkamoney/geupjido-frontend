@@ -1,6 +1,6 @@
 # 지도 급지 기준 스위치 구조
 
-> 상태: 데스크톱 구현·자동 검증 · 실제 API·NAVER 수동 smoke 별도 · 버전: 0.11 · 갱신: 2026-12-24
+> 상태: 데스크톱 구현·자동 검증 · 실제 API·NAVER 수동 smoke 별도 · 버전: 0.13 · 갱신: 2026-12-24
 
 지도 화면(`/`, `/map-exploration`)의 데스크톱 급지 기준 스위치(초기 / 민심)와 기준 변경 토스트, 기준에 따라 바뀌는 라벨·마우스 카드·권역 상세·검색 결과·상태 카드의 구조를 기록한다. 제품 동작은 [지도 탐색 요구사항](../product/specs/map-exploration/requirements.md#급지-기준-초기민심), 결정 이유는 [ADR-011](../history/ADR-011-map-basis-render-time-views.md)을 따른다.
 
@@ -13,12 +13,12 @@
 | 스위치·토스트 | [`MapBasisSlot`](../../src/features/map-exploration/map-basis-slot.tsx), [`basis-switch.tsx`](../../src/features/map-basis/basis-switch.tsx) | AppShell의 `desktopMapOverlay`로 넣는다. 셸은 compact에서 이 슬롯을 렌더하지 않는다. |
 | 상태 카드 | [`MapStatusSlot`](../../src/features/map-exploration/map-status-slot.tsx) | `basis` prop을 카드 `basis`로 넘긴다. 상태 쿼리 키(`['map','status']`)에는 기준을 넣지 않아 전환이 재요청을 만들지 않는다. |
 
-`exploration-page.tsx`는 수정하지 않았다. 기준을 읽는 컴포넌트가 context를 직접 소비한다.
+기준을 읽는 컴포넌트가 context를 직접 소비한다. 권역 상세만 예외로, `ExplorationPage`가 정한 `detailBasis`를 `buildZoneDetail`의 `basis`로 받는다. 랭킹·리포트에서 연 권역(`zoneFromList`)이면 `vote`, 아니면 context 값이다. 패널이 열려 있는지는 슬롯 내용과 함께 마운트되는 `ListPanelSession`이 알리고, 닫힌 상태로 렌더하면 `zoneFromList`를 지운다. 그래서 패널을 다시 열어도 목록에서 누르기 전까지 지도 기준이다. 셸의 패널 상태를 밖으로 꺼내지 않아도 닫는 방법(지도 메뉴·접기 손잡이·Escape·월드컵 패널)이 모두 같게 처리된다. 랭킹과 리포트를 바꿔 열 때는 한 번의 commit 안에서 닫힘·열림이 이어져 닫힌 상태의 렌더가 없으므로 민심이 유지된다.
 
 | 소비 지점 | 바뀌는 것 |
 | --- | --- |
 | [`map-surface.tsx`](../../src/features/map-exploration/map-surface.tsx) | 라벨 칩 값·색·기준 아이콘, 중심 점·선택 면 색, 마우스 카드의 켜진 줄, 지도 고지 문구(`민심 급지 · 서비스 데이터`) |
-| [`zone-detail-basis.tsx`](../../src/features/map-exploration/zone-detail-basis.tsx) | 권역 상세 급지 카드, 단지 순위 안내, 급지 출처 안내 |
+| [`zone-detail-basis.tsx`](../../src/features/map-exploration/zone-detail-basis.tsx) | 권역 상세 급지 카드, 초기 급지 안내 줄. 기준은 context가 아니라 `basis` prop으로 받는다. 목록 부제는 기준과 상관없다 |
 | [`search-results.tsx`](../../src/features/search/search-results.tsx) | 구·권역 결과의 급지 칩 |
 
 ## 데이터: 두 기준의 표시값을 함께 만든다
@@ -38,6 +38,14 @@
 - 단지 순위(`zoneRank`)는 서버가 권역의 `rankingBasis`로 매긴 값이다. 화면 기준에 맞춰 다시 정렬하지 않고 안내 문구로 어떤 순위인지 밝힌다: `VOTE`면 투표 점수 순위, `INITIAL`이면 넓이당 대표 가격 순위다. 문구는 [지도 탐색 요구사항](../product/specs/map-exploration/requirements.md#상세와-데이터가-없는-상태)의 목록 부제 표를 따른다.
 
 생성 타입([`generated.ts`](../../src/features/map-exploration/api/generated.ts), OpenAPI 사본 2026-11-20)에 `voteTier`·`voteRank`·`voteRankTotal`·`voteTierZoneCount`·`rankingBasis`가 이미 있고 런타임 검증도 이 필드를 확인한다. 타입 재생성은 필요하지 않았다.
+
+## 전환 효과
+
+지도 라벨의 칩만 [`LabelGradeChip`](../../src/features/map-exploration/label-grade-chip.tsx)을 쓴다. PC HTML과 같은 0.45초, `1-(1-t)^3` 곡선이다.
+
+- 숫자: 기준이 바뀐 렌더에서 보이던 값을 시작점으로 잡고 `requestAnimationFrame`으로 소수 한 자리 글자를 바꾼다. 전환 중에 다시 바꾸면 그때 보이던 값에서 돌아간다. 데이터만 바뀌었거나, 한쪽이 `—`이거나, 새로 마운트된 라벨이면 바로 새 값이다. 접근성 이름은 처음부터 새 값이다.
+- 색: `map-exploration.css`의 CSS transition이 맡는다. 같은 곡선은 `cubic-bezier(1/3, 1, 2/3, 1)`이다. 아이콘은 `currentColor`라 글자색을 따라간다. 선택 면은 HTML의 `fill .45s ease`를 따르고, 권역마다 다른 path 요소(`key`)라 다른 권역을 고를 때는 색이 이어지지 않는다.
+- `prefers-reduced-motion: reduce`에서는 둘 다 끈다. 라벨 아래 중심 점은 이미지라 효과 없이 바뀐다.
 
 ## 배치
 
@@ -91,19 +99,23 @@ basis 아이콘은 export의 프레임 배경을 빼고 아이콘 path와 14×14
 | RTL | `map-basis/basis-switch.test.tsx` | 라디오 의미·키보드(초점 기준·수정 키 무시)·토스트 2.4초·연속 변경 |
 | RTL | `map-status-slot.test.tsx` | 놓인 스위치는 피하고 숨긴 스위치(`data-placed="false"`)는 장애물에서 제외 |
 | RTL | `live-page.test.tsx` | 라벨 칩·상세 카드·순위 안내·상태 카드 기준 전환, 상태 재요청 없음 |
+| 단위 | `label-grade-chip.test.tsx`, `detail-basis-origin.test.tsx` | 숫자 전환·되돌리기·`—`·동작 줄이기, 목록에서 연 상세의 기준 |
+| E2E | `e2e/pc-behavior.spec.ts` | 목록에서 연 상세, 목록 스크롤 유지, 숫자(가짜 시계)와 색(전환을 멈추고 시각 지정)의 0.45초 전환 |
 | E2E | `e2e/map-basis.spec.ts` | 1920×1080·1280×720 패널 없음/권역/랭킹+권역 위치와 충돌 없음, 기준 전환 시 라벨·마우스 카드·상세·상태 카드·고지, 모으는 중, 토스트 위치·사라짐, 팝오버 열린 채 전환, 키보드, 모바일 미노출 |
 
 ## 알려진 한계
 
 - 기준 유지 범위(새로고침·URL·다른 탭)는 제품 결정 대기다. 지금은 페이지 메모리에만 있다.
 - 예시 경로는 views가 없어 기존 라벨·마우스 카드를 유지한다.
-- 랭킹 패널의 기준 표시는 이 스위치와 연결하지 않았다.
+- 랭킹·리포트 패널은 늘 민심 급지라 이 스위치와 연결하지 않는다.
 - 투표함(Map/Vote Button)은 상태 카드 컴포넌트 안 다음 grid 행이다(`map-vote-entry.tsx`). 배치 높이에 투표함(12+80)을 넣고, 말풍선 겹침은 슬롯이 같은 장애물 목록으로 판정한다(`voteBubbleBlocked`). 월드컵 열기는 `ExplorationPage`의 `desktopMapOverlay({ openWorldcup })`로 전달한다.
 
 ## 변경 이력
 
 | 버전 | 날짜 | 변경 |
 | --- | --- | --- |
+| 0.13 | 2026-12-24 | 목록 패널을 닫으면 `zoneFromList`를 지워 다시 열어도 지도 기준 유지 |
+| 0.12 | 2026-12-24 | 목록에서 연 상세의 기준, 라벨 숫자·색 전환 효과 |
 | 0.11 | 2026-12-24 | 글자가 넓게 그려져도 스위치가 검색창과 어긋나지 않게 실제 폭 전달, 내려간 토스트의 여백 축소 |
 | 0.10 | 2026-12-24 | 좁은 데스크톱의 토스트를 검색창 왼쪽과 투표함 사이로 제한 |
 | 0.9 | 2026-12-24 | 좁은 데스크톱에서 가운데 우선 배치, 구간을 1919px까지 확대 |

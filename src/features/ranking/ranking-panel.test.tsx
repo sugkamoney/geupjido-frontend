@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { RankingPanel, type RankingPanelProps } from './ranking-panel';
@@ -287,6 +287,43 @@ describe('RankingPanel', () => {
     expect(list).toHaveAttribute('aria-hidden', 'true');
     expect(list).toHaveAttribute('inert');
     expect(screen.queryByRole('button', { name: /공식 권역 이름/ })).toBeNull();
+  });
+
+  it.each([
+    ['sort', { ...query, sort: 'CURRENT' }],
+    ['region', { ...query, region: 'SEOUL' }],
+  ] as const)('keeps the scroll position when the %s changes', (kind, next) => {
+    const input = props();
+    const { container, rerender } = render(<RankingPanel {...input} />);
+    const scroll = container.querySelector<HTMLElement>('.ranking-scroll')!;
+    scroll.scrollTop = 40;
+    if (kind === 'sort')
+      fireEvent.click(screen.getByRole('button', { name: '민심 급지 순' }));
+    else
+      fireEvent.change(screen.getByLabelText('지역'), {
+        target: { value: 'SEOUL' },
+      });
+    expect(input.onQueryChange).toHaveBeenCalledWith(next);
+    rerender(<RankingPanel {...input} query={next} />);
+    expect(scroll.scrollTop).toBe(40);
+    // A shorter (or still loading) list must stay tall enough for the position.
+    expect(container.querySelector('.ranking-scroll-keep')).toHaveStyle({
+      height: 'calc(100% + 40px)',
+    });
+  });
+
+  it('starts another grade tab from the top', () => {
+    const input = props();
+    const { container, rerender } = render(<RankingPanel {...input} />);
+    const scroll = container.querySelector<HTMLElement>('.ranking-scroll')!;
+    scroll.scrollTop = 40;
+    fireEvent.click(screen.getByRole('button', { name: '민심 급지 순' }));
+    fireEvent.click(screen.getByRole('button', { name: /모으는 중/ }));
+    rerender(
+      <RankingPanel {...input} query={{ ...query, tab: 'COLLECTING' }} />,
+    );
+    expect(scroll.scrollTop).toBe(0);
+    expect(container.querySelector('.ranking-scroll-keep')).toBeNull();
   });
 
   it('keeps tab and publication line height during the first load', () => {

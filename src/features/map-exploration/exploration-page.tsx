@@ -20,11 +20,13 @@ import {
 } from '../worldcup/source';
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
+import { useMapBasis } from '../map-basis/context';
 import { useSearch } from '../search/use-search';
 import { fixtureSearchSource, type SearchSource } from '../search/source';
 import type { SearchTarget } from '../search/model';
@@ -45,6 +47,19 @@ import type {
   Zone,
   ZoneDetail,
 } from './types';
+
+/** Mounted with a list panel's content, so it is open exactly as long as this. */
+function ListPanelSession({
+  onOpenChange,
+}: {
+  onOpenChange: (open: boolean) => void;
+}) {
+  useLayoutEffect(() => {
+    onOpenChange(true);
+    return () => onOpenChange(false);
+  }, [onOpenChange]);
+  return null;
+}
 
 export function ExplorationPage({
   adapter: providedAdapter,
@@ -125,6 +140,14 @@ export function ExplorationPage({
   const [selectedApartment, setSelectedApartment] = useState<Apartment>();
   const [searchTarget, setSearchTarget] = useState<SearchTarget>();
   const [sheetExpanded, setSheetExpanded] = useState(false);
+  // 랭킹·리포트에서 연 상세는 민심 급지다. 지도에서 고르거나 목록 패널을 닫으면
+  // 지도 기준을 따르고, 패널을 다시 열어도 목록에서 누르기 전까지 그대로다.
+  // 랭킹↔리포트 전환은 한 commit 안에서 닫힘·열림이 이어져 닫힘으로 보지 않는다.
+  const mapBasis = useMapBasis();
+  const [zoneFromList, setZoneFromList] = useState(false);
+  const [listPanelOpen, setListPanelOpen] = useState(false);
+  if (zoneFromList && !listPanelOpen) setZoneFromList(false);
+  const detailBasis = zoneFromList ? 'vote' : mapBasis;
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -187,6 +210,7 @@ export function ExplorationPage({
   const clear = () => {
     cancelZoneNavigation();
     setZoneId(undefined);
+    setZoneFromList(false);
     setRankingDetail(undefined);
     setSelectedZone(undefined);
     setSearchTarget(undefined);
@@ -196,6 +220,7 @@ export function ExplorationPage({
     adapter.releaseAnchor();
   };
   const applyLabelSelection = (label: MapLabel) => {
+    setZoneFromList(false);
     setApartmentId(undefined);
     setSelectedApartment(undefined);
     if (label.kind === 'gu' || label.id !== zoneId) setRankingDetail(undefined);
@@ -228,8 +253,10 @@ export function ExplorationPage({
     setZoneId(item.zoneId);
     setApartmentId(item.id);
     setSelectedApartment(item);
-    if (origin === 'map') adapter.releaseAnchor();
-    else if (item.point) {
+    if (origin === 'map') {
+      setZoneFromList(false);
+      adapter.releaseAnchor();
+    } else if (item.point) {
       setSheetExpanded(false);
       adapter.center(item.point, Math.max(camera.zoom, 15), true);
     }
@@ -238,69 +265,79 @@ export function ExplorationPage({
     navigateZone(id, signal, ({ zone }) => applyLabelSelection(zone));
   const rankingSlot = {
     ranking: ({ signal, onZoneSelected }: RankingSlotContext) => (
-      <RankingContent
-        signal={signal}
-        query={rankingQuery}
-        selectedZoneId={zoneId}
-        onQueryChange={(query) => {
-          cancelZoneNavigation();
-          setRankingQuery(query);
-        }}
-        onSelectZone={(id, onError) => {
-          void navigateZone(
-            id,
-            signal,
-            (value) => {
-              applyLabelSelection(value.zone);
-              setSearchTarget(undefined);
-              setSheetExpanded(false);
-              setRankingDetail({ source, value });
-              onZoneSelected();
-            },
-            onError,
-          );
-        }}
-      />
+      <>
+        <ListPanelSession onOpenChange={setListPanelOpen} />
+        <RankingContent
+          signal={signal}
+          query={rankingQuery}
+          selectedZoneId={zoneId}
+          onQueryChange={(query) => {
+            cancelZoneNavigation();
+            setRankingQuery(query);
+          }}
+          onSelectZone={(id, onError) => {
+            void navigateZone(
+              id,
+              signal,
+              (value) => {
+                applyLabelSelection(value.zone);
+                setSearchTarget(undefined);
+                setSheetExpanded(false);
+                setRankingDetail({ source, value });
+                setZoneFromList(true);
+                onZoneSelected();
+              },
+              onError,
+            );
+          }}
+        />
+      </>
     ),
   };
   const reportSlot = {
     report: ({ signal, onZoneSelected }: RankingSlotContext) => (
-      <WeeklyReportPanel
-        onSelectZone={(id) => {
-          void navigateZone(
-            id,
-            signal,
-            (value) => {
-              applyLabelSelection(value.zone);
-              setSearchTarget(undefined);
-              setSheetExpanded(false);
-              setRankingDetail({ source, value });
-              onZoneSelected();
-            },
-            // Published zone IDs can be gone from the current map; let the
-            // detail panel show its failure state and retry.
-            () => {
-              setApartmentId(undefined);
-              setSelectedApartment(undefined);
-              setRankingDetail(undefined);
-              setSearchTarget(undefined);
-              setZoneId(id);
-              onZoneSelected();
-            },
-          );
-        }}
-        onSelectCity={(id) => {
-          const city = data.districts.find((item) => item.id === id);
-          if (city) selectLabel(city);
-        }}
-        onCompare={(origin) => openWorldcup(origin)}
-      />
+      <>
+        <ListPanelSession onOpenChange={setListPanelOpen} />
+        <WeeklyReportPanel
+          onSelectZone={(id) => {
+            void navigateZone(
+              id,
+              signal,
+              (value) => {
+                applyLabelSelection(value.zone);
+                setSearchTarget(undefined);
+                setSheetExpanded(false);
+                setRankingDetail({ source, value });
+                setZoneFromList(true);
+                onZoneSelected();
+              },
+              // Published zone IDs can be gone from the current map; let the
+              // detail panel show its failure state and retry.
+              () => {
+                setApartmentId(undefined);
+                setSelectedApartment(undefined);
+                setRankingDetail(undefined);
+                setSearchTarget(undefined);
+                setZoneId(id);
+                setZoneFromList(true);
+                onZoneSelected();
+              },
+            );
+          }}
+          onSelectCity={(id) => {
+            const city = data.districts.find((item) => item.id === id);
+            if (city) selectLabel(city);
+          }}
+          onCompare={(origin) => openWorldcup(origin)}
+        />
+      </>
     ),
   };
   const search = useSearch(
     searchSource,
     (target) => {
       setSearchTarget(target);
+      setZoneFromList(false);
       if (target.kind === 'apartment') selectApartment(target.item, 'list');
       else selectLabel(target.item);
     },
@@ -386,6 +423,7 @@ export function ExplorationPage({
           zone
             ? buildZoneDetail({
                 zone,
+                basis: detailBasis,
                 onCompare: (origin) => openWorldcup(origin, zone),
                 value: detail.value
                   ? {

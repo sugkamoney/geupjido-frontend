@@ -594,9 +594,7 @@ describe('live exploration route', () => {
     );
     expect(card()).not.toHaveAttribute('data-grade');
     expect(
-      screen.getByText(
-        '민심 순위는 표가 모이면 나와요. 지금은 넓이당 가격이 높은 순이에요.',
-      ),
+      screen.getByText('넓이당 가격이 높은 순이에요.', { exact: true }),
     ).toBeVisible();
 
     fireEvent.click(screen.getByRole('radio', { name: '초기 급지' }));

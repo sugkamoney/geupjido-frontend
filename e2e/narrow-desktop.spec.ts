@@ -6,6 +6,7 @@ import {
   zoneRecord,
 } from '../src/features/map-exploration/api/test-data';
 import { responseBody } from '../src/features/ranking/api/test-data';
+import { timelineRecord } from '../src/features/worldcup/api/test-data';
 
 /** Figma 1209:8504. Desktop widths 1101–1919; below and above are unchanged. */
 const city = {
@@ -638,10 +639,44 @@ test('the timeline intro picture is not cropped by the narrow panel', async ({
   await page.goto('/');
   await page.getByRole('button', { name: '월드컵', exact: true }).click();
   const picture = page.locator('.shell-timeline-intro > img');
-  await expect(picture).toBeVisible();
+  // The space is held before the picture arrives, so visible is not loaded.
+  await expect
+    .poll(() => picture.evaluate((node: HTMLImageElement) => node.naturalWidth))
+    .toBeGreaterThan(0);
   const ratios = await picture.evaluate((node: HTMLImageElement) => [
     node.naturalWidth / node.naturalHeight,
     node.clientWidth / node.clientHeight,
   ]);
   expect(Math.abs(ratios[0]! - ratios[1]!)).toBeLessThan(0.05);
+});
+
+test('a late timeline intro picture does not push the list down', async ({
+  page,
+}) => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  // The list shows from five entries on.
+  await page.route('**/api/v1/worldcup/timeline*', (route) =>
+    route.fulfill({
+      json: { items: Array.from({ length: 5 }, () => timelineRecord.items[0]) },
+    }),
+  );
+  await page.route('**/worldcup-intro.png', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await page.getByRole('button', { name: '월드컵', exact: true }).click();
+  const list = page.getByLabel('타임라인 목록');
+  const top = async () => (await list.boundingBox())!.y;
+  const picture = page.locator('.shell-timeline-intro > img');
+  const loadedWidth = () =>
+    picture.evaluate((node: HTMLImageElement) => node.naturalWidth);
+  await expect(list).toBeVisible();
+  expect(await loadedWidth()).toBe(0);
+  const before = await top();
+  release();
+  await expect.poll(loadedWidth).toBeGreaterThan(0);
+  expect(await top()).toBe(before);
 });
