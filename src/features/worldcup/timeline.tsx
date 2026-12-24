@@ -1,5 +1,6 @@
 import { Fragment, useRef } from 'react';
 import type { TimelineEntry } from './source';
+import { emptyZoneTimeline } from './model';
 import type { Zone } from '../map-exploration/types';
 export function TimelineFilters({
   zone,
@@ -23,7 +24,7 @@ export function TimelineFilters({
           aria-pressed={filter === 'zone'}
           onClick={() => onChange('zone')}
         >
-          {zone.name} 대진
+          {zone.name}만
         </button>
       )}
     </div>
@@ -94,7 +95,7 @@ export function Timeline({
           </article>
         ))
       ) : (
-        <p className="shell-empty">이 권역의 대진이 아직 없어요.</p>
+        <p className="shell-empty">{zone && emptyZoneTimeline(zone.name)}</p>
       )}
     </div>
   );

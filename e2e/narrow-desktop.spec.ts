@@ -141,7 +141,7 @@ for (const [width, height, expected] of [
       page.getByRole('combobox', { name: '지역 검색' }),
     ).toHaveAttribute(
       'placeholder',
-      width === 1280 ? '권역·단지 검색' : '권역·단지·구 검색',
+      width === 1280 ? '권역, 단지 검색' : '권역, 구, 단지 검색',
     );
   });
 }

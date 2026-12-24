@@ -50,7 +50,20 @@ describe('RankingPanel', () => {
     rows[0]?.focus();
     await user.keyboard('{Enter}');
     expect(input.onSelectZone).toHaveBeenCalledWith('zone-a');
-    expect(screen.getByText(/11월 27일 12:00/)).toBeVisible();
+    expect(screen.getByText(/최근 반영/)).toHaveTextContent(
+      '최근 반영 11월 27일 오후 12시',
+    );
+  });
+
+  it.each([
+    ['2026-12-06T06:00:00Z', '최근 반영 12월 6일 오후 3시'],
+    ['2026-12-05T15:00:00Z', '최근 반영 12월 6일 오전 12시'],
+    ['2026-12-06T00:05:00Z', '최근 반영 12월 6일 오전 9시 5분'],
+  ])('writes the last update %s in Korean time', (lastCompletedAt, text) => {
+    render(
+      <RankingPanel {...props()} result={{ ...result, lastCompletedAt }} />,
+    );
+    expect(screen.getByText(/최근 반영/)).toHaveTextContent(text);
   });
 
   it('shows truncated tiers and the change between the shown values', () => {
@@ -155,15 +168,15 @@ describe('RankingPanel', () => {
     expect(screen.queryByRole('button', { name: '많이 내린 곳' })).toBeNull();
     // Least-filled condition only: participants 9/10 (90%) < 19/20 < 49/50.
     // The row button's name carries the condition and its value together.
-    const row = screen.getByRole('button', { name: /참여자 9 \/ 10명/ });
+    const row = screen.getByRole('button', { name: /참여 9 \/ 10명/ });
     expect(row.querySelector('.ui-vote-progress-count')).toHaveTextContent(
-      '9 / 10명',
+      /^참여 9 \/ 10명$/,
     );
     expect(row.querySelector('.ui-vote-progress-track [style]')).toHaveStyle({
       width: '90%',
     });
     expect(screen.queryByRole('progressbar')).toBeNull();
-    expect(screen.queryByText(/유효표/)).toBeNull();
+    expect(row).not.toHaveTextContent(/50표|20표/);
     expect(screen.getByLabelText('순위 미정')).toBeVisible();
     expect(screen.getByLabelText('급지 미정')).toBeVisible();
     expect(screen.getByText(/아직 발표된 랭킹이 없어요/)).toBeVisible();

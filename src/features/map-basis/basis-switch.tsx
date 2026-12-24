@@ -94,7 +94,7 @@ export function MapBasisToast({
           <img src={swapIcon} alt="" />
           <span>{basisLabel[basis]}를 보고 있어요</span>
           {basis === 'vote' && (
-            <span className="map-basis-toast-note">회색은 모으는 중</span>
+            <span className="map-basis-toast-note">회색은 모으는 중이에요</span>
           )}
         </div>
       )}
