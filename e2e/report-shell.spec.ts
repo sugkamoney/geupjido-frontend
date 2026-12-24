@@ -172,7 +172,7 @@ test.describe('desktop report panel', () => {
       expect(await panel.boundingBox()).toMatchObject({
         x: 64,
         y: 0,
-        width: 390,
+        width: width === 1920 ? 390 : 320,
         height,
       });
       // The report body scrolls inside the fixed-height panel.

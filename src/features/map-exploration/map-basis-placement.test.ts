@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { placeBasisSwitch } from './map-basis-placement';
+import {
+  placeBasisSwitch,
+  placeBasisSwitchBesideSearch,
+} from './map-basis-placement';
 
 const box = (left: number, top: number, right: number, bottom: number) => ({
   left,
@@ -61,6 +64,61 @@ describe('desktop basis switch placement', () => {
     ).toBeUndefined();
     expect(
       placeBasisSwitch(map(1000, 100), size, [], [box(0, 0, 1000, 60)]),
+    ).toBeUndefined();
+  });
+});
+
+describe('narrow desktop basis switch placement', () => {
+  const narrow = { width: 158, height: 44 };
+
+  it('sits 8 right of the search whatever panels are open', () => {
+    // No panel and ranking + zone detail at 1440, then 1280.
+    for (const [width, left, right] of [
+      [1440, 80, 380],
+      [1440, 748, 1048],
+      [1280, 708, 901],
+    ] as const) {
+      expect(
+        placeBasisSwitchBesideSearch(
+          map(width, 800),
+          narrow,
+          box(left, 16, right, 60),
+          [],
+        ),
+      ).toEqual({ left: right + 8, top: 16 });
+    }
+  });
+
+  it('drops below the search, left aligned, when the chip needs the room', () => {
+    expect(
+      placeBasisSwitchBesideSearch(
+        map(1246, 800),
+        narrow,
+        box(708, 16, 1008, 60),
+        [],
+      ),
+    ).toEqual({ left: 708, top: 68 });
+  });
+
+  it('moves below search results while it is dropped', () => {
+    expect(
+      placeBasisSwitchBesideSearch(
+        map(1246, 800),
+        narrow,
+        box(708, 16, 1008, 60),
+        [box(708, 68, 1008, 300)],
+      ),
+    ).toEqual({ left: 708, top: 308 });
+  });
+
+  it('gives up when there is no room below either', () => {
+    expect(
+      placeBasisSwitchBesideSearch(
+        map(1246, 120),
+        narrow,
+        box(708, 16, 1008, 60),
+        [],
+      ),
     ).toBeUndefined();
   });
 });

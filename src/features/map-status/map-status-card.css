@@ -32,6 +32,35 @@
   inline-size: min(256px, 100%);
 }
 
+/* Figma Map/Status Chip (1209:334): 44 high, 12 left, 10 right, 6 apart. */
+.map-status[data-chip] {
+  --map-status-preferred-width: 184px;
+  /* Counts like 282 / 282 outgrow 184: spill left, never move the right edge. */
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.map-status[data-chip] .map-status-summary {
+  position: relative;
+  inline-size: max-content;
+}
+
+.map-status[data-chip] .map-status-trigger {
+  display: flex;
+  align-items: center;
+  block-size: 44px;
+  padding: 0 10px 0 var(--space-12);
+  white-space: nowrap;
+}
+
+.map-status[data-chip] .map-status-line {
+  gap: 6px;
+}
+
+/* The narrow layout has no room for the bubble; it still describes the button. */
+.map-status[data-chip] .map-vote-bubble {
+  display: none;
+}
+
 .map-status-trigger {
   display: grid;
   inline-size: 100%;

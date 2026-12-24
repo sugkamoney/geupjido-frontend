@@ -1,7 +1,11 @@
 import { useRef, useState } from 'react';
+import { isNarrowDesktop } from '../../components/app-shell/use-shell-layout';
 import { MapBasisSwitch, MapBasisToast } from '../map-basis/basis-switch';
 import type { MapBasis } from '../map-basis/model';
-import { placeBasisSwitch } from './map-basis-placement';
+import {
+  placeBasisSwitch,
+  placeBasisSwitchBesideSearch,
+} from './map-basis-placement';
 import { useShellObstacles } from './use-shell-obstacles';
 
 const panelSelector = [
@@ -10,8 +14,9 @@ const panelSelector = [
   '.shell-panel-handle',
   '.shell-detail',
 ];
+const searchSelector = '.shell-search-input-row';
 const obstacleSelector = [
-  '.shell-search-input-row',
+  searchSelector,
   '.shell-search-results',
   '.shell-map-controls',
   '.exploration-data-state',
@@ -40,16 +45,29 @@ export function MapBasisSlot({
       nodes
         .filter((node) => node.matches(list.join(', ')))
         .map((node) => node.getBoundingClientRect());
-    const next = placeBasisSwitch(
-      map,
-      { width, height },
-      boxes(panelSelector),
-      boxes(obstacleSelector),
-    );
+    const [search] = boxes([searchSelector]);
+    const next =
+      search && isNarrowDesktop()
+        ? placeBasisSwitchBesideSearch(
+            map,
+            { width, height },
+            search,
+            boxes(obstacleSelector.filter((name) => name !== searchSelector)),
+          )
+        : placeBasisSwitch(
+            map,
+            { width, height },
+            boxes(panelSelector),
+            boxes(obstacleSelector),
+          );
     setPlaced(!!next);
     if (!next) return;
     slot.style.left = `${next.left}px`;
     slot.style.top = `${next.top}px`;
+    slot.toggleAttribute(
+      'data-below-search',
+      isNarrowDesktop() && !!search && map.top + next.top > search.top,
+    );
   });
   return (
     <div

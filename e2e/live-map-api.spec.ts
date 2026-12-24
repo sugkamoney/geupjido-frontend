@@ -43,22 +43,24 @@ test('live map status uses the design widths and supports dismissal', async ({
   const panel = page.getByRole('region', { name: '지금 지도 상태' });
 
   for (const [path, width, height] of [
+    // The 256 card, then the 44 chip of the narrow desktop layout.
     ['/', 1920, 1080],
     ['/map-exploration', 1280, 720],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto(path);
     await expect(summary).toContainText('5 / 6곳');
-    await expect
-      .poll(async () => (await summary.boundingBox())?.width)
-      .toBe(256);
+    const collapsed = async () => {
+      const box = await summary.boundingBox();
+      return width === 1920 ? box?.width : box?.height;
+    };
+    const design = width === 1920 ? 256 : 44;
+    await expect.poll(collapsed).toBe(design);
 
     await trigger.press('Enter');
     await expect(panel).toBeVisible();
     await expect.poll(async () => (await panel.boundingBox())?.width).toBe(440);
-    await expect
-      .poll(async () => (await summary.boundingBox())?.width)
-      .toBe(256);
+    await expect.poll(collapsed).toBe(design);
     const transparentAreaHitsMap = await panel.evaluate((node) => {
       const bounds = node.getBoundingClientRect();
       return !!document
@@ -92,6 +94,8 @@ test('live map status retries independently of the map', async ({
       ? route.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } })
       : route.fulfill({ json: mapStatusFixture });
   });
+  // The full card retries in place; the narrow chip retries from its popover.
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/');
   const summary = page.locator('.map-status-summary');
   await expect(summary).toContainText('지도 상태를 불러오지 못했어요');

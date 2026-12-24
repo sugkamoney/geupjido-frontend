@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { placeMapStatus, voteBubbleBlocked } from './map-status-placement';
+import {
+  placeMapStatus,
+  placeMapStatusChip,
+  voteBubbleBlocked,
+} from './map-status-placement';
 
 const box = (left: number, top: number, right: number, bottom: number) => ({
   left,
@@ -56,6 +60,67 @@ describe('desktop map status placement', () => {
     expect(
       placeMapStatus(box(826, 0, 1280, 420), [box(830, 16, 1250, 314)]),
     ).toBeUndefined();
+  });
+});
+
+describe('narrow desktop status chip placement', () => {
+  const rail = box(0, 0, 64, 900);
+
+  it('ignores the search and switch row for the popover width', () => {
+    // 1440 ranking + zone detail (Figma 1209:8507).
+    expect(
+      placeMapStatusChip(box(64, 0, 1440, 900), [
+        rail,
+        box(64, 0, 404, 900),
+        box(420, 16, 740, 884),
+        box(748, 16, 1048, 60),
+        box(1056, 16, 1214, 60),
+        box(1384, 650, 1424, 884),
+      ]),
+    ).toEqual({ right: 1424, top: 16, width: 440, height: 470 });
+  });
+
+  it('narrows the popover beside a switch that dropped below the search', () => {
+    // 1101 ranking + zone detail.
+    expect(
+      placeMapStatusChip(box(64, 0, 1101, 900), [
+        rail,
+        box(400, 16, 700, 884),
+        box(708, 16, 893, 60),
+        box(708, 68, 866, 112),
+        box(1045, 650, 1085, 884),
+      ]),
+    ).toEqual({ right: 1085, top: 16, width: 211, height: 470 });
+  });
+
+  it('stops the popover above the map controls', () => {
+    expect(
+      placeMapStatusChip(box(64, 0, 1280, 720), [
+        rail,
+        box(1224, 470, 1264, 704),
+      ]),
+    ).toEqual({ right: 1264, top: 16, width: 440, height: 446 });
+  });
+
+  it('keeps room for the vote button beside wide search results', () => {
+    expect(
+      placeMapStatusChip(box(64, 0, 1101, 900), [
+        rail,
+        box(708, 16, 893, 60),
+        box(708, 68, 997, 600),
+      ]),
+    ).toEqual({ right: 1085, top: 16, width: 80, height: 470 });
+  });
+
+  it('moves away only when something covers the chip itself', () => {
+    const placed = placeMapStatusChip(box(64, 0, 1280, 900), [
+      box(1100, 16, 1264, 60),
+    ]);
+    expect(placed).toMatchObject({ right: 1264, top: 68 });
+  });
+
+  it('hides when the map cannot hold the chip and the vote button', () => {
+    expect(placeMapStatusChip(box(64, 0, 1280, 140), [rail])).toBeUndefined();
   });
 });
 
