@@ -69,7 +69,7 @@ test('sits 12 below the status card and moves under the open popover', async ({
   await expect(bubble(page)).toBeVisible();
   expect((await rectOf(bubble(page)))!.right).toBe(1812);
   await expect(voteButton(page)).toHaveAccessibleDescription(
-    '내 한 표로 민심 급지를 바꿀 수 있어요. 투표해 볼까요?',
+    '민심 급지는 표로 정해져요. 한 표 보태 볼까요?',
   );
 
   // The vote basis card is taller; the button follows it.
@@ -78,7 +78,7 @@ test('sits 12 below the status card and moves under the open popover', async ({
   expect((await rectOf(voteButton(page)))!.x).toBe(1824);
 
   await page.getByRole('button', { name: '민심 급지 지도 상태' }).click();
-  const popover = page.getByRole('region', { name: '지금 지도 상태' });
+  const popover = page.getByRole('region', { name: '민심 급지 상태' });
   await expect(popover).toBeVisible();
   const panel = (await rectOf(popover))!;
   await expect
@@ -96,13 +96,13 @@ test('opens the worldcup once from an open popover and returns focus', async ({
   await page.goto('/');
   await page.getByRole('button', { name: '초기 급지 지도 상태' }).click();
   await expect(
-    page.getByRole('region', { name: '지금 지도 상태' }),
+    page.getByRole('region', { name: '초기 급지 상태' }),
   ).toBeVisible();
   await voteButton(page).click();
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(
-    page.getByRole('region', { name: '지금 지도 상태' }),
+    page.getByRole('region', { name: '초기 급지 상태' }),
   ).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
@@ -123,6 +123,78 @@ test('hides only the bubble when a panel leaves no room at 900', async ({
   await expect(voteButton(page)).toBeVisible();
   const panel = (await rectOf(page.locator('.shell-left-panel')))!;
   expect((await rectOf(voteButton(page)))!.x).toBeGreaterThan(panel.right);
+});
+
+test('the bubble sways 4 without moving the box that decides its room', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'The vote entry is desktop-only.');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/');
+  await expect(bubble(page)).toBeVisible();
+  // The fallback font is wider; a late swap would move the resting box.
+  await page.evaluate(() => document.fonts.ready);
+  const painted = bubble(page).locator('span');
+  /** Stops the sway at `time` and reads both boxes. */
+  const at = (time: number) =>
+    painted.evaluate((node, currentTime) => {
+      const [sway] = node.getAnimations();
+      sway?.pause();
+      if (sway) sway.currentTime = currentTime;
+      const timing = sway?.effect?.getTiming();
+      return {
+        painted: node.getBoundingClientRect().x,
+        resting: node.parentElement!.getBoundingClientRect().x,
+        duration: timing?.duration,
+        iterations: timing?.iterations,
+      };
+    }, time);
+  const start = await at(0);
+  const middle = await at(1200);
+  expect(start).toMatchObject({ duration: 2400, iterations: Infinity });
+  expect(start.painted).toBe(start.resting);
+  expect(middle.resting).toBe(start.resting);
+  expect(middle.painted - start.painted).toBeCloseTo(-4, 2);
+
+  // At the edge of its room beside the ranking (8 and the sway's 4), both ends
+  // of the sway agree. The edge follows from how wide this system draws the text.
+  await page.getByRole('button', { name: '랭킹', exact: true }).click();
+  await expect(page.locator('.shell-left-panel')).toBeVisible();
+  const near = 960;
+  await page.setViewportSize({ width: near, height: 720 });
+  const spare = () =>
+    page.evaluate(() => {
+      const box = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect();
+      return (
+        box('.map-vote-bubble').left - box('.shell-left-panel').right - 8 - 4
+      );
+    });
+  // The card moves once more after the switch does: wait until it rests.
+  await expect
+    .poll(async () => {
+      const before = await spare();
+      await page.waitForTimeout(200);
+      return before < near / 2 && before === (await spare());
+    })
+    .toBe(true);
+  await expect(bubble(page)).toBeVisible();
+  const edge = near - Math.floor(await spare());
+  for (const time of [0, 1200]) {
+    await page.setViewportSize({ width: edge, height: 720 });
+    // Less than 1 to spare, so one px narrower has to hide it.
+    await expect.poll(async () => Math.floor(await spare())).toBe(0);
+    await expect(bubble(page)).toBeVisible();
+    await at(time);
+    await page.setViewportSize({ width: edge - 1, height: 720 });
+    await expect(bubble(page)).toBeHidden();
+    await page.setViewportSize({ width: edge, height: 720 });
+    await expect(bubble(page)).toBeVisible();
+  }
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await painted.evaluate((node) => node.getAnimations().length)).toBe(0);
 });
 
 const overlaps = (
@@ -178,7 +250,7 @@ test('the spinning ring adds no phantom scroll to the card stack', async ({
   await page.goto('/');
   await page.getByRole('button', { name: '초기 급지 지도 상태' }).click();
   await expect(
-    page.getByRole('region', { name: '지금 지도 상태' }),
+    page.getByRole('region', { name: '초기 급지 상태' }),
   ).toBeVisible();
   const content = page.locator('.exploration-status-card-slot > div');
   for (let sample = 0; sample < 6; sample += 1) {
@@ -199,7 +271,7 @@ test('a scrolling card stack hides the bubble instead of clipping it', async ({
   isMobile,
 }) => {
   test.skip(isMobile, 'The vote entry is desktop-only.');
-  await page.setViewportSize({ width: 1700, height: 440 });
+  await page.setViewportSize({ width: 1920, height: 440 });
   await page.goto('/');
   await page.getByRole('radio', { name: '민심 급지' }).click();
   await page.getByRole('button', { name: '민심 급지 지도 상태' }).click();

@@ -110,7 +110,7 @@ export function ShellSearchRow({
           />
         )}
         <SearchField
-          placeholder={shortField ? '권역·단지 검색' : undefined}
+          placeholder={shortField ? '권역, 단지 검색' : undefined}
           {...search.inputProps}
           ref={inputRef}
           label="지역 검색"

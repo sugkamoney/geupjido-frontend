@@ -85,6 +85,9 @@ it.each(['COLLECTING', 'PREPARING'] as const)(
     openPanel(beforeFirst(state));
     await screen.findByText('첫 리포트를 준비하고 있어요');
     const notice = screen.getByRole('status');
+    expect(notice).toHaveTextContent(
+      '급지가 어떻게 바뀌었는지 7일마다 정리해요.',
+    );
     expect(notice).toHaveTextContent('공개 예정11월 8일 (일) 오후 9시5일 뒤');
     expect(screen.queryByRole('navigation')).toBeNull();
   },
@@ -108,9 +111,9 @@ it('shows progress so far and the closest zones before the first report', async 
   // One bar for the least-filled condition: cross-zone 16/20 (80%).
   const row = within(
     screen.getByRole('region', { name: '곧 민심 급지가 나오는 권역' }),
-  ).getByRole('button', { name: /권역 간 유효표 16 \/ 20표/ });
+  ).getByRole('button', { name: /다른 권역과 16 \/ 20표/ });
   expect(row.querySelector('.ui-vote-progress-count')).toHaveTextContent(
-    '권역 간 유효표 16 / 20표',
+    '다른 권역과 16 / 20표',
   );
   expect(row).not.toHaveTextContent(/50표|10명/);
 });

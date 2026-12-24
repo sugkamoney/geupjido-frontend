@@ -199,6 +199,13 @@
   pointer-events: none;
 }
 
+/* 12 under the filters (the scroll gap), 4 over the list. */
+.ranking-note {
+  margin: 0 0 calc(var(--space-4) - var(--space-12));
+  color: var(--text-tertiary);
+  font: var(--type-paragraph-12);
+}
+
 .ranking-zones {
   margin: 0;
   padding: 0;
@@ -308,7 +315,16 @@
 }
 
 /* Figma 1209:8504: the 340 panel of 1440, then the 320 panel of 1280. */
-@media (min-width: 1101px) and (max-width: 1623px) {
+@media (min-width: 1101px) and (max-width: 1919px) {
+  /* The 328 retry button is wider than the panel's content. */
+  .ranking-status {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ranking-status > .ui-button {
+    max-width: 100%;
+  }
+
   .ranking-sorts {
     gap: var(--space-4);
   }

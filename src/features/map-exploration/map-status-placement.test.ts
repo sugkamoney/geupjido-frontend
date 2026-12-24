@@ -86,7 +86,7 @@ describe('narrow desktop status chip placement', () => {
       placeMapStatusChip(box(64, 0, 1101, 900), [
         rail,
         box(400, 16, 700, 884),
-        box(708, 16, 893, 60),
+        box(708, 16, 962, 60),
         box(708, 68, 866, 112),
         box(1045, 650, 1085, 884),
       ]),
@@ -106,7 +106,7 @@ describe('narrow desktop status chip placement', () => {
     expect(
       placeMapStatusChip(box(64, 0, 1101, 900), [
         rail,
-        box(708, 16, 893, 60),
+        box(708, 16, 962, 60),
         box(708, 68, 997, 600),
       ]),
     ).toEqual({ right: 1085, top: 16, width: 80, height: 470 });
@@ -140,6 +140,15 @@ describe('vote bubble room', () => {
       ]),
     ).toBe(true);
     expect(voteBubbleBlocked(box(60, 159, 450, 205), map, [])).toBe(true);
+  });
+
+  it('keeps the 4 of its sway free on the left', () => {
+    const panel = (right: number) => [box(400, 16, right, 704)];
+    const bubble = box(782, 159, 1172, 205);
+    expect(voteBubbleBlocked(bubble, map, panel(770))).toBe(false);
+    expect(voteBubbleBlocked(bubble, map, panel(771))).toBe(true);
+    expect(voteBubbleBlocked(box(84, 159, 474, 205), map, [])).toBe(false);
+    expect(voteBubbleBlocked(box(83, 159, 473, 205), map, [])).toBe(true);
   });
 
   it('ignores obstacles above or below the bubble', () => {

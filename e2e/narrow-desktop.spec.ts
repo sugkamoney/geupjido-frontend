@@ -7,7 +7,7 @@ import {
 } from '../src/features/map-exploration/api/test-data';
 import { responseBody } from '../src/features/ranking/api/test-data';
 
-/** Figma 1209:8504. Desktop widths 1101–1623; below and above are unchanged. */
+/** Figma 1209:8504. Desktop widths 1101–1919; below and above are unchanged. */
 const city = {
   ...cityRecord,
   bounds: { west: 126.98, south: 37.47, east: 127.05, north: 37.53 },
@@ -43,6 +43,7 @@ const parts = {
   detail: '.shell-detail',
   search: '.ui-search-field',
   basis: '.map-basis-switch',
+  toast: '.map-basis-toast',
   chip: '.map-status-summary',
   popover: '.map-status-panel',
   vote: '.map-vote-button',
@@ -79,9 +80,36 @@ const openRanking = async (page: Page) => {
   await expect(page.locator(parts.panel)).toBeVisible();
 };
 const ready = async (page: Page) => {
-  await expect(page.locator(parts.chip)).toContainText('5 / 6곳');
+  await expect(page.locator('.map-status-trigger')).toContainText('초기 급지');
   await page.evaluate(() => document.fonts.ready);
 };
+
+/**
+ * Unrounded widths of the parts sized by their text. Systems draw the same
+ * font a few px wider or narrower, so edges below follow from these.
+ */
+const textWidths = async (page: Page) => {
+  const [chip, basis] = await page.evaluate(
+    (selectors) =>
+      selectors.map(
+        (selector) =>
+          document.querySelector(selector)!.getBoundingClientRect().width,
+      ),
+    [parts.chip, parts.basis],
+  );
+  return {
+    basis: basis!,
+    /** Whole px that the search leaves on top of the design's 115 and 158. */
+    chipExtra: Math.max(0, Math.ceil(chip!) - 115),
+    basisExtra: Math.max(0, Math.ceil(basis!) - 158),
+  };
+};
+
+/** Stands in for a system that draws the font wider or narrower. */
+const setLetterSpacing = (page: Page, letterSpacing: string) =>
+  page.addStyleTag({
+    content: `* { letter-spacing: ${letterSpacing} !important; }`,
+  });
 
 function expectNoOverlap(found: Partial<Record<Part, Rect>>, label: string) {
   const list = Object.entries(found);
@@ -114,8 +142,8 @@ for (const [width, height, expected] of [
     {
       panel: { x: 64, y: 0, width: 320, height: 800 },
       detail: { x: 400, y: 16, width: 300, height: 768 },
-      search: { x: 708, y: 16, width: 193, height: 44 },
-      basis: { x: 909, y: 16, height: 44 },
+      search: { x: 708, y: 16, width: 260, height: 44 },
+      basis: { x: 976, y: 16, height: 44 },
       vote: { x: 1184, y: 72, width: 80, height: 80 },
     },
   ],
@@ -129,79 +157,147 @@ for (const [width, height, expected] of [
     await openZone(page);
     await openRanking(page);
     await expect.poll(() => boxes(page)).toMatchObject(expected);
-    const { chip } = await boxes(page);
+    const { chip, basis } = await boxes(page);
     expect(chip).toMatchObject({ y: 16, height: 44 });
     expect(chip!.x + chip!.width).toBe(width - 16);
-    expect(chip!.width).toBeLessThanOrEqual(184);
+    expect(chip!.x - basis!.x - basis!.width).toBeGreaterThanOrEqual(8);
+    // Its five drawn characters may each round by half a pixel.
+    expect(chip!.width).toBeGreaterThanOrEqual(115 - 3);
+    expect(chip!.width).toBeLessThanOrEqual(115 + 3);
     await expect(page.locator('.map-vote-bubble')).toBeHidden();
     await expect(page.locator(parts.vote)).toHaveAccessibleDescription(
-      '내 한 표로 민심 급지를 바꿀 수 있어요. 투표해 볼까요?',
+      '민심 급지는 표로 정해져요. 한 표 보태 볼까요?',
     );
     await expect(
       page.getByRole('combobox', { name: '지역 검색' }),
-    ).toHaveAttribute(
-      'placeholder',
-      width === 1280 ? '권역·단지 검색' : '권역·단지·구 검색',
-    );
+    ).toHaveAttribute('placeholder', '권역, 구, 단지 검색');
   });
 }
 
-test('the chip and the switch keep their rule whatever panels are open', async ({
+/** Opens and closes the panels in the order that visits all four sets. */
+async function visitPanelSets(
+  page: Page,
+  check: (panels: 'none' | 'detail' | 'both' | 'ranking') => Promise<void>,
+) {
+  await check('none');
+  await openZone(page);
+  await check('detail');
+  await openRanking(page);
+  await check('both');
+  await page.getByRole('button', { name: '권역 상세 닫기' }).click();
+  await check('ranking');
+}
+
+test('the switch centers in the free map and else sits beside the search', async ({
   page,
 }) => {
-  for (const [width, height] of [
-    [1623, 900],
-    [1440, 900],
-    [1280, 720],
-    [1247, 720],
-    [1246, 720],
-    [1101, 720],
+  // Measured in the 12/24 handoff HTML (?scr=1440, ?scr=1280). A lone detail
+  // starts at 76 here and at 80 there, so its center is 2 to the left. With
+  // both panels open there is no room to center: 8 beside the search.
+  for (const [width, height, search, center] of [
+    [1440, 900, 300, { none: 760, detail: 922, both: null, ranking: 930 }],
+    [1280, 800, 260, { none: 680, detail: 832, both: null, ranking: 840 }],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
     await ready(page);
-    const check = async (label: string, dropped = false) => {
-      const at = `${width} ${label}`;
+    const half = (await textWidths(page)).basis / 2;
+    await visitPanelSets(page, async (panels) => {
+      const middle = center[panels];
       await expect
         .poll(async () => {
-          const { search, basis, chip } = await boxes(page);
-          if (!search || !basis || !chip) return null;
+          const found = await boxes(page);
+          if (!found.search || !found.basis) return null;
           return {
-            chip: [chip.x + chip.width, chip.y],
-            basis: dropped
-              ? [basis.x - search.x, basis.y]
-              : [basis.x - search.x - search.width, basis.y],
+            search: found.search.width,
+            x: middle
+              ? found.basis.x
+              : found.basis.x - found.search.x - found.search.width,
+            y: found.basis.y,
           };
-        }, at)
-        .toEqual({
-          chip: [width - 16, 16],
-          basis: dropped ? [0, 68] : [8, 16],
-        });
-      expectNoOverlap(await boxes(page), at);
-    };
-    await check('no panel');
-    await openZone(page);
-    await check('detail');
-    await openRanking(page);
-    await check('ranking + detail', width <= 1246);
-    await page.getByRole('button', { name: '권역 상세 닫기' }).click();
-    await check('ranking');
+        }, `${width} ${panels}`)
+        .toEqual({ search, x: middle ? Math.round(middle - half) : 8, y: 16 });
+      expectNoOverlap(await boxes(page), `${width} ${panels}`);
+    });
   }
 });
+
+for (const letterSpacing of ['-0.02em', '0', '0.05em']) {
+  test(`the chip and the switch keep their rule at the edge widths, letter spacing ${letterSpacing}`, async ({
+    page,
+  }) => {
+    const load = async (width: number) => {
+      await page.setViewportSize({ width, height: 720 });
+      await page.goto('/');
+      await ready(page);
+      await setLetterSpacing(page, letterSpacing);
+    };
+    await load(1280);
+    const { chipExtra, basisExtra } = await textWidths(page);
+    // The switch leaves the row only when the search would go under 160.
+    const lastDropped = 1172 + chipExtra + basisExtra;
+    for (const width of [
+      1919,
+      1439,
+      1200,
+      lastDropped + 1,
+      lastDropped,
+      1101,
+    ]) {
+      await load(width);
+      await visitPanelSets(page, async (panels) => {
+        const at = `${width} ${panels}`;
+        const dropped = panels === 'both' && width <= lastDropped;
+        await expect
+          .poll(async () => {
+            const { search, basis, chip } = await boxes(page);
+            if (!search || !basis || !chip) return null;
+            return {
+              chip: [chip.x + chip.width, chip.y],
+              basis: dropped
+                ? [basis.x - search.x, basis.y]
+                : [basis.x - search.x - search.width >= 8, basis.y],
+              search: search.width >= 160,
+              // A dropped switch gives its room to the search.
+              alone: dropped
+                ? search.width === Math.min(260, width - 847 - chipExtra)
+                : chip.x - basis.x - basis.width >= 7,
+            };
+          }, at)
+          .toEqual({
+            chip: [width - 16, 16],
+            basis: dropped ? [0, 68] : [true, 16],
+            search: true,
+            alone: true,
+          });
+        expectNoOverlap(await boxes(page), at);
+        if (width === 1200 && panels === 'both')
+          await expect(
+            page.getByRole('combobox', { name: '지역 검색' }),
+          ).toHaveAttribute('placeholder', '권역, 단지 검색');
+      });
+    }
+  });
+}
 
 test('the popover opens 8 below the chip and pushes the vote button', async ({
   page,
 }) => {
-  for (const [width, height, panel] of [
-    [1440, 900, 440],
-    [1280, 800, 440],
-    [1101, 800, 211],
+  for (const [width, height] of [
+    [1440, 900],
+    [1280, 800],
+    [1101, 800],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
     await ready(page);
     await openZone(page);
     await openRanking(page);
+    // At 1101 it ends 8 right of the dropped switch, which starts at 708.
+    const panel =
+      width === 1101
+        ? Math.round(width - 16 - 708 - 8 - (await textWidths(page)).basis)
+        : 440;
     await page.locator('.map-status-trigger').click();
     await expect
       .poll(async () => {
@@ -228,23 +324,11 @@ test('the popover opens 8 below the chip and pushes the vote button', async ({
   }
 });
 
-test('a chip wider than the design keeps its right edge, open or closed', async ({
+test('a chip with an error text keeps its right edge, open or closed', async ({
   page,
 }) => {
   await page.route('**/api/v1/map/status', (route) =>
-    route.fulfill({
-      json: {
-        ...mapStatusFixture,
-        zoneCount: 282,
-        initialTierZoneCount: 282,
-        missingInitialTierZoneCount: 0,
-        collectingZoneCount: 282 - mapStatusFixture.voteBasedZoneCount,
-        initialGradeCounts: [30, 60, 90, 60, 42].map((count, index) => ({
-          grade: index + 1,
-          count,
-        })),
-      },
-    }),
+    route.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } }),
   );
   // Unrounded: a 2px shift must not hide in rounding.
   const edges = () =>
@@ -266,11 +350,14 @@ test('a chip wider than the design keeps its right edge, open or closed', async 
   for (const [width, height] of [
     [1440, 900],
     [1280, 800],
+    [1223, 800],
     [1101, 800],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
-    await expect(page.locator(parts.chip)).toContainText('282 / 282곳');
+    await expect(page.locator('.map-status-trigger')).toHaveText(
+      '불러오지 못했어요',
+    );
     await page.evaluate(() => document.fonts.ready);
     for (const panels of ['none', 'ranking + detail']) {
       if (panels !== 'none') {
@@ -297,9 +384,11 @@ test('a chip wider than the design keeps its right edge, open or closed', async 
 test('only the screen width picks the chip, also while the popover is open', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1624, height: 900 });
+  await page.setViewportSize({ width: 1920, height: 900 });
   await page.goto('/');
   await ready(page);
+  // Wide text: the card that turns into the chip must be measured again.
+  await setLetterSpacing(page, '0.05em');
   await openZone(page);
   await openRanking(page);
   const layout = async () => {
@@ -307,23 +396,33 @@ test('only the screen width picks the chip, also while the popover is open', asy
     return [panel?.width, detail?.width, search?.width, chip?.width === 256];
   };
   await expect.poll(layout).toEqual([390, 360, 340, true]);
+  await page.setViewportSize({ width: 1919, height: 900 });
+  await expect.poll(async () => (await layout())[3]).toBe(false);
+  const { chipExtra, basisExtra } = await textWidths(page);
+  const lastDropped = 1172 + chipExtra + basisExtra;
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await expect.poll(layout).toEqual([390, 360, 340, true]);
   await page.locator('.map-status-trigger').click();
   for (const [width, expected] of [
-    [1623, [340, 320, 300, false]],
+    [1919, [340, 320, 300, false]],
+    [1624, [340, 320, 300, false]],
     [1440, [340, 320, 300, false]],
-    [1439, [320, 300, 300, false]],
-    [1246, [320, 300, 300, false]],
-    [1101, [320, 300, 181, false]],
-    [1624, [390, 360, 340, true]],
+    [1439, [320, 300, 260, false]],
+    [lastDropped + 1, [320, 300, 160, false]],
+    [lastDropped, [320, 300, 260, false]],
+    [1101, [320, 300, 254 - chipExtra, false]],
+    [1920, [390, 360, 340, true]],
   ] as const) {
     await page.setViewportSize({ width, height: 900 });
     await expect.poll(layout, `${width}`).toEqual(expected);
     await expect(page.locator(parts.popover)).toBeVisible();
-    const { chip } = await boxes(page);
-    expect([chip!.x + chip!.width, chip!.y], `${width}`).toEqual([
-      width - 16,
-      16,
-    ]);
+    // The chip can step aside for a frame while the switch is still moving.
+    await expect
+      .poll(async () => {
+        const { chip } = await boxes(page);
+        return chip && [chip.x + chip.width, chip.y];
+      }, `${width}`)
+      .toEqual([width - 16, 16]);
   }
   // 768–1100 keeps its review layout until it has a design.
   await page.setViewportSize({ width: 1100, height: 900 });
@@ -339,7 +438,7 @@ test('search results stay readable under the short field', async ({ page }) => {
   await page.getByRole('combobox', { name: '지역 검색' }).fill('없는 곳');
   const results = page.locator('.shell-search-results');
   await expect(results).toBeVisible();
-  expect((await results.boundingBox())!.width).toBe(300);
+  expect((await results.boundingBox())!.width).toBe(260);
   const { chip, vote } = await boxes(page);
   expect(chip!.y).toBe(16);
   expect(vote).toMatchObject({ x: 1184, y: 72 });
@@ -384,23 +483,152 @@ test('ranking filters keep the 20 inset and one line in the narrow panel', async
     .toEqual({ inset: 20, padding: '12px', gap: 8, oneLine: true });
 });
 
-test('the basis toast stays clear of the detail under a dropped switch', async ({
+test('the collecting note keeps one line and its gaps at every panel width', async ({
+  page,
+}) => {
+  await page.route('**/api/v1/rankings/zones*', (route) => {
+    const tab = new URL(route.request().url()).searchParams.get('tab');
+    return route.fulfill({
+      json: {
+        ...responseBody(),
+        tab,
+        zones: [
+          {
+            zoneId: zoneRecord.id,
+            name: '예시권역',
+            cityName: '예시구',
+            regionName: '서울',
+            rankingBasis: 'INITIAL',
+            tier: null,
+            rank: null,
+            rankTotal: 27,
+            previousTier: null,
+            tierDelta: null,
+            movement: 'NONE',
+            validVoteCount: 46,
+            participantCount: 10,
+            crossZoneVoteCount: 20,
+          },
+        ],
+      },
+    });
+  });
+  await page.goto('/');
+  await ready(page);
+  await openRanking(page);
+  const note = page.getByText('표와 참여한 사람이 더 모이면 급지가 나와요.');
+  await expect(page.locator('.ranking-zone')).toBeVisible();
+  await expect(note).toHaveCount(0);
+  await page.getByRole('button', { name: /^모으는 중/ }).click();
+  await expect(note).toHaveCSS('color', 'rgb(154, 160, 168)');
+  for (const [width, height, panel] of [
+    [1920, 1080, 390],
+    [1440, 900, 340],
+    [1280, 800, 320],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const box = (selector: string) =>
+            document.querySelector(selector)!.getBoundingClientRect();
+          const note = box('.ranking-note');
+          return {
+            panel: Math.round(box('.shell-left-panel').width),
+            height: note.height,
+            above: Math.round(note.top - box('.ranking-controls').bottom),
+            below: Math.round(box('.ranking-zones').top - note.bottom),
+          };
+        }),
+      )
+      .toEqual({ panel, height: 18, above: 12, below: 4 });
+  }
+});
+
+for (const [width, letterSpacing] of [
+  [1101, '0'],
+  [1101, '0.03em'],
+  [1172, '0'],
+  [1173, '0'],
+  [1280, '0'],
+  [1300, '0'],
+  [1440, '0'],
+  [1919, '0'],
+] as const) {
+  test(`the basis toast covers no other part at ${width}, letter spacing ${letterSpacing}`, async ({
+    page,
+  }) => {
+    // Reduced motion: the toast appears in place without the slide-in.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto('/');
+    await ready(page);
+    await setLetterSpacing(page, letterSpacing);
+    await visitPanelSets(page, async (panels) => {
+      for (const [name, text] of [
+        ['민심 급지', '민심 급지를 보고 있어요회색은 모으는 중이에요'],
+        ['초기 급지', '초기 급지를 보고 있어요'],
+      ] as const) {
+        const at = `${width} ${panels} ${name}`;
+        await page.getByRole('radio', { name }).click();
+        await expect(page.locator(parts.toast)).toHaveText(text);
+        const found = await boxes(page);
+        const { toast, basis, search, vote } = found;
+        expectNoOverlap(found, at);
+        expect(toast!.y - basis!.y - basis!.height, at).toBe(12);
+        // Search and detail share the left limit: 8 right of the detail.
+        expect(toast!.x, at).toBeGreaterThanOrEqual(search!.x);
+        const right = toast!.x + toast!.width;
+        expect(right, at).toBeLessThanOrEqual(vote!.x - 8);
+        // The ends keep 12 (16 after the text in the row) unless it fills the room.
+        const ends = await page.locator(parts.toast).evaluate((node) => {
+          const box = node.getBoundingClientRect();
+          return [
+            node.firstElementChild!.getBoundingClientRect().left - box.left,
+            box.right - node.lastElementChild!.getBoundingClientRect().right,
+          ].map(Math.round);
+        });
+        const dropped = basis!.y > search!.y;
+        if (toast!.width < vote!.x - 8 - search!.x - 1)
+          expect(ends, at).toEqual([12, dropped ? 12 : 16]);
+        // It leaves the switch's center only as far as those limits ask.
+        const centered = basis!.x + basis!.width / 2 - toast!.width / 2;
+        const limited = Math.max(
+          search!.x,
+          Math.min(centered, vote!.x - 8 - toast!.width),
+        );
+        expect(Math.abs(toast!.x - limited), at).toBeLessThanOrEqual(1);
+      }
+    });
+  });
+}
+
+test('the basis toast is centered again outside the narrow widths', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 1101, height: 720 });
+  await page.setViewportSize({ width: 1280, height: 1080 });
   await page.goto('/');
   await ready(page);
   await openZone(page);
   await openRanking(page);
-  await expect.poll(async () => (await boxes(page)).basis?.y).toBe(68);
-  await page.getByRole('radio', { name: '민심 급지' }).click();
-  const toast = page.locator('.map-basis-toast');
-  await expect(toast).toBeVisible();
-  const box = (await toast.boundingBox())!;
-  const { detail, vote } = await boxes(page);
-  expect(box.x).toBeGreaterThanOrEqual(detail!.x + detail!.width + 8);
-  expect(box.x + box.width).toBeLessThanOrEqual(vote!.x);
+  const vote = page.getByRole('radio', { name: '민심 급지' });
+  const initial = page.getByRole('radio', { name: '초기 급지' });
+  /** How far the toast's center is from the switch's. */
+  const offset = async () => {
+    const { toast, basis } = await boxes(page);
+    return toast && basis
+      ? Math.abs(toast.x + toast.width / 2 - basis.x - basis.width / 2)
+      : null;
+  };
+  await vote.click();
+  await expect.poll(offset).toBeGreaterThan(8);
+  for (const width of [1920, 1100]) {
+    await page.setViewportSize({ width, height: 1080 });
+    await initial.click();
+    await vote.click();
+    await expect.poll(offset, `${width}`).toBeLessThanOrEqual(1);
+  }
 });
 
 test('the timeline intro picture is not cropped by the narrow panel', async ({

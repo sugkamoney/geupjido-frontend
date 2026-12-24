@@ -27,7 +27,7 @@ it('shows the initial distribution in grade order, including zero', () => {
   const trigger = screen.getByRole('button', { name: '초기 급지 지도 상태' });
   expect(trigger).toHaveTextContent('초기 급지 5 / 6곳');
   fireEvent.click(trigger);
-  const panel = screen.getByRole('region', { name: '지금 지도 상태' });
+  const panel = screen.getByRole('region', { name: '초기 급지 상태' });
   expect(panel.id).toBe(trigger.getAttribute('aria-controls'));
   expect(
     within(panel)
@@ -35,7 +35,10 @@ it('shows the initial distribution in grade order, including zero', () => {
       .map((item) => item.textContent),
   ).toEqual(['1급지0곳', '2급지2곳', '3급지1곳', '4급지1곳', '5급지1곳']);
   expect(panel).toHaveTextContent('초기 급지 없음1곳');
-  expect(panel).not.toHaveTextContent(/배치표|2026/);
+  // Figma 911:2601: only the bar, the grades and the missing row.
+  expect(panel.textContent).toBe(
+    '초기 급지 상태1급지0곳2급지2곳3급지1곳4급지1곳5급지1곳초기 급지 없음1곳',
+  );
 });
 
 it('supports Enter, Space, Escape with focus restoration and one outside action', async () => {
@@ -134,11 +137,11 @@ it('distinguishes a zero vote snapshot, first publication and absent schedule', 
   const trigger = screen.getByRole('button', { name: '민심 급지 지도 상태' });
   expect(trigger).toHaveTextContent('0명 참여 · 0표');
   expect(trigger).toHaveTextContent('민심 급지 0 / 6곳');
-  expect(trigger).toHaveTextContent('예정된 반영 없음');
+  expect(trigger).toHaveTextContent('예정된 업데이트 없음');
   fireEvent.click(trigger);
   const panel = screen.getByRole('region');
   expect(panel).toHaveTextContent('아직 집계 전이에요');
-  expect(panel).toHaveTextContent('예정된 반영 없음');
+  expect(panel).toHaveTextContent('예정된 업데이트 없음');
   expect(panel).not.toHaveTextContent('1급지');
   rerender(
     <MapStatusCard
@@ -148,8 +151,8 @@ it('distinguishes a zero vote snapshot, first publication and absent schedule', 
       onRetry={vi.fn()}
     />,
   );
-  expect(panel).toHaveTextContent('마지막 집계 11월 27일 오후 12:00');
-  expect(panel).toHaveTextContent('예정된 반영 없음');
+  expect(panel).toHaveTextContent('11월 27일 기준');
+  expect(panel).toHaveTextContent('예정된 업데이트 없음');
 });
 
 it('marks an elapsed reservation without inventing a completion or new reservation', () => {
@@ -160,10 +163,10 @@ it('marks an elapsed reservation without inventing a completion or new reservati
     <MapStatusCard basis="vote" data={data} phase="ready" onRetry={onRetry} />,
   );
   const trigger = screen.getByRole('button', { name: '민심 급지 지도 상태' });
-  expect(trigger).toHaveTextContent('다음 반영 오후 3시');
+  expect(trigger).toHaveTextContent('다음 업데이트 오후 3시');
   fireEvent.click(trigger);
   const panel = screen.getByRole('region');
-  expect(panel).toHaveTextContent('마지막 집계 11월 27일 오후 12:00');
+  expect(panel).toHaveTextContent('11월 27일 기준');
   act(() => vi.advanceTimersByTime(41 * 60_000));
   expect(trigger).toHaveTextContent('예약 시각 경과');
   rerender(
@@ -174,9 +177,9 @@ it('marks an elapsed reservation without inventing a completion or new reservati
       onRetry={onRetry}
     />,
   );
-  expect(panel).toHaveTextContent('다음 반영 오후 3시');
+  expect(panel).toHaveTextContent('다음 업데이트 오늘 오후 3시');
   expect(panel).toHaveTextContent('예약 시각 경과');
-  expect(panel).toHaveTextContent('마지막 집계 11월 27일 오후 12:00');
+  expect(panel).toHaveTextContent('11월 27일 기준');
   expect(panel).not.toHaveTextContent('오후 6시');
   expect(onRetry).not.toHaveBeenCalled();
 });
@@ -189,20 +192,20 @@ it('counts down to the reservation in minutes and hides the badge once it passes
     <MapStatusCard basis="vote" data={data} phase="ready" onRetry={vi.fn()} />,
   );
   const trigger = screen.getByRole('button', { name: '민심 급지 지도 상태' });
-  expect(trigger).toHaveTextContent('다음 반영 오후 3시');
-  expect(trigger).toHaveTextContent('40분 뒤');
+  expect(trigger).toHaveTextContent('다음 업데이트 오후 3시');
+  // Only the popover names today and carries the badge.
+  expect(trigger).not.toHaveTextContent(/오늘|분 뒤/);
   fireEvent.click(trigger);
   const panel = screen.getByRole('region');
-  expect(panel).toHaveTextContent('40분 뒤');
+  expect(panel).toHaveTextContent('다음 업데이트 오늘 오후 3시40분 뒤');
   // Partial minutes round up so the badge never says 0분.
   act(() => vi.advanceTimersByTime(30_000));
-  expect(trigger).toHaveTextContent('40분 뒤');
+  expect(panel).toHaveTextContent('40분 뒤');
   act(() => vi.advanceTimersByTime(30_000));
-  expect(trigger).toHaveTextContent('39분 뒤');
+  expect(panel).toHaveTextContent('39분 뒤');
   act(() => vi.advanceTimersByTime(38 * 60_000 + 59_000));
-  expect(trigger).toHaveTextContent('1분 뒤');
+  expect(panel).toHaveTextContent('1분 뒤');
   act(() => vi.advanceTimersByTime(1_000));
-  expect(trigger).not.toHaveTextContent(/분 뒤/);
   expect(panel).not.toHaveTextContent(/분 뒤/);
   expect(trigger).toHaveTextContent('예약 시각 경과');
 });
@@ -215,19 +218,21 @@ it('formats hours ahead and refreshes when the tab becomes visible', () => {
     <MapStatusCard basis="vote" data={data} phase="ready" onRetry={vi.fn()} />,
   );
   const trigger = screen.getByRole('button', { name: '민심 급지 지도 상태' });
-  expect(trigger).toHaveTextContent('3시간 뒤');
+  fireEvent.click(trigger);
+  const panel = screen.getByRole('region');
+  expect(panel).toHaveTextContent('3시간 뒤');
   // A throttled background tab skips timers; visibility must re-read the clock.
   // 59분 59초 rounds up to 60분, which reads as 1시간.
   vi.setSystemTime(new Date('2026-11-27T05:00:01Z'));
   act(() => {
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  expect(trigger).toHaveTextContent('1시간 뒤');
+  expect(panel).toHaveTextContent('1시간 뒤');
   vi.setSystemTime(new Date('2026-11-27T05:15:00Z'));
   act(() => {
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  expect(trigger).toHaveTextContent('45분 뒤');
+  expect(panel).toHaveTextContent('45분 뒤');
 });
 
 it('shows days for reservations a day or more away and no badge for initial', () => {
@@ -237,8 +242,9 @@ it('shows days for reservations a day or more away and no badge for initial', ()
     <MapStatusCard basis="vote" data={data} phase="ready" onRetry={vi.fn()} />,
   );
   const trigger = screen.getByRole('button', { name: '민심 급지 지도 상태' });
-  expect(trigger).toHaveTextContent('다음 반영 11월 27일 오후 3시');
-  expect(trigger).toHaveTextContent('2일 뒤');
+  expect(trigger).toHaveTextContent('다음 업데이트 11월 27일 오후 3시');
+  fireEvent.click(trigger);
+  expect(screen.getByRole('region')).toHaveTextContent('2일 뒤');
   rerender(
     <MapStatusCard
       basis="initial"
@@ -247,7 +253,7 @@ it('shows days for reservations a day or more away and no badge for initial', ()
       onRetry={vi.fn()}
     />,
   );
-  expect(screen.getByRole('button')).not.toHaveTextContent(/뒤/);
+  expect(screen.getByRole('region')).not.toHaveTextContent(/뒤|업데이트/);
 });
 
 it('names the reservation day by the Korean calendar date around midnight KST', () => {
@@ -258,14 +264,14 @@ it('names the reservation day by the Korean calendar date around midnight KST', 
     <MapStatusCard basis="vote" data={data} phase="ready" onRetry={vi.fn()} />,
   );
   const trigger = screen.getByRole('button', { name: '민심 급지 지도 상태' });
-  expect(trigger).toHaveTextContent('다음 반영 내일 오후 3시');
+  expect(trigger).toHaveTextContent('다음 업데이트 내일 오후 3시');
   fireEvent.click(trigger);
   expect(screen.getByRole('region')).toHaveTextContent(
-    '다음 반영 내일 오후 3시',
+    '다음 업데이트 내일 오후 3시',
   );
   // Midnight KST (still 11/26 in UTC) turns 내일 into today without a refetch.
   act(() => vi.advanceTimersByTime(60_000));
-  expect(trigger).toHaveTextContent(/다음 반영 오후 3시/);
+  expect(trigger).toHaveTextContent(/다음 업데이트 오후 3시/);
   expect(trigger).not.toHaveTextContent('내일');
 });
 
@@ -278,13 +284,13 @@ it('dates an elapsed reservation once KST midnight passes without a refetch', ()
   );
   const trigger = screen.getByRole('button', { name: '민심 급지 지도 상태' });
   act(() => vi.advanceTimersByTime(60_000));
-  expect(trigger).toHaveTextContent('다음 반영 오후 3시');
+  expect(trigger).toHaveTextContent('다음 업데이트 오후 3시');
   expect(trigger).toHaveTextContent('예약 시각 경과');
   // Just before midnight KST the reservation is still today's.
   act(() => vi.advanceTimersByTime(9 * 60 * 60_000 - 1_000));
   expect(trigger).not.toHaveTextContent('11월 27일');
   act(() => vi.advanceTimersByTime(1_000));
-  expect(trigger).toHaveTextContent('다음 반영 11월 27일 오후 3시');
+  expect(trigger).toHaveTextContent('다음 업데이트 11월 27일 오후 3시');
   expect(trigger).toHaveTextContent('예약 시각 경과');
 });
 
@@ -296,12 +302,12 @@ it('keeps dating an elapsed reservation mounted after it passed, every midnight'
     <MapStatusCard basis="vote" data={data} phase="ready" onRetry={vi.fn()} />,
   );
   const trigger = screen.getByRole('button', { name: '민심 급지 지도 상태' });
-  expect(trigger).toHaveTextContent('다음 반영 오후 3시');
+  expect(trigger).toHaveTextContent('다음 업데이트 오후 3시');
   expect(trigger).toHaveTextContent('예약 시각 경과');
   act(() => vi.advanceTimersByTime(4 * 60 * 60_000));
-  expect(trigger).toHaveTextContent('다음 반영 11월 27일 오후 3시');
+  expect(trigger).toHaveTextContent('다음 업데이트 11월 27일 오후 3시');
   act(() => vi.advanceTimersByTime(24 * 60 * 60_000));
-  expect(trigger).toHaveTextContent('다음 반영 11월 27일 오후 3시');
+  expect(trigger).toHaveTextContent('다음 업데이트 11월 27일 오후 3시');
   expect(trigger).toHaveTextContent('예약 시각 경과');
   expect(vi.getTimerCount()).toBe(1);
 });
@@ -318,7 +324,7 @@ it('writes minutes only off the hour and midnight as 오전 12시', () => {
     />,
   );
   const trigger = screen.getByRole('button', { name: '민심 급지 지도 상태' });
-  expect(trigger).toHaveTextContent('다음 반영 오후 3:30');
+  expect(trigger).toHaveTextContent('다음 업데이트 오후 3:30');
   // 00:00 KST on 11/28 is tomorrow even though it is 11/27 in UTC.
   rerender(
     <MapStatusCard
@@ -328,7 +334,7 @@ it('writes minutes only off the hour and midnight as 오전 12시', () => {
       onRetry={vi.fn()}
     />,
   );
-  expect(trigger).toHaveTextContent('다음 반영 내일 오전 12시');
+  expect(trigger).toHaveTextContent('다음 업데이트 내일 오전 12시');
   expect(trigger.querySelector('time')).toHaveAttribute(
     'dateTime',
     '2026-11-27T15:00:00Z',
@@ -452,14 +458,14 @@ it('closes search on the first Escape and the card on the second', async () => {
   const search = screen.getByRole('searchbox', { name: '지역 검색' });
   expect(search).toHaveFocus();
   expect(screen.getByText('검색 결과')).toBeVisible();
-  const panel = screen.getByRole('region', { name: '지금 지도 상태' });
+  const panel = screen.getByRole('region', { name: '초기 급지 상태' });
   expect(panel).toBeVisible();
 
   await user.keyboard('{Escape}');
 
   expect(screen.queryByText('검색 결과')).not.toBeInTheDocument();
   expect(trigger).toHaveAttribute('aria-expanded', 'true');
-  expect(screen.getByRole('region', { name: '지금 지도 상태' })).toBeVisible();
+  expect(screen.getByRole('region', { name: '초기 급지 상태' })).toBeVisible();
   expect(search).toHaveFocus();
 
   await user.keyboard('{Escape}');
@@ -467,7 +473,7 @@ it('closes search on the first Escape and the card on the second', async () => {
   expect(screen.queryByText('검색 결과')).not.toBeInTheDocument();
   expect(trigger).toHaveAttribute('aria-expanded', 'false');
   expect(
-    screen.queryByRole('region', { name: '지금 지도 상태' }),
+    screen.queryByRole('region', { name: '초기 급지 상태' }),
   ).not.toBeInTheDocument();
   const currentPanel = document.getElementById(
     trigger.getAttribute('aria-controls') ?? panel.id,
@@ -489,7 +495,7 @@ it('shows the vote entry with its bubble as description', () => {
   expect(
     screen.getByRole('button', { name: '투표하러 가기(월드컵 열기)' }),
   ).toHaveAccessibleDescription(
-    '내 한 표로 민심 급지를 바꿀 수 있어요. 투표해 볼까요?',
+    '민심 급지는 표로 정해져요. 한 표 보태 볼까요?',
   );
   rerender(
     <MapStatusCard
@@ -518,20 +524,20 @@ it('closes the open popover before opening the worldcup once', async () => {
   );
   await user.click(screen.getByRole('button', { name: '민심 급지 지도 상태' }));
   expect(
-    screen.getByRole('region', { name: '지금 지도 상태' }),
+    screen.getByRole('region', { name: '민심 급지 상태' }),
   ).toBeInTheDocument();
   const vote = screen.getByRole('button', {
     name: '투표하러 가기(월드컵 열기)',
   });
   await user.click(vote);
   expect(
-    screen.queryByRole('region', { name: '지금 지도 상태' }),
+    screen.queryByRole('region', { name: '민심 급지 상태' }),
   ).not.toBeInTheDocument();
   expect(onVote).toHaveBeenCalledTimes(1);
   expect(onVote).toHaveBeenCalledWith(vote);
 });
 
-it('collapses to one line of zone counts as a chip', () => {
+it('collapses to the basis name as a chip', () => {
   const { rerender } = render(
     <MapStatusCard
       chip
@@ -542,8 +548,7 @@ it('collapses to one line of zone counts as a chip', () => {
     />,
   );
   const trigger = screen.getByRole('button', { name: '초기 급지 지도 상태' });
-  expect(trigger.textContent).toBe('초기 급지 5 / 6곳');
-  expect(trigger).toHaveAccessibleDescription('초기 급지 5 / 6곳');
+  expect(trigger.textContent).toBe('초기 급지');
   rerender(
     <MapStatusCard
       chip
@@ -553,13 +558,12 @@ it('collapses to one line of zone counts as a chip', () => {
       onRetry={vi.fn()}
     />,
   );
-  expect(trigger.textContent).toBe('민심 급지 2 / 6곳');
-  expect(trigger).toHaveAccessibleDescription('민심 급지 2 / 6곳');
+  expect(trigger.textContent).toBe('민심 급지');
   // What the card shows inline stays available in the popover.
   fireEvent.click(trigger);
-  const panel = screen.getByRole('region', { name: '지금 지도 상태' });
+  const panel = screen.getByRole('region', { name: '민심 급지 상태' });
   expect(panel).toHaveTextContent('참여한 사람21명');
-  expect(panel).toHaveTextContent('다음 반영');
+  expect(panel).toHaveTextContent('다음 업데이트');
 });
 
 it('reports a failed first load on the chip and retries from the popover', async () => {
@@ -568,7 +572,7 @@ it('reports a failed first load on the chip and retries from the popover', async
     <MapStatusCard chip basis="initial" phase="loading" onRetry={onRetry} />,
   );
   const trigger = screen.getByRole('button', { name: '초기 급지 지도 상태' });
-  expect(trigger.textContent).toBe('초기 급지 기준');
+  expect(trigger.textContent).toBe('초기 급지');
   await waitFor(() => expect(trigger.textContent).toBe('불러오는 중'));
   rerender(
     <MapStatusCard chip basis="initial" phase="error" onRetry={onRetry} />,
@@ -584,7 +588,7 @@ it('reports a failed first load on the chip and retries from the popover', async
   expect(trigger).toHaveFocus();
 });
 
-it('keeps the last counts on the chip when a refresh fails', () => {
+it('keeps the basis name on the chip when a refresh fails', () => {
   render(
     <MapStatusCard
       chip
@@ -595,7 +599,7 @@ it('keeps the last counts on the chip when a refresh fails', () => {
     />,
   );
   const trigger = screen.getByRole('button', { name: '초기 급지 지도 상태' });
-  expect(trigger.textContent).toBe('초기 급지 5 / 6곳');
+  expect(trigger.textContent).toBe('초기 급지');
   fireEvent.click(trigger);
   expect(screen.getByRole('region')).toHaveTextContent(
     '마지막으로 불러온 정보 · 갱신 실패',

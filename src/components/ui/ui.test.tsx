@@ -6,7 +6,6 @@ import {
   Button,
   CloseButton,
   GradeChip,
-  GradeStage,
   leastFilled,
   MapControl,
   PanelHandle,
@@ -114,22 +113,11 @@ describe('common UI contracts', () => {
     fireEvent.compositionEnd(input);
   });
 
-  it('takes an explicit grade and announces the current stage independently of thresholds', () => {
-    const { rerender } = render(
-      <>
-        <GradeChip grade={5} value="5.9" />
-        <GradeStage stage="Provisional" />
-      </>,
-    );
-    expect(screen.getByLabelText('민심급지 5.9')).toBeVisible();
-    expect(screen.getByText('잠정')).toHaveAttribute('aria-current', 'step');
-    expect(
-      screen.getByText('시세순 급지표와 사용자 비교 결과를 함께 반영했습니다.'),
-    ).toBeVisible();
-    rerender(<GradeStage stage="Confirmed" />);
-    expect(screen.getByText('민심급지')).toHaveAttribute(
-      'aria-current',
-      'step',
+  it('takes an explicit grade independently of the shown value', () => {
+    render(<GradeChip grade={5} value="1.9" />);
+    expect(screen.getByLabelText('민심급지 1.9')).toHaveAttribute(
+      'data-grade',
+      '5',
     );
   });
 

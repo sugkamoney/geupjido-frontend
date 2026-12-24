@@ -38,9 +38,9 @@ export function useCompactLayout(onChange: (compact: boolean) => void) {
 /**
  * Desktop widths that use the Figma 1440 · 1280 layout (1209:8504). The same
  * range sizes the panels in app-shell.css and ranking-panel.css. Below it the
- * undesigned 768–1100 review layout stays; above it the 1920 layout fits.
+ * undesigned 768–1100 review layout stays; the 1920 layout starts at 1920.
  */
-const narrowDesktop = '(min-width: 1101px) and (max-width: 1623px)';
+const narrowDesktop = '(min-width: 1101px) and (max-width: 1919px)';
 
 export const isNarrowDesktop = () =>
   window.matchMedia?.(narrowDesktop).matches ?? false;

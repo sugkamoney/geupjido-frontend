@@ -25,7 +25,7 @@ const voted = {
   voteRankTotal: 91,
 };
 const VOTE_CARD = '민심 급지1.4급지가 나온 91곳 중 3위';
-const INITIAL_CARD = '초기 급지2.110개 권역 중 2위';
+const INITIAL_CARD = '초기 급지2.110곳 중 2위';
 
 beforeEach(() => {
   vi.stubGlobal(

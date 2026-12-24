@@ -3,8 +3,6 @@
   --shell-panel: 390px;
   --shell-detail: 360px;
   --shell-search: 340px;
-  /* What the search row leaves free at the map's right edge. */
-  --shell-search-reserve: 16px;
   --shell-detail-x: 76px;
   --shell-search-x: 80px;
   position: relative;
@@ -26,14 +24,16 @@
 .app-shell[data-detail-open='true'] {
   --shell-search-x: calc(var(--shell-detail-x) + var(--shell-detail) + 8px);
 }
-/* Figma 1209:8504, 1440 · 1280. The range is also in use-shell-layout.ts. */
-@media (min-width: 1101px) and (max-width: 1623px) {
+/* Figma 1209:8504: 1440 up to the 1920 layout, then 1280. The range is also
+   in use-shell-layout.ts and ranking-panel.css. */
+@media (min-width: 1101px) and (max-width: 1919px) {
   .app-shell {
     --shell-panel: 340px;
     --shell-detail: 320px;
     --shell-search: 300px;
-    /* 8, switch 158, 13, status chip 184, 16 */
-    --shell-search-reserve: 379px;
+    /* The design's widths. map-basis-slot.tsx raises them to the drawn ones. */
+    --shell-chip: 115px;
+    --shell-basis: 158px;
   }
   .app-shell[data-panel-open='true'] {
     --shell-detail-x: calc(var(--shell-rail) + var(--shell-panel) + 16px);
@@ -43,14 +43,24 @@
   .app-shell {
     --shell-panel: 320px;
     --shell-detail: 300px;
+    --shell-search: 260px;
   }
 }
-/* One row would squeeze the search under 160, so the switch drops below it
-   (map-basis-placement.ts) and only the chip is reserved: 8, 188 (282 / 282 is
-   186.4 wide), 16. */
-@media (min-width: 1101px) and (max-width: 1246px) {
-  .app-shell[data-panel-open='true'][data-detail-open='true'] {
-    --shell-search-reserve: 212px;
+@media (min-width: 1101px) and (max-width: 1919px) {
+  .app-shell .shell-search-row {
+    /* Up to the chip: 8, chip, 16. */
+    --search-alone: calc(
+      100% - var(--shell-search-x) - var(--shell-chip) - 24px
+    );
+    /* Up to the switch beside it: the switch and another 8. */
+    --search-beside: calc(var(--search-alone) - var(--shell-basis) - 8px);
+    /* Under 160 the switch drops below the search (map-basis-placement.ts),
+       which then takes its room: the product is 0 or less from 160 up and
+       larger than any row below it. */
+    max-width: max(
+      var(--search-beside),
+      min(var(--search-alone), (160px - var(--search-beside)) * 9999)
+    );
   }
 }
 .app-shell h2,
@@ -214,7 +224,7 @@
   flex-shrink: 0;
 }
 /* The 128 crop fits the 390 panel; narrower panels show the whole picture. */
-@media (min-width: 1101px) and (max-width: 1623px) {
+@media (min-width: 1101px) and (max-width: 1919px) {
   .shell-timeline-intro > img {
     height: auto;
   }
@@ -322,7 +332,7 @@
   gap: var(--space-8);
   flex-wrap: wrap;
   /* Shrinks to the field: its box is an obstacle for map overlays. */
-  max-width: calc(100% - var(--shell-search-x) - var(--shell-search-reserve));
+  max-width: calc(100% - var(--shell-search-x) - 16px);
 }
 .shell-search-input-row {
   position: relative;
@@ -406,7 +416,7 @@
   flex-direction: column;
 }
 /* A short field keeps readable results, clear of the vote button's 80 column. */
-@media (min-width: 1101px) and (max-width: 1623px) {
+@media (min-width: 1101px) and (max-width: 1919px) {
   .shell-search-results {
     width: min(
       var(--shell-search),

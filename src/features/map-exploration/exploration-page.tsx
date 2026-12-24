@@ -383,6 +383,7 @@ export function ExplorationPage({
             <LiveTimeline
               filter={timelineFilter}
               model={liveTimeline}
+              zoneName={zone?.name}
               onZone={navigateTimelineZone}
             />
           ) : (

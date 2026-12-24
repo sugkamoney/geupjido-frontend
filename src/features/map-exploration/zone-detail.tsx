@@ -1,4 +1,4 @@
-import { Button, GradeStage } from '../../components/ui';
+import { Button } from '../../components/ui';
 import type { ShellDetail } from '../../components/app-shell/types';
 import type { MapBasis } from '../map-basis/model';
 import type { Apartment, Zone, ZoneDetail } from './types';
@@ -41,8 +41,6 @@ export function buildZoneDetail({
     ) : undefined,
     expandedSummary: zone.live ? (
       <DataNote basis={basis} selected={selected} />
-    ) : zone.stage ? (
-      <GradeStage stage={zone.stage} />
     ) : (
       <p className="exploration-data-note">
         단계·가격 데이터는 아직 연결되지 않았어요.

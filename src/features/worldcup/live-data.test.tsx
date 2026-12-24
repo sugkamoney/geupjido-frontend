@@ -37,6 +37,36 @@ it('hides sparse activity by the full list and retains an empty zone list when f
   await waitFor(() => expect(result.current.visible).toBe(true));
   expect(result.current.read.data?.items).toEqual([]);
 });
+it('names the zone whose timeline is empty and points to the full list', async () => {
+  vi.stubGlobal(
+    'fetch',
+    async (url: string) =>
+      new Response(
+        JSON.stringify({
+          items: url.includes('?')
+            ? []
+            : Array.from({ length: 5 }, () => timelineRecord.items[0]),
+        }),
+      ),
+  );
+  function View() {
+    const model = useLiveTimeline(api, 'zone-a', 0);
+    return (
+      <LiveTimeline
+        model={model}
+        filter="zone"
+        zoneName="청라"
+        onZone={async () => {}}
+      />
+    );
+  }
+  render(<View />);
+  expect(
+    await screen.findByText(
+      '청라가 나온 판이 아직 없어요. 전체를 눌러 다른 판을 보세요.',
+    ),
+  ).toBeVisible();
+});
 it('discards a late response after switching timeline scopes', async () => {
   let release: (v: Response) => void = () => {};
   vi.stubGlobal('fetch', async (url: string) =>

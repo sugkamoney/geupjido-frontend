@@ -2,9 +2,12 @@ import { useRef, useState } from 'react';
 import { isNarrowDesktop } from '../../components/app-shell/use-shell-layout';
 import { MapBasisSwitch, MapBasisToast } from '../map-basis/basis-switch';
 import type { MapBasis } from '../map-basis/model';
+import { statusChip } from './map-status-placement';
 import {
+  basisSwitchWidth,
+  gap,
   placeBasisSwitch,
-  placeBasisSwitchBesideSearch,
+  placeNarrowBasisSwitch,
 } from './map-basis-placement';
 import { useShellObstacles } from './use-shell-obstacles';
 
@@ -22,8 +25,20 @@ const obstacleSelector = [
   '.exploration-data-state',
   '.exploration-map-status',
 ];
-// The switch itself is observed so a late font swap re-centers it.
-const selector = [...panelSelector, ...obstacleSelector, '.map-basis-switch'];
+const cardSelector = '.map-status-summary';
+const chipSelector = `.map-status[data-chip] ${cardSelector}`;
+const voteSelector = '.map-vote-button';
+// The switch itself is observed so a late font swap re-centers it. Only the
+// chip's width is read, never its place: the status slot avoids this switch.
+// The vote button's place limits the toast, which the status slot ignores.
+const selector = [
+  ...panelSelector,
+  ...obstacleSelector,
+  // Observed as a card too: crossing 1920 turns the same node into the chip.
+  cardSelector,
+  voteSelector,
+  '.map-basis-switch',
+];
 
 /** Desktop map overlay: basis switch with its toast below. */
 export function MapBasisSlot({
@@ -45,14 +60,28 @@ export function MapBasisSlot({
       nodes
         .filter((node) => node.matches(list.join(', ')))
         .map((node) => node.getBoundingClientRect());
+    const [chip] = boxes([chipSelector]);
+    const [vote] = boxes([voteSelector]);
+    const narrow = isNarrowDesktop();
+    // The search leaves room for both as drawn: their text is a few px wider
+    // on some systems, and an error text widens the chip. It must shrink
+    // before it is measured, or the switch would not fit and drop below.
+    const shell = slot.closest<HTMLElement>('.app-shell');
+    const reserve = (name: string, design: number, drawn = 0) =>
+      shell?.style.setProperty(name, `${Math.max(design, Math.ceil(drawn))}px`);
+    if (narrow) {
+      reserve('--shell-chip', statusChip.width, chip?.width);
+      reserve('--shell-basis', basisSwitchWidth, width);
+    }
     const [search] = boxes([searchSelector]);
     const next =
-      search && isNarrowDesktop()
-        ? placeBasisSwitchBesideSearch(
+      search && narrow
+        ? placeNarrowBasisSwitch(
             map,
             { width, height },
             search,
             boxes(obstacleSelector.filter((name) => name !== searchSelector)),
+            chip?.width,
           )
         : placeBasisSwitch(
             map,
@@ -66,8 +95,17 @@ export function MapBasisSlot({
     slot.style.top = `${next.top}px`;
     slot.toggleAttribute(
       'data-below-search',
-      isNarrowDesktop() && !!search && map.top + next.top > search.top,
+      narrow && !!search && map.top + next.top > search.top,
     );
+    // The toast stays between the search's left edge and the vote button.
+    const center = map.left + next.left + width / 2;
+    const limit = (name: string, x?: number) => {
+      if (narrow && x !== undefined)
+        slot.style.setProperty(name, `${x - center}px`);
+      else slot.style.removeProperty(name);
+    };
+    limit('--basis-toast-start', search?.left);
+    limit('--basis-toast-end', vote && vote.left - gap);
   });
   return (
     <div

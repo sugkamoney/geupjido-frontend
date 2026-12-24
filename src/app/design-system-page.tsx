@@ -4,7 +4,6 @@ import {
   CloseButton,
   GradeCard,
   GradeChip,
-  GradeStage,
   Icon,
   iconNames,
   MapControl,
@@ -76,7 +75,7 @@ export function DesignSystemPage() {
               value={`${grade}.3`}
               label="초기 급지"
               icon="initial"
-              rankText="162개 권역 중 94위"
+              rankText="133곳 중 40위"
             />
           ))}
           <GradeCard
@@ -85,11 +84,6 @@ export function DesignSystemPage() {
             icon="vote"
             rankText="표가 더 모이면 급지가 나와요"
           />
-        </div>
-        <div className="ds-grid">
-          <GradeStage stage="Collecting" />
-          <GradeStage stage="Provisional" />
-          <GradeStage stage="Confirmed" />
         </div>
       </section>
       <section className="ds-section" aria-labelledby="search-title">

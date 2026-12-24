@@ -114,7 +114,7 @@ test('a zone opened from the ranking shows the vote basis until the panel closes
     page.getByRole('button', { name: '권역 예시권역' }),
   ).toContainText('5.1');
   await page.getByRole('button', { name: '패널 접기' }).click();
-  await expect(grade(page)).toHaveText('초기 급지5.110개 권역 중 2위');
+  await expect(grade(page)).toHaveText('초기 급지5.110곳 중 2위');
   await expect(page.getByText(/초기 급지는 표가 모이기 전/)).toBeVisible();
 });
 
