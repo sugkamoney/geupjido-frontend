@@ -30,7 +30,7 @@ Icon 원본 SVG는 도형의 경계로 crop되어 있다. 자연 치수를 유�
 중앙 정렬한다. 자세한 구현은 [디자인 시스템](../../docs/architecture/design-system.md)을 따른다.
 왕관은 SVG Icon/Crown을 사용하지 않는다.
 
-fonts/Pretendard-400/500/600/700.woff2는 [Pretendard v1.3.9](https://github.com/orioncactus/pretendard/tree/v1.3.9)
+fonts/Pretendard-400/500/600/700/800.woff2는 [Pretendard v1.3.9](https://github.com/orioncactus/pretendard/tree/v1.3.9)
 원본 전체 폰트이며, [OFL.txt](fonts/OFL.txt)에 라이선스·저작권을 포함한다.
 제공 HTML의 subset font나 운영 CDN에 의존하지 않는다.
 
@@ -70,6 +70,10 @@ root width/height와 path를 보존한다. `MapSurface`의 해당 slot에서 사
 ## 월드컵 설명 자산
 
 `images/worldcup-explanation.png`는 W-01 `594:20785` image fill 원본(2172×724)이다. 기존 타임라인 그림과 다른 그림이므로 추가했다. 220×181 overflow wrapper 안에서 원본 context대로 width 245.7%, left −120.02%, height 100%로 파란 지도 집만 표시한다. raster를 다시 그리거나 자르지 않았다. 대진 띠는 기존 house-screen.png를 screen 합성하고 버튼·타임라인 왕관도 기존 crown.png를 재사용한다.
+
+## 월드컵 새 창 자산
+
+`worldcup/type-location.svg`는 12/24 핸드오프 `월드컵-에셋.zip`의 `유형 입지 근본파.svg` 원본이며 처음 설명 3단계에 176×152로 쓴다. 집·폭죽·빵빠레·설명 지도는 조각마다 움직여야 해서 같은 원본의 좌표와 색을 `src/features/worldcup/window/`의 `house.tsx`·`art.tsx`·`art-data.ts`에 옮겼다.
 
 ## 급지 기준 자산
 

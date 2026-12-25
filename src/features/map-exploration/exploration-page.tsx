@@ -9,6 +9,7 @@ import { liveWorldcupSource } from '../worldcup/live-source';
 import { LiveTimeline } from '../worldcup/live-data';
 import { useLiveTimeline } from '../worldcup/use-live-data';
 import { claimIntroduction } from '../worldcup/intro';
+import { hasWorldcupWindow } from '../worldcup/use-media';
 import { WorldcupDialog } from '../worldcup/worldcup-dialog';
 import { Timeline, TimelineFilters } from '../worldcup/timeline';
 import {
@@ -110,12 +111,35 @@ export function ExplorationPage({
     intro: boolean;
     origin: HTMLElement;
   } | null>(null);
+  /** Counts the presses on a comparison that has a single complex; 0 hides. */
+  const [alone, setAlone] = useState(0);
+  useEffect(() => {
+    if (!alone) return;
+    const timer = setTimeout(() => setAlone(0), 2200);
+    return () => clearTimeout(timer);
+  }, [alone]);
   const [picks, setPicks] = useState(0);
   const [ownTimeline, setOwnTimeline] = useState<TimelineEntry[]>([]);
   const [timelineFilter, setTimelineFilter] = useState<'all' | 'zone'>('all');
   const openWorldcup = (origin: HTMLElement, scope?: Zone) => {
+    const wide = hasWorldcupWindow();
+    const loaded = detail.value;
+    if (
+      wide &&
+      scope &&
+      loaded?.zone.id === scope.id &&
+      loaded.apartments.length === 1
+    ) {
+      setAlone((n) => n + 1);
+      return;
+    }
     cancelZoneNavigation();
-    setWorldcup({ zone: scope, intro: claimIntroduction(), origin });
+    setWorldcup({
+      zone: scope,
+      // The window opens a zone comparison without its explanation.
+      intro: wide ? !scope && claimIntroduction('v2') : claimIntroduction('v1'),
+      origin,
+    });
   };
   const recordChoice = (match: Match, choice: Choice) => {
     if (choice === 'skip') return;
@@ -479,6 +503,11 @@ export function ExplorationPage({
           />
         )}
       />
+      {alone > 0 && (
+        <p key={alone} className="worldcup-say" data-page role="alert">
+          <span>아직 이 권역에는 비교할 단지가 한 곳뿐이에요</span>
+        </p>
+      )}
       {worldcup && (
         <WorldcupDialog
           source={worldcupSource}

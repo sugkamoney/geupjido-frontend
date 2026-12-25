@@ -189,6 +189,18 @@ it('counts the set and the next result in the rail', () => {
   ]);
   expect(cells[4]).toHaveTextContent('5');
 });
+it('marks the next round only after the pick has left the screen', () => {
+  const picked = match(1);
+  const game = parseGame(gameRecord(1));
+  show(play({ phase: 'feedback', choice: 0, done: 1, ...picked, game }));
+  expect(screen.getByText('1 / 10')).toBeVisible();
+  expect(document.querySelector('[data-state="current"]')).toBeNull();
+  cleanup();
+  show(play({ phase: 'ready', done: 1, ...match(2), game }));
+  expect(document.querySelector('[data-state="current"]')).toHaveTextContent(
+    '2',
+  );
+});
 it('hides the next result when the count of the day is unknown', () => {
   show(play({ done: undefined }));
   expect(screen.getByText('4 / 10')).toBeVisible();

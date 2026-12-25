@@ -151,3 +151,132 @@ test('the narrow play takes over the same game at 1100px and back', async ({
   await expect(cards(page)).toHaveCount(2);
   await expect(page.locator('.wcw-cells [data-state=current]')).toHaveText('2');
 });
+
+const V2 = 'geupjido.worldcup.intro.v2';
+test('three steps explain the window once and leave the old record alone', async ({
+  page,
+}) => {
+  await page.goto('/worldcup');
+  await page.evaluate(() =>
+    localStorage.setItem('geupjido.worldcup.intro.v1', '1'),
+  );
+  await open(page, 'mixed', true);
+  await expect(page.locator('.wcw-rail')).toHaveCount(0);
+  await expectPlace(page, page.locator('.wcw-button')).toEqual([
+    364, 522, 320, 48,
+  ]);
+  await expectPlace(page, page.locator('.wcw-map-art')).toEqual([
+    164, 220, 720, 244,
+  ]);
+  // The focus stays on the one button, so Enter alone walks through.
+  await expect(page.getByRole('button', { name: '다음' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('heading', {
+      name: '두 단지 중 더 살고 싶은 곳을 골라 주세요',
+    }),
+  ).toBeVisible();
+  await page.keyboard.press('Enter');
+  const art = page.locator('.wcw-type img');
+  await expect
+    .poll(() => art.evaluate((n: HTMLImageElement) => n.naturalWidth))
+    .toBeGreaterThan(0);
+  await page.getByRole('button', { name: '10판 시작하기' }).click();
+  await expect(cards(page)).toHaveCount(2);
+  await expect(page.locator('#worldcup-title')).toBeFocused();
+  expect(await page.evaluate((key) => localStorage.getItem(key), V2)).toBe('1');
+  await page.getByRole('button', { name: '월드컵 닫기' }).click();
+  await page.reload();
+  await page.getByRole('button', { name: '월드컵', exact: true }).click();
+  await page.getByRole('button', { name: '월드컵 시작', exact: true }).click();
+  await expect(cards(page)).toHaveCount(2);
+});
+
+test('ten rounds stop for three seconds and then go on', async ({ page }) => {
+  await open(page, 'end10');
+  await expect(page.getByText('9 / 30', { exact: true })).toBeVisible();
+  await cards(page).first().click();
+  await expect(page.getByRole('heading', { name: '10판 완료!' })).toBeVisible();
+  await expect(page.locator('#worldcup-title')).toBeFocused();
+  await expect(page.getByText('10곳을 모두 골랐어요.')).toBeVisible();
+  await expectPlace(page, page.locator('.wcw-set-house')).toEqual([
+    607, 195, 100, 117,
+  ]);
+  await expectPlace(page, page.locator('.wcw-countdown-bar')).toEqual([
+    460, 562, 393, 8,
+  ]);
+  await expect(cards(page)).toHaveCount(2, { timeout: 6000 });
+  await expect(page.getByText('0 / 10', { exact: true })).toBeVisible();
+});
+
+test('twenty rounds only pass by with a notice', async ({ page }) => {
+  await open(page, 'end20');
+  await cards(page).first().click();
+  const toast = page.locator('.wcw-toast');
+  await expect(toast).toContainText('20판 완료!');
+  await expect(toast).toContainText('10판만 더 하면 30판 결과가 나와요');
+  await expect(page.getByText('0 / 10', { exact: true })).toBeVisible();
+  await expect(cards(page).first()).toHaveAttribute('aria-disabled', 'false');
+  await expect(toast).toBeEmpty();
+});
+
+test('thirty rounds are marked and sixty end the day', async ({ page }) => {
+  await open(page, 'end30');
+  await cards(page).first().click();
+  await expect(page.getByRole('heading', { name: '30판 완료!' })).toBeVisible();
+  await expect(page.getByText('60판 결과까지')).toBeVisible();
+  await page.goto('about:blank');
+  await open(page, 'end60');
+  await cards(page).first().click();
+  await expect(
+    page.getByText(/오늘 일반 월드컵을 모두 마쳤어요/),
+  ).toBeVisible();
+  await expect(cards(page)).toHaveCount(0);
+});
+
+for (const [scenario, title] of [
+  ['end10', '10판 완료!'],
+  ['end30', '30판 완료!'],
+] as const)
+  test(`the narrow play goes on when ${scenario} is on screen`, async ({
+    page,
+  }) => {
+    await open(page, scenario);
+    await cards(page).first().click();
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await expect(page.locator('.worldcup-play')).toHaveAttribute(
+      'data-phase',
+      'ready',
+    );
+    await expect(page.locator('.worldcup-card')).toHaveCount(2);
+  });
+
+test('the narrow play shows the daily limit after sixty rounds', async ({
+  page,
+}) => {
+  await open(page, 'end60');
+  await cards(page).first().click();
+  await expect(
+    page.getByText(/오늘 일반 월드컵을 모두 마쳤어요/),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await expect(page.locator('.worldcup-play')).toHaveAttribute(
+    'data-phase',
+    'limit',
+  );
+});
+
+test('reduced motion keeps only the bar of the countdown', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, 'end10');
+  await cards(page).first().click();
+  await expect(page.getByRole('heading', { name: '10판 완료!' })).toBeVisible();
+  const running = await page.evaluate(() =>
+    document
+      .getAnimations()
+      .map((item) => (item as CSSAnimation).animationName)
+      .filter((name) => name?.startsWith('wcw-')),
+  );
+  expect(running).toEqual(['wcw-countdown']);
+});

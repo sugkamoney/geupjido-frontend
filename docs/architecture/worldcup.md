@@ -1,6 +1,6 @@
 # 월드컵 실제 API 구조와 검증
 
-> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.6 · 갱신: 2026-12-24
+> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.7 · 갱신: 2026-12-25
 
 제품 기준은 [월드컵 SDD](../product/specs/worldcup/README.md), 구현 선택의 근거는 [ADR-009](../history/ADR-009-worldcup-server-game-state.md)다. develop `0b545035` 기반의 지정 Orca worktree에서 FE만 변경했다. 코드 작성·수정은 100% AI다. 최초 인계는 구현·검증까지였고, 후속 사용자 요청으로 커밋·push·develop 대상 PR 생성까지 승인됐다. merge는 포함하지 않는다.
 
@@ -17,7 +17,11 @@
 - `flow.ts`: 오늘 판 수로 다음 화면(`endAfter`), 지나가는 알림(`toastAfter`), 진행판의 목표와 10칸(`railGoal`, `railCells`)을 정하는 순수 함수다.
 - `seen-results.ts`: 오늘 30판·60판 결과를 보았는지 `localStorage`에 한국 날짜로 남긴다. 저장이 막히면 페이지 메모리에만 남긴다. 날짜는 서버가 준 값을 쓴다.
 - `use-live-data.ts`, `live-data.tsx`: 진행·타임라인 읽기, scope별 취소, 오류·빈 목록·재시도, 타임라인 이동의 로컬 취소·오류 UI를 담당한다. 실제 상세 조회·이동의 권위와 최신 탐색 취소는 ExplorationPage가 소유한다. 페이지 성공 revision·재진입·1분 주기·window focus에서 재조회한다. 전체 선택5건 미만이면 타임라인 영역을 숨긴다.
-- `worldcup-dialog.tsx`: 기존 native dialog·Button·CloseButton·토큰·집/왕관 자산을 재사용한다. 실제 카드에 대표 거래·계약일을 표시하고 예시 역·소개는 표시하지 않는다.
+- `worldcup-dialog.tsx`: native dialog(열기·닫기·focus·Tab 순환·Escape)와 처음 설명을 맡고, 설명 뒤에는 진행 hook을 한 번만 만든다. 1101px 이상이면 `WorldcupWindow`, 아니면 `CompactPlay`를 그리므로 폭이 바뀌어도 게임을 다시 읽지 않는다.
+- `use-media.ts`: 새 창을 쓰는 폭(`min-width: 1101px`)과 reduced motion을 읽는다. 폭 기준은 이 파일 한 곳에만 둔다(CSS는 dialog가 붙인 `data-window`를 본다).
+- `compact-play.tsx`: 1100px 이하의 기존 설명·대진·My Picks다. 실제 카드에 대표 거래·계약일을 표시하고 예시 역·소개는 표시하지 않는다.
+- `window/`: 새 창이다. `worldcup-window.tsx`가 hook의 상태를 화면으로 옮기고, `progress-rail`·`match-cards`·`house`·`window-button`·`intro-steps`·`end-screens`가 부분을 그린다. 그림 자료는 `art-data.ts`(움직이는 조각의 좌표·색)와 `public/assets/worldcup/`에 있다.
+- `window/use-scene.ts`: 판이 끝난 카드를 0.18초 더 그려 밀려나는 움직임을 만든다. 20·40·50판 뒤에는 그 전에 10칸이 0.52초 물결친다. 끝 화면으로 갈 때와 reduced motion에서는 기다리지 않는다. hook의 진행은 이 움직임을 기다리지 않는다.
 - `ExplorationPage`: 모달 진입 scope·페이지 My Picks·읽기 refresh revision과 타임라인 이동 요청을 소유한다. 실제 지도 메뉴/권역 상세를 활성화하고 실제 source에는 예시 본인 타임라인을 추가하지 않는다.
 
 게임 카드에는 권역 ID만 있고 좌표가 없다. 실제 경로에서는 이 카드로 지도를 옮기지 않으며 `navigationZone`을 만들지 않는다. 예시 경로는 페이지가 가진 예시 권역에서 같은 ID를 찾아 `navigationZone`을 붙이므로(`withNavigation`), 내 선택 줄을 눌러도 그 권역이 열린다. 서버 타임라인에는 실제 zoneId가 있으므로 지도 source.loadZone으로 좌표·geometry를 확인한 다음 기존 선택 경계로 이동한다. 급지 없는 타임라인 행에 임의 급지를 표시하지 않는다.
@@ -34,7 +38,7 @@
 
 ### 10판마다 멈추는 단계
 
-hook은 `{ reduced, stops }`를 받는다. `stops: false`면 위 6번처럼 10판 뒤 바로 다음 게임으로 이어지고 `/progress`를 읽지 않는다. **지금은 모든 화면이 `stops: false`를 넘긴다.** `stops: true`는 월드컵 새 창이 쓸 흐름이며 단위 테스트로만 확인했다.
+hook은 `{ reduced, stops }`를 받는다. `stops: false`면 위 6번처럼 10판 뒤 바로 다음 게임으로 이어지고 `/progress`를 읽지 않는다. 1100px 이하는 `stops: false`, 새 창은 `stops: true`를 넘긴다. `stops: true`면 고른 뒤 넘어가는 시간도 짧다(공개 0.7초, 비공개 0.45초).
 
 | 때 | `stops: true`일 때 |
 |---|---|
@@ -43,7 +47,11 @@ hook은 `{ reduced, stops }`를 받는다. `stops: false`면 위 6번처럼 10�
 | 권역 비교 10판째 뒤 | `/progress`를 읽지 않고 `end: 'zone'` |
 | `/progress`를 읽지 못함 | 결과 화면만 건너뛰고 대진으로 이어진다. 판 수(`done`)는 비워 둔다 |
 
-판 수는 서버의 `completedRounds`(넘긴 판 포함)를 기준으로 하고, 게임 안에서는 저장된 기록 수를 더해 센다. `end`에서는 게임을 새로 시작하지 않는다. `proceed()`는 `feedback`에서는 남은 시간을 건너뛰고 `end`에서는 다음 대진을 부르며, 잇달아 불러도 한 번만 움직인다. `stops`는 진행 도중에 바뀌어도 되고, 그때 게임을 다시 읽지 않는다.
+판 수는 서버의 `completedRounds`(넘긴 판 포함)를 기준으로 하고, 게임 안에서는 저장된 기록 수를 더해 센다. `end`에서는 게임을 새로 시작하지 않는다. `proceed()`는 `feedback`에서는 남은 시간을 건너뛰고 `end`에서는 다음 대진을 부르며, 잇달아 불러도 한 번만 움직인다. `stops`는 진행 도중에 바뀌어도 되고, 그때 게임을 다시 읽지 않는다. 다만 `stops`만 바꿔서는 `end`를 벗어나지 않으므로, 창이 1100px 이하로 줄면 dialog가 `proceed()`도 부른다.
+
+`toast`는 다음 게임 내내 상태에 남는다. `RoundToast`가 2.6초를 재고, 폭이 바뀌어도 unmount되지 않게 dialog가 창 옆에 둔다. `end: 'sixty'`의 결과와 `SixtyBurst`는 아직 연결하지 않아 한도 안내를 보이고, `markSeen`도 부르지 않는다.
+
+`ratio`는 되찾은 판에서 비어 있다(`undefined`). 서버가 비율을 숨긴 `hidden`과 구분해야 "고른 사람이 적어서"라고 잘못 말하지 않는다. `notice`는 고른 결과가 아니라 대진이 바뀐 이유를 알리는 문구다.
 
 서버는 외부 game ID·version·startedAt을 제공하지 않는다. 프론트는 10판 snapshot과 이미 확인한 선택/넘김 기록으로 변경을 확인한다. 서로 다른 두 게임의 snapshot이 완전히 같고 기존 확정 기록도 구분되지 않는 극단적 경합은 클라이언트만으로 식별할 수 없다. 다중 탭에서 조회와 PUT 사이의 원자적 게임 버전 조건이 필요해지면 BE 계약 보완을 검토한다.
 
@@ -55,7 +63,7 @@ My Picks는 페이지 메모리의 성공 확인 선택 수이고 넘김은 제�
 
 타임라인은 공개 최근20건이고 같은 쿠키의 mine을 `나`로 표시한다. 전체 목록5건 임계값과 권역 목록 빈 결과를 분리한다. API가 없는 급지·좌표를 만들지 않고, 상세 조회 실패에는 재선택을 안내한다. 필터 변경·응답 취소·목록 스크롤은 기존 shell 컨테이너를 유지한다.
 
-첫 설명 키 `geupjido.worldcup.intro.v1`는 익명 쿠키와 별개다. dialog.showModal·배경 inert·정/역 Tab 순환·IME Escape 보호·body overflow 복원·원래 trigger 또는 지도 메뉴 focus 복귀를 유지한다. 비동기 상태가 바뀌어도 유효한 닫기 focus를 빼앗지 않는다. 공개 비율1.1초/비공개·복구·reduced motion0.6초와 별도2.4초 피드백 타이머를 유지한다. 데스크톱은 My Picks·600px 창·하단 안내를 포함한 전체 묶음을 중앙에 배치한다. My Picks는 ResizeObserver로 실측한 높이+12px 간격을 부모 padding에 반영하고, 전체가 화면보다 크면 레이아웃의 자연 높이로 상단부터 스크롤한다. 779px 이하만 보정하던 분기는 제거했다. 모바일은 부모 padding0을 유지한다. 768px 미만은 전체화면과 세로 대진이며 짧은 화면은 내부 스크롤·sticky 닫기를 사용한다. 모바일 타임라인은 미제공이다.
+첫 설명 키는 1100px 이하가 `geupjido.worldcup.intro.v1`, 새 창이 `geupjido.worldcup.intro.v2`이고 익명 쿠키와 별개다. 새 창의 카드는 처리 중에도 `disabled` 대신 `aria-disabled`를 써서 focus를 잃지 않고, 고른 뒤 같은 버튼의 Enter가 다음 판으로 넘기기가 된다. dialog.showModal·배경 inert·정/역 Tab 순환·IME Escape 보호·body overflow 복원·원래 trigger 또는 지도 메뉴 focus 복귀를 유지한다. 비동기 상태가 바뀌어도 유효한 닫기 focus를 빼앗지 않는다. 1100px 이하는 공개 비율1.1초/비공개·복구·reduced motion0.6초와 별도2.4초 피드백 타이머를 유지한다. 768~1100px은 My Picks·600px 창·하단 안내를 포함한 전체 묶음을 중앙에 배치한다. My Picks는 ResizeObserver로 실측한 높이+12px 간격을 부모 padding에 반영하고, 전체가 화면보다 크면 레이아웃의 자연 높이로 상단부터 스크롤한다. 779px 이하만 보정하던 분기는 제거했다. 모바일은 부모 padding0을 유지한다. 768px 미만은 전체화면과 세로 대진이며 짧은 화면은 내부 스크롤·sticky 닫기를 사용한다. 모바일 타임라인은 미제공이다.
 
 ## 배포·쿠키
 

@@ -4,6 +4,9 @@ import { CompactIntro, CompactPlay } from './compact-play';
 import type { Choice, Match, WorldcupSource } from './source';
 import { useLiveWorldcup } from './use-live-worldcup';
 import { useReducedMotion, useWorldcupWindow } from './use-media';
+import { RoundToast } from './window/end-screens';
+import { IntroSteps } from './window/intro-steps';
+import { WindowFrame } from './window/window-frame';
 import { WorldcupWindow } from './window/worldcup-window';
 
 export function WorldcupDialog({
@@ -29,7 +32,10 @@ export function WorldcupDialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const composition = useRef(false);
+  const wide = useWorldcupWindow();
   const [intro, setIntro] = useState(introduction);
+  // The window opens a zone comparison without an explanation.
+  if (intro && wide && zone) setIntro(false);
   useEffect(() => {
     const dialog = ref.current!;
     const previous = document.body.style.overflow;
@@ -90,7 +96,14 @@ export function WorldcupDialog({
       }}
     >
       <div className="worldcup-layout">
-        {intro ? (
+        {intro && wide ? (
+          <div className="wcw-stage" data-window>
+            <WindowFrame onClose={onClose}>
+              <IntroSteps onDone={() => setIntro(false)} />
+            </WindowFrame>
+            <small className="worldcup-fixture-note">{source.label}</small>
+          </div>
+        ) : intro ? (
           <CompactIntro
             label={source.label}
             onStart={() => setIntro(false)}
@@ -98,6 +111,7 @@ export function WorldcupDialog({
           />
         ) : (
           <Play
+            wide={wide}
             source={source}
             revision={revision}
             onRefresh={onRefresh}
@@ -113,6 +127,7 @@ export function WorldcupDialog({
 }
 /** Owns the play, so a width change swaps the screen and not the game. */
 function Play({
+  wide,
   source,
   revision,
   onRefresh,
@@ -121,6 +136,7 @@ function Play({
   onClose,
   onSuccess,
 }: {
+  wide: boolean;
   source: WorldcupSource;
   revision: number;
   onRefresh?: () => void;
@@ -129,27 +145,37 @@ function Play({
   onClose: () => void;
   onSuccess: (match: Match, choice: Choice) => void;
 }) {
-  const wide = useWorldcupWindow();
   const reduced = useReducedMotion();
   const play = useLiveWorldcup(
     source.api,
     zone?.id,
     onSuccess,
-    { reduced, stops: false },
+    { reduced, stops: wide },
     onRefresh,
   );
-  return wide ? (
-    <div className="wcw-stage">
-      <WorldcupWindow play={play} zone={zone} onClose={onClose} />
-      <small className="worldcup-fixture-note">{source.label}</small>
+  const { state, proceed } = play;
+  // The narrow play has no end screens: go on when the window shrinks on one.
+  useEffect(() => {
+    if (!wide && state.phase === 'end') proceed();
+  }, [wide, state.phase, proceed]);
+  return (
+    <div className="wcw-stage" data-window={wide}>
+      {wide ? (
+        <>
+          <WorldcupWindow play={play} zone={zone} onClose={onClose} />
+          <small className="worldcup-fixture-note">{source.label}</small>
+        </>
+      ) : (
+        <CompactPlay
+          play={play}
+          source={source}
+          revision={revision}
+          count={count}
+          onClose={onClose}
+        />
+      )}
+      {/* Stays mounted across width changes so a notice never shows twice. */}
+      <RoundToast done={state.toast} />
     </div>
-  ) : (
-    <CompactPlay
-      play={play}
-      source={source}
-      revision={revision}
-      count={count}
-      onClose={onClose}
-    />
   );
 }

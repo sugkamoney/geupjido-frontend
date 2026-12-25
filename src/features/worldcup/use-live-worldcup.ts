@@ -14,6 +14,8 @@ import { endAfter, toastAfter, type WorldcupEnd } from './flow';
 import { hasSeen } from './seen-results';
 import type { Choice, Match, MatchCard } from './source';
 import { objectParticle, progressDelay, type Ratio } from './model';
+export const DAILY_LIMIT_MESSAGE =
+  '오늘 일반 월드컵을 모두 마쳤어요. 한국 시간 자정부터 다시 참여할 수 있어요.';
 export type WorldcupState = {
   phase:
     | 'loading'
@@ -184,8 +186,7 @@ export function useLiveWorldcup(
       if (isError(e, 429, 'DAILY_GAME_LIMIT_REACHED'))
         put({
           phase: 'limit',
-          message:
-            '오늘 일반 월드컵을 모두 마쳤어요. 한국 시간 자정부터 다시 참여할 수 있어요.',
+          message: DAILY_LIMIT_MESSAGE,
         });
       else if (isError(e, 409, 'GAME_UNAVAILABLE'))
         put({ phase: 'empty', message: '비교할 단지가 아직 부족해요.' });

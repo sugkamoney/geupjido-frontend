@@ -12,8 +12,18 @@ import {
   timelineRecord,
   zoneSelectionRecord,
 } from '../src/features/worldcup/api/test-data';
+import { passIntroduction, worldcupUi } from './helpers/worldcup-ui';
 
-async function mapRoutes(page: Page) {
+/** The window does not open for a zone with a single complex. */
+const pairDetail = {
+  ...detailRecord,
+  zone: { ...zoneRecord, complexCount: 2 },
+  complexes: ['complex-a', 'complex-b'].map((id) => ({
+    ...detailRecord.complexes[0]!,
+    id,
+  })),
+};
+async function mapRoutes(page: Page, detail: unknown = detailRecord) {
   await page.route('**/api/v1/map/**', (route) => {
     const path = new URL(route.request().url()).pathname;
     return route.fulfill({
@@ -25,7 +35,7 @@ async function mapRoutes(page: Page) {
             ? [pinRecord]
             : path.endsWith('/search')
               ? searchRecord
-              : detailRecord,
+              : detail,
     });
   });
 }
@@ -35,9 +45,7 @@ async function open(page: Page, isMobile: boolean) {
     await page
       .getByRole('button', { name: '월드컵 시작', exact: true })
       .click();
-  const intro = page.getByRole('button', { name: '시작하기', exact: true });
-  if (await intro.isVisible()) await intro.click();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await passIntroduction(page);
 }
 
 test('live general game resumes, votes, skips, refreshes read models and survives page reload', async ({
@@ -122,13 +130,20 @@ test('live general game resumes, votes, skips, refreshes read models and survive
   await page.goto('/');
   await open(page, isMobile);
   const dialog = page.getByRole('dialog');
-  await expect(dialog.locator('.worldcup-card')).toHaveCount(2);
-  await expect(
-    dialog.getByText('대표 거래 15.00억', { exact: true }),
-  ).toHaveCount(2);
-  await expect(
-    dialog.getByText('계약일 2026-10-01', { exact: true }),
-  ).toHaveCount(2);
+  const ui = worldcupUi(page, isMobile);
+  await expect(ui.cards).toHaveCount(2);
+  if (isMobile) {
+    await expect(
+      dialog.getByText('대표 거래 15.00억', { exact: true }),
+    ).toHaveCount(2);
+    await expect(
+      dialog.getByText('계약일 2026-10-01', { exact: true }),
+    ).toHaveCount(2);
+  } else
+    await expect(dialog.locator('.wcw-price')).toHaveText([
+      '최근 거래15.0억',
+      '최근 거래15.0억',
+    ]);
   await page.screenshot({
     path: test.info().outputPath('live-worldcup.png'),
     fullPage: true,
@@ -139,38 +154,33 @@ test('live general game resumes, votes, skips, refreshes read models and survive
     ),
   ).toBe(true);
   expect(await page.evaluate(() => document.cookie)).not.toContain('gjd_uid');
-  await dialog
-    .getByRole('button', { name: '왼쪽단지 선택', exact: true })
-    .click();
+  await ui.pick('왼쪽단지').click();
   await expect(dialog.getByText('53%', { exact: true })).toBeVisible();
-  await expect(dialog.getByText('1개의 선택이 담겼어요')).toBeVisible();
-  await expect(dialog.getByText('오늘 일반 월드컵 1 / 60판')).toBeVisible();
-  await expect(
-    dialog.getByRole('button', { name: '잘 모르겠어요' }),
-  ).toBeEnabled();
-  await dialog.getByRole('button', { name: '잘 모르겠어요' }).click();
-  await expect(dialog.getByText('오늘 일반 월드컵 2 / 60판')).toBeVisible();
-  await expect(dialog.getByText('1개의 선택이 담겼어요')).toBeVisible();
+  await expect(ui.picks(1)).toBeVisible();
+  await expect(ui.today(1)).toBeVisible();
+  await expect(ui.skip).toBeEnabled();
+  await ui.skip.click();
+  await expect(ui.today(2)).toBeVisible();
+  await expect(ui.picks(1, 2)).toBeVisible();
   await dialog.getByRole('button', { name: '월드컵 닫기' }).click();
   await page.reload();
   await open(page, isMobile);
-  await expect(
-    page.getByRole('button', { name: '왼쪽단지 선택', exact: true }),
-  ).toBeEnabled();
-  await page
-    .getByRole('button', { name: '왼쪽단지 선택', exact: true })
-    .click();
-  await expect(dialog.getByText('오늘 일반 월드컵 3 / 60판')).toBeVisible();
+  await expect(ui.pick('왼쪽단지')).toBeEnabled();
+  await ui.pick('왼쪽단지').click();
+  await expect(ui.today(3)).toBeVisible();
   expect(writes).toBe(3);
   expect(methods.filter((m) => m.startsWith('POST'))).toHaveLength(1);
-  expect(progressReads).toBeGreaterThan(2);
+  // The window counts on from one read a visit.
+  if (isMobile) expect(progressReads).toBeGreaterThan(2);
+  else expect(progressReads).toBe(2);
   expect(timelineReads).toBeGreaterThan(2);
 });
 
 test('zone comparison offers server alternatives and uses a separate vote route', async ({
   page,
+  isMobile,
 }) => {
-  await mapRoutes(page);
+  await mapRoutes(page, isMobile ? detailRecord : pairDetail);
   let scope = 'zone-a';
   const writes: string[] = [];
   await page.route('**/api/v1/worldcup/**', (route) => {
@@ -215,20 +225,47 @@ test('zone comparison offers server alternatives and uses a separate vote route'
     .getByRole('option', { name: '예시권역 예시구', exact: true })
     .click();
   await page.getByRole('button', { name: '이 권역 단지 비교하기' }).click();
-  const intro = page.getByRole('button', { name: '시작하기', exact: true });
-  if (await intro.isVisible()) await intro.click();
+  await passIntroduction(page);
   await expect(
     page.getByText('이 권역은 비교할 단지가 아직 부족해요.'),
   ).toBeVisible();
   await page.getByRole('button', { name: '예시구 대안권역 비교하기' }).click();
-  await page
-    .getByRole('button', { name: '왼쪽단지 선택', exact: true })
-    .click();
-  await expect(page.getByText('1개의 선택이 담겼어요')).toBeVisible();
+  const ui = worldcupUi(page, isMobile);
+  await ui.pick('왼쪽단지').click();
+  await expect(ui.picks(1)).toBeVisible();
   expect(writes).toEqual([
     '/api/v1/worldcup/zones/zone-b/games/current/rounds/1/vote',
   ]);
-  await expect(page.getByText('오늘 일반 월드컵 0 / 60판')).toBeVisible();
+  // A zone comparison never counts toward the general rounds.
+  if (isMobile) await expect(ui.today(0)).toBeVisible();
+  else {
+    await expect(page.getByText(/하루 60판에서 빠져요/)).toBeVisible();
+    await expect(page.getByText(/판 결과까지/)).toHaveCount(0);
+  }
+});
+
+test('a zone with a single complex only says so on desktop', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, '1100px 이하는 창을 열어 대체 권역을 안내함');
+  await mapRoutes(page);
+  const requests: string[] = [];
+  await page.route('**/api/v1/worldcup/**', (route) => {
+    requests.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ json: { items: [] } });
+  });
+  await page.goto('/');
+  await page.getByRole('combobox', { name: '지역 검색' }).fill('예시');
+  await page
+    .getByRole('option', { name: '예시권역 예시구', exact: true })
+    .click();
+  await page.getByRole('button', { name: '이 권역 단지 비교하기' }).click();
+  const notice = page.getByText('아직 이 권역에는 비교할 단지가 한 곳뿐이에요');
+  await expect(notice).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(notice).toHaveCount(0);
+  expect(requests.filter((path) => !path.endsWith('/timeline'))).toEqual([]);
 });
 
 test('the tenth round continues into a new set and the daily cap has a clear ending', async ({
@@ -280,28 +317,19 @@ test('the tenth round continues into a new set and the daily cap has a clear end
   });
   await page.goto('/');
   await open(page, isMobile);
-  await page
-    .getByRole('button', { name: '왼쪽단지 선택', exact: true })
-    .click();
-  await expect(
-    page.getByRole('button', { name: '다음세트단지 선택', exact: true }),
-  ).toBeEnabled();
+  const ui = worldcupUi(page, isMobile);
+  await ui.pick('왼쪽단지').click();
+  await expect(ui.pick('다음세트단지')).toBeEnabled();
   for (let n = 1; n <= 10; n++) {
-    await expect(
-      page.getByRole('button', { name: '다음세트단지 선택', exact: true }),
-    ).toBeEnabled();
-    await page
-      .getByRole('button', { name: '다음세트단지 선택', exact: true })
-      .click();
+    await expect(ui.pick('다음세트단지')).toBeEnabled();
+    await ui.pick('다음세트단지').click();
   }
   await expect(
     page.getByText('오늘 일반 월드컵을 모두 마쳤어요.', { exact: false }),
   ).toBeVisible();
   expect(starts).toBe(2);
   expect(sentRounds).toEqual([10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  await expect(page.getByRole('button', { name: '잘 모르겠어요' })).toHaveCount(
-    0,
-  );
+  await expect(ui.skip).toHaveCount(0);
 });
 
 test('timeline read failure never falls back to sample activity', async ({
@@ -350,19 +378,18 @@ test('conflicts resync without a new pick and a lost vote response is recovered 
   });
   await page.goto('/');
   await open(page, isMobile);
-  await page
-    .getByRole('button', { name: '오른쪽단지 선택', exact: true })
-    .click();
+  const ui = worldcupUi(page, isMobile);
+  await ui.pick('오른쪽단지').click();
   await expect(
     page.getByText('다른 요청으로 진행이 바뀌어 최신 대진을 불러왔어요.'),
   ).toBeVisible();
-  await expect(page.getByText('아직 담긴 선택이 없어요')).toBeVisible();
-  await page
-    .getByRole('button', { name: '왼쪽단지 선택', exact: true })
-    .click();
+  // The window shows the round the other request saved, not a new pick.
+  await expect(ui.picks(0, 1)).toBeVisible();
+  await expect(page.getByText(/골랐어요/)).toHaveCount(0);
+  await ui.pick('왼쪽단지').click();
   await expect(page.getByRole('alert')).toContainText('저장 여부부터 확인해요');
   await page.getByRole('button', { name: '다시 시도', exact: true }).click();
-  await expect(page.getByText('1개의 선택이 담겼어요')).toBeVisible();
+  await expect(ui.picks(1, 2)).toBeVisible();
   expect(writes).toBe(2);
 });
 
@@ -559,7 +586,8 @@ for (const height of [779, 780, 800, 1080])
     isMobile,
   }) => {
     test.skip(isMobile, 'desktop 높이 경계');
-    await page.setViewportSize({ width: 1280, height });
+    // The board of picks is only on the compact play.
+    await page.setViewportSize({ width: 1100, height });
     await mapRoutes(page);
     await page.route('**/api/v1/worldcup/**', (route) => {
       const path = new URL(route.request().url()).pathname;
@@ -615,6 +643,9 @@ test('fractional fifth-grade matchups load and reveal the server tier after voti
     for (const round of game.matchups) {
       round.left.zoneTier = 5.8;
       round.right.zoneTier = round.type === 'CROSS_ZONE' ? 5.9 : 5.8;
+      // The window shows this one and never the current grade of the zone.
+      round.left.initialTier = 5.6;
+      round.right.initialTier = 5.7;
     }
     if (voted)
       game.roundResult = {
@@ -627,14 +658,23 @@ test('fractional fifth-grade matchups load and reveal the server tier after voti
   });
   await page.goto('/');
   await open(page, isMobile);
-  await expect(
-    page.getByRole('button', { name: '왼쪽단지 선택', exact: true }),
-  ).toBeEnabled();
-  await page
-    .getByRole('button', { name: '왼쪽단지 선택', exact: true })
-    .click();
-  await expect(page.getByLabel('권역 급지 5.8', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('권역 급지 5.9', { exact: true })).toBeVisible();
+  const ui = worldcupUi(page, isMobile);
+  await expect(ui.pick('왼쪽단지')).toBeEnabled();
+  await ui.pick('왼쪽단지').click();
+  if (isMobile) {
+    await expect(
+      page.getByLabel('권역 급지 5.8', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByLabel('권역 급지 5.9', { exact: true }),
+    ).toBeVisible();
+  } else {
+    await expect(page.locator('.wcw-tier')).toHaveText([
+      '초기 급지5.6',
+      '초기 급지5.7',
+    ]);
+    await expect(page.locator('[data-house][data-tone="5"]')).toHaveCount(2);
+  }
 });
 
 test('opening a scoped comparison keeps its detail and focus when an older timeline request is delayed', async ({
@@ -642,7 +682,7 @@ test('opening a scoped comparison keeps its detail and focus when an older timel
   isMobile,
 }) => {
   test.skip(isMobile, '타임라인 패널은 desktop 전용');
-  await mapRoutes(page);
+  await mapRoutes(page, pairDetail);
   const other = { ...zoneRecord, id: 'other-zone', name: '이전 요청 권역' };
   const item = timelineRecord.items[0]!;
   await page.route('**/api/v1/worldcup/timeline*', (route) =>

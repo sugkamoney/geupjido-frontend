@@ -10,8 +10,8 @@ export function House({
   className = '',
   children,
 }: {
-  /** `unknown` is the colour before a pick, `done` the finished set. */
-  tone: Grade | 'unknown' | 'done';
+  /** `unknown` is the colour before a pick. */
+  tone: Grade | 'unknown';
   className?: string;
   children?: ReactNode;
 }) {

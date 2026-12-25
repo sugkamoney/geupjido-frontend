@@ -11,10 +11,10 @@ React·TS strict·Vite·Tailwind의 기존 구성을 유지한다.
 ## 구현 순서
 
 1. Figma 변수와 스타일을 읽고 원래 이름과 별칭을 보존한다.
-   `src/styles/figma-tokens.json`은 2026-10-13 원본 읽기 스냅샷(2026-12-22 `Body/13 Regular` 추가),
+   `src/styles/figma-tokens.json`은 2026-10-13 원본 읽기 스냅샷(2026-12-22 `Body/13 Regular`, 2026-12-25 월드컵 새 창의 `Display`·`Title/26·24`·`Body/15·14 Bold`와 `bg/subtle` 추가),
    `tokens.css`는 CSS 변수와 타이포 utility로 연결한다.
 2. 현재 범위에서 쓰는 24/16 아이콘 및 왕관·집 그림을 로컬 자산으로 보존한다.
-   Pretendard 1.3.9의 전체 400/500/600/700을 로컬 제공한다.
+   Pretendard 1.3.9의 전체 400/500/600/700/800을 로컬 제공한다.
 3. `src/components/ui/`에 Button, GradeChip, GradeCard,
    SearchField, CloseButton, PanelHandle, MapControl을 구현한다.
    native button/input의 속성·ref·이벤트를 유지하며 상태는 브라우저에서 유도한다.
