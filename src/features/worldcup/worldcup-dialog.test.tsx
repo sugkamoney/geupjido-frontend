@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import {
   act,
   cleanup,
@@ -8,12 +9,16 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fixtures } from '../map-exploration/fixtures';
 import type { Zone } from '../map-exploration/types';
+import { WorldcupApiError } from './api/client';
 import type { FixtureScenario } from './fixture-api';
 import { createFixtureWorldcupSource, type WorldcupSource } from './source';
 import { WorldcupDialog } from './worldcup-dialog';
 
 const dialog = HTMLDialogElement.prototype as Partial<HTMLDialogElement>;
+const V1 = 'geupjido.worldcup.intro.v1';
+const V2 = 'geupjido.worldcup.intro.v2';
 let wide = true;
+let reduced = false;
 let listeners: (() => void)[] = [];
 beforeEach(() => {
   vi.useFakeTimers();
@@ -25,10 +30,11 @@ beforeEach(() => {
     this.removeAttribute('open');
   };
   wide = true;
+  reduced = false;
   listeners = [];
   vi.stubGlobal('matchMedia', (query: string) => ({
     get matches() {
-      return query.includes('1101px') ? wide : false;
+      return query.includes('1101px') ? wide : reduced;
     },
     addEventListener: (_: string, listener: () => void) =>
       listeners.push(listener),
@@ -63,17 +69,22 @@ async function open(
     typeof scenario === 'string'
       ? createFixtureWorldcupSource(scenario)
       : scenario;
+  if (!introduction) {
+    localStorage.setItem(V1, '1');
+    localStorage.setItem(V2, '1');
+  }
   const onClose = vi.fn();
   render(
     <WorldcupDialog
       source={source}
       zone={zone}
-      introduction={introduction}
       count={0}
       origin={null}
       onClose={onClose}
       onSuccess={vi.fn()}
     />,
+    // Effects run twice, as in the development build.
+    { wrapper: StrictMode },
   );
   await pass(100);
   return { source, onClose };
@@ -223,4 +234,96 @@ it('drops a narrow zone explanation when the window gets wide', async () => {
   expect(cards()).toHaveLength(2);
   await resize(false);
   expect(screen.queryByRole('button', { name: '시작하기' })).toBeNull();
+});
+/** Opens again as the next visit to the worldcup, at the given width. */
+async function reopen(value: boolean) {
+  cleanup();
+  wide = value;
+  await open('mixed', { introduction: true });
+}
+const steps = () => screen.queryByRole('button', { name: '다음' });
+const old = () => screen.queryByRole('button', { name: '시작하기' });
+const play = () => screen.queryByRole('heading', { name: /어디에? 살고/ });
+it.each([
+  { from: '1000px', to: '1280px', start: false },
+  { from: '1280px', to: '1000px', start: true },
+])(
+  'records both explanations when the width goes from $from to $to',
+  async ({ start }) => {
+    wide = start;
+    await open('mixed', { introduction: true });
+    expect(start ? steps() : old()).toBeVisible();
+    expect(localStorage.getItem(start ? V2 : V1)).toBe('1');
+    expect(localStorage.getItem(start ? V1 : V2)).toBeNull();
+    await resize(!start);
+    expect(start ? old() : steps()).toBeVisible();
+    // Closing without starting counts as well.
+    await reopen(true);
+    expect(steps()).toBeNull();
+    expect(play()).toBeVisible();
+    await reopen(false);
+    expect(old()).toBeNull();
+    expect(play()).toBeVisible();
+  },
+);
+it('does not repeat an explanation of an earlier visit when the width changes', async () => {
+  localStorage.setItem(V2, '1');
+  wide = false;
+  await open('mixed', { introduction: true });
+  expect(old()).toBeVisible();
+  await resize(true);
+  await pass(100);
+  expect(steps()).toBeNull();
+  expect(cards()).toHaveLength(2);
+});
+it('records nothing for a zone comparison in the window', async () => {
+  await open('mixed', { introduction: true, zone: busiest });
+  expect(steps()).toBeNull();
+  expect(localStorage.getItem(V1)).toBeNull();
+  expect(localStorage.getItem(V2)).toBeNull();
+});
+const changed = '다른 요청으로 진행이 바뀌어 최신 대진을 불러왔어요.';
+it.each([false, true])(
+  'shows every changed match for 2.2 seconds (reduced motion: %s)',
+  async (value) => {
+    reduced = value;
+    const source = createFixtureWorldcupSource('mixed');
+    let conflicts = 2;
+    const { submit } = source.api;
+    source.api.submit = (...args) =>
+      conflicts-- > 0
+        ? Promise.reject(new WorldcupApiError(409, 'ROUND_OUT_OF_ORDER'))
+        : submit(...args);
+    await open(source);
+    fireEvent.click(cards()[0]!);
+    await pass(200);
+    const first = screen.getByText(changed);
+    await pass(1000);
+    fireEvent.click(cards()[0]!);
+    await pass(200);
+    // A new element, so that it is announced and moves in again.
+    const second = screen.getByText(changed);
+    expect(second).not.toBe(first);
+    await pass(1800);
+    expect(screen.getByText(changed)).toBeVisible();
+    await pass(400);
+    expect(screen.queryByText(changed)).toBeNull();
+  },
+);
+it('keeps the notice when the note of the pick before it ends', async () => {
+  const source = createFixtureWorldcupSource('mixed');
+  let calls = 0;
+  const { submit } = source.api;
+  source.api.submit = (...args) =>
+    ++calls === 2
+      ? Promise.reject(new WorldcupApiError(409, 'ROUND_OUT_OF_ORDER'))
+      : submit(...args);
+  await open(source);
+  await pick();
+  await pass(1000);
+  fireEvent.click(cards()[0]!);
+  await pass(200);
+  expect(screen.getByText(changed)).toBeVisible();
+  await pass(1000);
+  expect(screen.getByText(changed)).toBeVisible();
 });

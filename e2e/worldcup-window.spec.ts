@@ -192,6 +192,30 @@ test('three steps explain the window once and leave the old record alone', async
   await expect(cards(page)).toHaveCount(2);
 });
 
+test('a held Enter moves one step and never answers the first match', async ({
+  page,
+}) => {
+  await open(page, 'mixed', true);
+  await expect(page.getByRole('button', { name: '다음' })).toBeFocused();
+  // Every further `down` of the same key is a repeat.
+  const hold = async () => {
+    for (let n = 0; n < 5; n++) await page.keyboard.down('Enter');
+  };
+  for (const step of [2, 3]) {
+    await hold();
+    await expect(
+      page.getByRole('img', { name: `${step} / 3 단계` }),
+    ).toBeVisible();
+    await page.keyboard.up('Enter');
+  }
+  await hold();
+  await expect(cards(page)).toHaveCount(2);
+  await hold();
+  await page.keyboard.up('Enter');
+  await expect(page.locator('.wcw')).toHaveAttribute('data-phase', 'ready');
+  await expect(page.getByText('0 / 10', { exact: true })).toBeVisible();
+});
+
 test('ten rounds stop for three seconds and then go on', async ({ page }) => {
   await open(page, 'end10');
   await expect(page.getByText('9 / 30', { exact: true })).toBeVisible();

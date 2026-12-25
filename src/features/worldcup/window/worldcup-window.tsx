@@ -149,7 +149,7 @@ export function WorldcupWindow({
         {phase === 'feedback' && picked(view)}
       </p>
       <p className="worldcup-say" role="status">
-        {play.notice && <span>{play.notice}</span>}
+        {play.notice && <span key={play.notice.id}>{play.notice.text}</span>}
       </p>
     </WindowFrame>
   );

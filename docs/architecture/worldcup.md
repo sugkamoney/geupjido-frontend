@@ -51,7 +51,7 @@ hook은 `{ reduced, stops }`를 받는다. `stops: false`면 위 6번처럼 10�
 
 `toast`는 다음 게임 내내 상태에 남는다. `RoundToast`가 2.6초를 재고, 폭이 바뀌어도 unmount되지 않게 dialog가 창 옆에 둔다. `end: 'sixty'`의 결과와 `SixtyBurst`는 아직 연결하지 않아 한도 안내를 보이고, `markSeen`도 부르지 않는다.
 
-`ratio`는 되찾은 판에서 비어 있다(`undefined`). 서버가 비율을 숨긴 `hidden`과 구분해야 "고른 사람이 적어서"라고 잘못 말하지 않는다. `notice`는 고른 결과가 아니라 대진이 바뀐 이유를 알리는 문구다.
+`ratio`는 되찾은 판에서 비어 있다(`undefined`). 서버가 비율을 숨긴 `hidden`과 구분해야 "고른 사람이 적어서"라고 잘못 말하지 않는다. `notice`는 고른 결과가 아니라 대진이 바뀐 이유를 알리는 새 창의 문구다. 올 때마다 `id`가 바뀌어 같은 문구도 새 요소로 그려지고, hook이 2.2초 뒤 지운다. 1100px 이하가 쓰는 `feedback`과 따로 두어 앞 선택의 2.4초 타이머가 안내를 지우지 않는다.
 
 서버는 외부 game ID·version·startedAt을 제공하지 않는다. 프론트는 10판 snapshot과 이미 확인한 선택/넘김 기록으로 변경을 확인한다. 서로 다른 두 게임의 snapshot이 완전히 같고 기존 확정 기록도 구분되지 않는 극단적 경합은 클라이언트만으로 식별할 수 없다. 다중 탭에서 조회와 PUT 사이의 원자적 게임 버전 조건이 필요해지면 BE 계약 보완을 검토한다.
 
@@ -63,7 +63,7 @@ My Picks는 페이지 메모리의 성공 확인 선택 수이고 넘김은 제�
 
 타임라인은 공개 최근20건이고 같은 쿠키의 mine을 `나`로 표시한다. 전체 목록5건 임계값과 권역 목록 빈 결과를 분리한다. API가 없는 급지·좌표를 만들지 않고, 상세 조회 실패에는 재선택을 안내한다. 필터 변경·응답 취소·목록 스크롤은 기존 shell 컨테이너를 유지한다.
 
-첫 설명 키는 1100px 이하가 `geupjido.worldcup.intro.v1`, 새 창이 `geupjido.worldcup.intro.v2`이고 익명 쿠키와 별개다. 새 창의 카드는 처리 중에도 `disabled` 대신 `aria-disabled`를 써서 focus를 잃지 않고, 고른 뒤 같은 버튼의 Enter가 다음 판으로 넘기기가 된다. dialog.showModal·배경 inert·정/역 Tab 순환·IME Escape 보호·body overflow 복원·원래 trigger 또는 지도 메뉴 focus 복귀를 유지한다. 비동기 상태가 바뀌어도 유효한 닫기 focus를 빼앗지 않는다. 1100px 이하는 공개 비율1.1초/비공개·복구·reduced motion0.6초와 별도2.4초 피드백 타이머를 유지한다. 768~1100px은 My Picks·600px 창·하단 안내를 포함한 전체 묶음을 중앙에 배치한다. My Picks는 ResizeObserver로 실측한 높이+12px 간격을 부모 padding에 반영하고, 전체가 화면보다 크면 레이아웃의 자연 높이로 상단부터 스크롤한다. 779px 이하만 보정하던 분기는 제거했다. 모바일은 부모 padding0을 유지한다. 768px 미만은 전체화면과 세로 대진이며 짧은 화면은 내부 스크롤·sticky 닫기를 사용한다. 모바일 타임라인은 미제공이다.
+첫 설명 키는 1100px 이하가 `geupjido.worldcup.intro.v1`, 새 창이 `geupjido.worldcup.intro.v2`이고 익명 쿠키와 별개다. `WorldcupDialog`가 열릴 때 두 기록을 한 번 읽어 보일지 정하고, 설명이 화면에 나온 뒤 effect에서 그 화면의 키를 기록한다. 그래서 설명 도중 폭이 바뀌면 나중에 보인 설명도 기록되고, StrictMode에서 effect가 두 번 돌아도 설명이 사라지지 않는다. 새 창 설명의 버튼은 단계가 바뀌어도 같은 요소라 누르고 있는 Enter(`event.repeat`)를 막는다. 새 창의 카드는 처리 중에도 `disabled` 대신 `aria-disabled`를 써서 focus를 잃지 않고, 고른 뒤 같은 버튼의 Enter가 다음 판으로 넘기기가 된다. dialog.showModal·배경 inert·정/역 Tab 순환·IME Escape 보호·body overflow 복원·원래 trigger 또는 지도 메뉴 focus 복귀를 유지한다. 비동기 상태가 바뀌어도 유효한 닫기 focus를 빼앗지 않는다. 1100px 이하는 공개 비율1.1초/비공개·복구·reduced motion0.6초와 별도2.4초 피드백 타이머를 유지한다. 768~1100px은 My Picks·600px 창·하단 안내를 포함한 전체 묶음을 중앙에 배치한다. My Picks는 ResizeObserver로 실측한 높이+12px 간격을 부모 padding에 반영하고, 전체가 화면보다 크면 레이아웃의 자연 높이로 상단부터 스크롤한다. 779px 이하만 보정하던 분기는 제거했다. 모바일은 부모 padding0을 유지한다. 768px 미만은 전체화면과 세로 대진이며 짧은 화면은 내부 스크롤·sticky 닫기를 사용한다. 모바일 타임라인은 미제공이다.
 
 ## 배포·쿠키
 
@@ -110,6 +110,7 @@ PR10은 최종 재확인(2026-11-20)에도 OPEN이다. 부모의 ResizeObserver 
 | 1.3 | 2026-11-20 | E2E 생성 HTML의 개발 서버 새로고침 간섭 차단 |
 | 1.5 | 2026-12-24 | 30판·60판 결과 API와 카드의 초기 급지·권역·지역 값 추가 |
 | 1.6 | 2026-12-24 | 예시 경로도 같은 진행 hook을 쓰도록 메모리 `WorldcupApi`로 교체, 10판마다 멈추는 단계 추가 |
+| 1.7 | 2026-12-25 | 1101px 이상 새 창(`window/`)과 기존 화면(`compact-play`) 분리, 폭 기준 `use-media`, 새 창에 `stops: true` 연결, 설명 키 `v1`·`v2` 분리와 보인 때 기록, 바뀐 대진 안내 `notice` 추가 |
 
 ## PR 제출
 

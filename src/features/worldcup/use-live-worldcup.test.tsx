@@ -768,11 +768,11 @@ it('tells a changed match apart from the note of a pick', async () => {
   await waitFor(() => expect(result.current.state.phase).toBe('ready'));
   act(() => result.current.choose(0));
   await waitFor(() => expect(result.current.state.match?.cursor).toBe(1));
-  expect(result.current.notice).toBe(
+  expect(result.current.notice?.text).toBe(
     '다른 요청으로 진행이 바뀌어 최신 대진을 불러왔어요.',
   );
   act(() => result.current.choose(0));
   await waitFor(() => expect(result.current.state.phase).toBe('feedback'));
   expect(result.current.feedback).toContain('담았어요');
-  expect(result.current.notice).toBe('');
+  expect(result.current.notice).toBeUndefined();
 });

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Zone } from '../map-exploration/types';
 import { CompactIntro, CompactPlay } from './compact-play';
+import { hasSeenIntroduction, markIntroduction } from './intro';
 import type { Choice, Match, WorldcupSource } from './source';
 import { useLiveWorldcup } from './use-live-worldcup';
 import { useReducedMotion, useWorldcupWindow } from './use-media';
@@ -14,7 +15,6 @@ export function WorldcupDialog({
   revision = 0,
   onRefresh,
   zone,
-  introduction,
   count,
   origin,
   onClose,
@@ -24,7 +24,6 @@ export function WorldcupDialog({
   revision?: number;
   onRefresh?: () => void;
   zone?: Zone;
-  introduction: boolean;
   count: number;
   origin: HTMLElement | null;
   onClose: () => void;
@@ -33,9 +32,19 @@ export function WorldcupDialog({
   const ref = useRef<HTMLDialogElement>(null);
   const composition = useRef(false);
   const wide = useWorldcupWindow();
-  const [intro, setIntro] = useState(introduction);
+  const version = wide ? 'v2' : 'v1';
+  // Read once: what this visit records must not end its own explanation.
+  const [seen] = useState(() => ({
+    v1: hasSeenIntroduction('v1'),
+    v2: hasSeenIntroduction('v2'),
+  }));
+  const [intro, setIntro] = useState(true);
   // The window opens a zone comparison without an explanation.
-  if (intro && wide && zone) setIntro(false);
+  if (intro && (seen[version] || (wide && zone))) setIntro(false);
+  // A new width shows the other explanation, which is recorded as well.
+  useEffect(() => {
+    if (intro) markIntroduction(version);
+  }, [intro, version]);
   useEffect(() => {
     const dialog = ref.current!;
     const previous = document.body.style.overflow;

@@ -33,7 +33,7 @@ function play(
   return {
     state: { phase: 'ready', done: 4, ...match(), ...state },
     feedback: '',
-    notice: '',
+    notice: undefined,
     choose: vi.fn(),
     retry: vi.fn(),
     alternative: vi.fn(),
@@ -317,6 +317,6 @@ it('offers other zones for an empty one and a reload after the daily limit', () 
   expect(limit.retry).toHaveBeenCalledTimes(1);
 });
 it('shows why the match changed', () => {
-  show(play({}, { notice: '최신 진행을 다시 불러왔어요.' }));
+  show(play({}, { notice: { id: 1, text: '최신 진행을 다시 불러왔어요.' } }));
   expect(screen.getByText('최신 진행을 다시 불러왔어요.')).toBeVisible();
 });

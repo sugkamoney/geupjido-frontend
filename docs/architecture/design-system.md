@@ -1,6 +1,6 @@
 # 디자인 시스템 코드 기반
 
-> 상태: develop 통합 완료 (PR #2 · 2c3a1f4) · 버전: 1.6 · 갱신: 2026-12-24
+> 상태: develop 통합 완료 (PR #2 · 2c3a1f4) · 버전: 1.7 · 갱신: 2026-12-25
 
 ## 목적과 경계
 
@@ -64,7 +64,7 @@ CSS 이름은 Figma의 slash·공백을 하이픈으로, 대소문자를 소문�
 화면·컴포넌트에서는 semantic 색만 사용한다. 크기·간격·모서리·타이포·effect는
 원본 이름에 대응하는 토큰을 사용하며, 44px 검색/버튼·328px 카드 같은 컴포넌트
 고유 치수는 CSS에 둔다. 원본의 font weight 변수는 문자열 스타일 이름이므로
-CSS font-weight에 직접 넣지 않고 생성된 `--type-*`의 400/500/600/700을 사용한다.
+CSS font-weight에 직접 넣지 않고 생성된 `--type-*`의 400/500/600/700/800을 사용한다.
 
 `semantic-extensions.css`는 원본 fill이나 MD에만 있는 값 및 접근성 확장을 둔다.
 `--grade-card-5`, `--grade-card-3-end`는 원본 component fill 출처다.
@@ -200,3 +200,4 @@ visible focus와 native 키보드 활성화를 제공하고 hover는 hover 가�
 | 1.4 | 2026-12-22 | 급지 위 글자 모두 검정, 초기 아이콘 표 모양, GradeCard 기준 아이콘·108 높이, `Body/13 Regular` 추가 |
 | 1.5 | 2026-12-22 | Button `Text` 종류, `VoteProgress`의 조건 이름 표시(`showLabel`) 추가 |
 | 1.6 | 2026-12-24 | 쓰지 않는 `GradeStage`와 `--stage-past` 삭제, `VoteProgress`는 늘 조건 이름 표시(`showLabel` 제거), 급지 카드 순위 글자 `text/primary` |
+| 1.7 | 2026-12-25 | 월드컵 새 창용 Pretendard 800, `Display`·`Title/26·24`·`Body/15·14 Bold` 글자 토큰, `bg/subtle` 추가 |

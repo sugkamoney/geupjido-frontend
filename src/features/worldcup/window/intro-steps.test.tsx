@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { IntroSteps } from './intro-steps';
 
@@ -36,5 +37,17 @@ it('explains in three steps and starts only from the last one', () => {
     expect(button).toHaveFocus();
     fireEvent.click(button);
   });
+  expect(onDone).toHaveBeenCalledTimes(1);
+});
+it('moves one step for one press of a held Enter', async () => {
+  const onDone = vi.fn();
+  const user = userEvent.setup();
+  render(<IntroSteps onDone={onDone} />);
+  await user.keyboard('{Enter>5/}');
+  expect(screen.getByRole('img', { name: '2 / 3 단계' })).toBeVisible();
+  await user.keyboard('{Enter>5/}');
+  expect(screen.getByRole('img', { name: '3 / 3 단계' })).toBeVisible();
+  expect(onDone).not.toHaveBeenCalled();
+  await user.keyboard('{Enter>5/}');
   expect(onDone).toHaveBeenCalledTimes(1);
 });

@@ -8,7 +8,6 @@ import { WeeklyReportPanel } from '../weekly-report/panel';
 import { liveWorldcupSource } from '../worldcup/live-source';
 import { LiveTimeline } from '../worldcup/live-data';
 import { useLiveTimeline } from '../worldcup/use-live-data';
-import { claimIntroduction } from '../worldcup/intro';
 import { hasWorldcupWindow } from '../worldcup/use-media';
 import { WorldcupDialog } from '../worldcup/worldcup-dialog';
 import { Timeline, TimelineFilters } from '../worldcup/timeline';
@@ -108,7 +107,6 @@ export function ExplorationPage({
 
   const [worldcup, setWorldcup] = useState<{
     zone?: Zone;
-    intro: boolean;
     origin: HTMLElement;
   } | null>(null);
   /** Counts the presses on a comparison that has a single complex; 0 hides. */
@@ -122,10 +120,9 @@ export function ExplorationPage({
   const [ownTimeline, setOwnTimeline] = useState<TimelineEntry[]>([]);
   const [timelineFilter, setTimelineFilter] = useState<'all' | 'zone'>('all');
   const openWorldcup = (origin: HTMLElement, scope?: Zone) => {
-    const wide = hasWorldcupWindow();
     const loaded = detail.value;
     if (
-      wide &&
+      hasWorldcupWindow() &&
       scope &&
       loaded?.zone.id === scope.id &&
       loaded.apartments.length === 1
@@ -134,12 +131,7 @@ export function ExplorationPage({
       return;
     }
     cancelZoneNavigation();
-    setWorldcup({
-      zone: scope,
-      // The window opens a zone comparison without its explanation.
-      intro: wide ? !scope && claimIntroduction('v2') : claimIntroduction('v1'),
-      origin,
-    });
+    setWorldcup({ zone: scope, origin });
   };
   const recordChoice = (match: Match, choice: Choice) => {
     if (choice === 'skip') return;
@@ -514,7 +506,6 @@ export function ExplorationPage({
           revision={revision}
           onRefresh={() => setRevision((n) => n + 1)}
           zone={worldcup.zone}
-          introduction={worldcup.intro}
           count={picks}
           origin={worldcup.origin}
           onClose={() => {

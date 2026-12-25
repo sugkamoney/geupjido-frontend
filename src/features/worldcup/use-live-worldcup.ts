@@ -98,6 +98,8 @@ const isError = (e: unknown, status: number, code?: string) =>
   e instanceof WorldcupApiError &&
   e.status === status &&
   (!code || e.code === code);
+/** As long as `wcw-say` in window.css. */
+const NOTICE_MS = 2200;
 export type WorldcupPlay = ReturnType<typeof useLiveWorldcup>;
 export function useLiveWorldcup(
   api: WorldcupApi,
@@ -111,7 +113,8 @@ export function useLiveWorldcup(
   onRefresh?: () => void,
 ) {
   const [state, setState] = useState<WorldcupState>({ phase: 'loading' }),
-    [message, setMessage] = useState({ text: '', notice: false });
+    [feedback, setFeedback] = useState(''),
+    [notice, setNotice] = useState<{ id: number; text: string }>();
   const latest = useRef({ onSuccess, reduced, stops, onRefresh });
   useEffect(() => {
     latest.current = { onSuccess, reduced, stops, onRefresh };
@@ -131,15 +134,20 @@ export function useLiveWorldcup(
       loadedDate = koreanDate();
     let request: AbortController | undefined,
       advance: ReturnType<typeof setTimeout> | undefined,
-      reset: ReturnType<typeof setTimeout> | undefined;
+      reset: ReturnType<typeof setTimeout> | undefined,
+      hush: ReturnType<typeof setTimeout> | undefined;
     let uncertain:
       { game: Game; round: number; choice: Choice; match: Match } | undefined;
     /** Today's rounds before the current game; unknown when not read. */
     let before: number | undefined, toast: WorldcupState['toast'];
     /** What `proceed` does now; taken once so a second call does nothing. */
     let next: (() => void) | undefined;
-    const setFeedback = (text: string, notice = false) =>
-      setMessage({ text, notice });
+    let notices = 0;
+    const announce = (text: string) => {
+      setNotice({ id: ++notices, text });
+      clearTimeout(hush);
+      hush = setTimeout(() => setNotice(undefined), NOTICE_MS);
+    };
     const put = (value: WorldcupState) =>
       setState({
         ...value,
@@ -362,6 +370,7 @@ export function useLiveWorldcup(
       const picked = choice === 'skip' ? undefined : match.cards[choice];
       const name =
         match.kind === 'zone' ? picked?.zone.name : picked?.apartment.name;
+      setNotice(undefined);
       setFeedback(
         name
           ? `‘${name}’${objectParticle(name)} 담았어요`
@@ -412,7 +421,8 @@ export function useLiveWorldcup(
       await openNext(signal, {});
       if (!valid(signal)) return;
       latest.current.onRefresh?.();
-      setFeedback(message, true);
+      setFeedback(message);
+      announce(message);
     };
     const send = async (choice: Choice, match: Match, signal: AbortSignal) => {
       if (!game) return;
@@ -551,6 +561,7 @@ export function useLiveWorldcup(
     queueMicrotask(() => {
       if (alive) {
         setFeedback('');
+        setNotice(undefined);
         void load();
       }
     });
@@ -560,6 +571,7 @@ export function useLiveWorldcup(
       request?.abort();
       clearTimeout(advance);
       clearTimeout(reset);
+      clearTimeout(hush);
       actions.current = {
         choose: () => {},
         retry: () => {},
@@ -570,9 +582,9 @@ export function useLiveWorldcup(
   }, [api, zoneId]);
   return {
     state,
-    feedback: message.text,
-    /** `feedback` that tells of a changed match, not of the last pick. */
-    notice: message.notice ? message.text : '',
+    feedback,
+    /** Why the match changed, for a short time; every one has a new `id`. */
+    notice,
     choose: (choice: Choice) => actions.current.choose(choice),
     retry: () => actions.current.retry(),
     alternative: (id: string) => actions.current.alternative(id),

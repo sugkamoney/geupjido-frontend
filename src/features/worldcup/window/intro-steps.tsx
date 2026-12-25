@@ -122,6 +122,10 @@ export function IntroSteps({ onDone }: { onDone: () => void }) {
         tone="primary"
         arrow={false}
         autoFocus
+        // The button stays through the steps, so a held key would skip them.
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && event.repeat) event.preventDefault();
+        }}
         onClick={() => (last ? onDone() : setStep(step + 1))}
       >
         {last ? '10판 시작하기' : '다음'}
