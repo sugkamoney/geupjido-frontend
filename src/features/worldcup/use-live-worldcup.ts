@@ -3,17 +3,39 @@ import { formatTier, tierGrade } from '../../components/ui/tier';
 import type { WorldcupApi } from './api/client';
 import { WorldcupApiError } from './api/client';
 import { WorldcupContractError } from './api/validation';
-import type { Game, GameCard, GameRound, WorldcupZone } from './api/contracts';
+import type {
+  Game,
+  GameCard,
+  GameRound,
+  Progress,
+  WorldcupZone,
+} from './api/contracts';
+import { endAfter, toastAfter, type WorldcupEnd } from './flow';
+import { hasSeen } from './seen-results';
 import type { Choice, Match, MatchCard } from './source';
 import { objectParticle, progressDelay, type Ratio } from './model';
 export type WorldcupState = {
   phase:
-    'loading' | 'ready' | 'pending' | 'feedback' | 'failed' | 'empty' | 'limit';
+    | 'loading'
+    | 'ready'
+    | 'pending'
+    | 'feedback'
+    | 'failed'
+    | 'empty'
+    | 'limit'
+    | 'end';
   match?: Match;
   choice?: Choice;
   ratio?: Ratio;
   message?: string;
   alternatives?: WorldcupZone[];
+  /** The screen to show in the `end` phase. */
+  end?: WorldcupEnd;
+  /** Set for the whole game that follows 20, 40 or 50 rounds. */
+  toast?: 20 | 40 | 50;
+  game?: Game;
+  /** Today's general rounds. Unknown for a zone game or a failed progress read. */
+  done?: number;
 };
 export function koreanDate() {
   return new Intl.DateTimeFormat('en-CA', {
@@ -24,9 +46,10 @@ export function koreanDate() {
   }).format(new Date());
 }
 function gameCard(card: GameCard, scope?: string): MatchCard {
+  const zoneId = scope ?? card.zoneId ?? '';
   return {
     zone: {
-      id: scope ?? '',
+      id: zoneId,
       name: card.zoneName,
       district: card.cityName,
       value: formatTier(card.zoneTier),
@@ -34,7 +57,7 @@ function gameCard(card: GameCard, scope?: string): MatchCard {
     },
     apartment: {
       id: card.complexId,
-      zoneId: scope ?? '',
+      zoneId,
       name: card.name,
       households: card.households,
       year: card.approvalYear,
@@ -42,11 +65,14 @@ function gameCard(card: GameCard, scope?: string): MatchCard {
       areaM2: card.representativeSale.exclusiveAreaSquareMeters,
       live: true,
     },
-    description: '',
     contractDate: card.representativeSale.contractDate,
   };
 }
-export function gameMatch(game: Game, round: GameRound, scope?: string): Match {
+export function gameMatch(
+  game: Pick<Game, 'baseZoneId'>,
+  round: GameRound,
+  scope?: string,
+): Match {
   return {
     id: `${game.baseZoneId}:${round.roundNumber}:${round.left.complexId}:${round.right.complexId}`,
     cursor: round.roundNumber - 1,
@@ -63,30 +89,33 @@ const sameGame = (a: Game, b: Game) =>
   a.skips.every((s) =>
     b.skips.some((t) => JSON.stringify(t) === JSON.stringify(s)),
   );
+const recordedRounds = (game: Game) =>
+  game.selections.length + game.skips.length;
 const isError = (e: unknown, status: number, code?: string) =>
   e instanceof WorldcupApiError &&
   e.status === status &&
   (!code || e.code === code);
 export function useLiveWorldcup(
-  api: WorldcupApi | undefined,
+  api: WorldcupApi,
   zoneId: string | undefined,
   onSuccess: (match: Match, choice: Choice) => void,
-  reduced: boolean,
+  /** `stops`: show an `end` after a set instead of going on to the next game. */
+  { reduced, stops }: { reduced: boolean; stops: boolean },
   onRefresh?: () => void,
 ) {
   const [state, setState] = useState<WorldcupState>({ phase: 'loading' }),
     [feedback, setFeedback] = useState('');
-  const latest = useRef({ onSuccess, reduced, onRefresh });
+  const latest = useRef({ onSuccess, reduced, stops, onRefresh });
   useEffect(() => {
-    latest.current = { onSuccess, reduced, onRefresh };
-  }, [onSuccess, reduced, onRefresh]);
+    latest.current = { onSuccess, reduced, stops, onRefresh };
+  }, [onSuccess, reduced, stops, onRefresh]);
   const actions = useRef({
     choose: (() => {}) as (choice: Choice) => void,
     retry: () => {},
     alternative: (() => {}) as (id: string) => void,
+    proceed: () => {},
   });
   useEffect(() => {
-    if (!api) return;
     let alive = true,
       locked = true,
       canRetry = false,
@@ -98,6 +127,27 @@ export function useLiveWorldcup(
       reset: ReturnType<typeof setTimeout> | undefined;
     let uncertain:
       { game: Game; round: number; choice: Choice; match: Match } | undefined;
+    /** Today's rounds before the current game; unknown when not read. */
+    let before: number | undefined, toast: WorldcupState['toast'];
+    /** What `proceed` does now; taken once so a second call does nothing. */
+    let next: (() => void) | undefined;
+    const put = (value: WorldcupState) =>
+      setState({
+        ...value,
+        game,
+        toast,
+        done:
+          before === undefined
+            ? undefined
+            : before + (game ? recordedRounds(game) : 0),
+      });
+    const onProceed = (action: () => void) => {
+      next = () => {
+        next = undefined;
+        clearTimeout(advance);
+        action();
+      };
+    };
     const begin = () => {
       request?.abort();
       const controller = new AbortController();
@@ -119,21 +169,21 @@ export function useLiveWorldcup(
       );
       if (!round) throw new WorldcupContractError();
       locked = false;
-      setState({ phase: 'ready', match: gameMatch(value, round, scope) });
+      put({ phase: 'ready', match: gameMatch(value, round, scope) });
     };
     const fail = (e: unknown, match?: Match) => {
       locked = true;
       canRetry = true;
       if (isError(e, 429, 'DAILY_GAME_LIMIT_REACHED'))
-        setState({
+        put({
           phase: 'limit',
           message:
             '오늘 일반 월드컵을 모두 마쳤어요. 한국 시간 자정부터 다시 참여할 수 있어요.',
         });
       else if (isError(e, 409, 'GAME_UNAVAILABLE'))
-        setState({ phase: 'empty', message: '비교할 단지가 아직 부족해요.' });
+        put({ phase: 'empty', message: '비교할 단지가 아직 부족해요.' });
       else
-        setState({
+        put({
           phase: 'failed',
           match,
           message: uncertain
@@ -149,7 +199,7 @@ export function useLiveWorldcup(
         if (!zone?.canStart) {
           const alternatives = await api.alternatives(scope, signal);
           if (valid(signal))
-            setState({
+            put({
               phase: 'empty',
               message: '이 권역은 비교할 단지가 아직 부족해요.',
               alternatives,
@@ -164,7 +214,7 @@ export function useLiveWorldcup(
         if (scope && isError(e, 409, 'GAME_UNAVAILABLE')) {
           const alternatives = await api.alternatives(scope, signal);
           if (valid(signal))
-            setState({
+            put({
               phase: 'empty',
               message: '이 권역은 비교할 단지가 아직 부족해요.',
               alternatives,
@@ -194,14 +244,75 @@ export function useLiveWorldcup(
         return currentOrStart(signal);
       return started;
     };
-    const load = async () => {
+    const readProgress = async (signal: AbortSignal) => {
+      if (scope || !latest.current.stops) return undefined;
+      try {
+        return await api.progress(signal);
+      } catch {
+        // Only the count and the result screens depend on it: play goes on.
+        return undefined;
+      }
+    };
+    const stop = (end: WorldcupEnd, done?: number) => {
       locked = true;
       canRetry = false;
-      setState({ phase: 'loading' });
+      before =
+        done === undefined
+          ? undefined
+          : done - (game ? recordedRounds(game) : 0);
+      put({ phase: 'end', end });
+      onProceed(() => void load({ continuing: true }));
+    };
+    /**
+     * Shows the next match, or the result of a day that is already at 30 or 60
+     * rounds. `continuing` skips the thirty-round result: it was just shown, or
+     * could not be. `known` is progress read a moment ago.
+     */
+    const openNext = async (
+      signal: AbortSignal,
+      { continuing = false, known }: { continuing?: boolean; known?: Progress },
+    ): Promise<void> => {
+      const date = koreanDate();
+      const crossedMidnight = () => !scope && date !== koreanDate();
+      const progress = known ?? (await readProgress(signal));
+      if (!valid(signal)) return;
+      const end = progress && endAfter(progress.completedRounds);
+      if (
+        progress &&
+        (end === 'sixty' ||
+          (end === 'thirty' &&
+            !continuing &&
+            !hasSeen('thirty', progress.date)))
+      ) {
+        // The result stands on its own; the game only fills the round cells.
+        const current = await api.current(scope, signal).catch(() => undefined);
+        if (!valid(signal)) return;
+        if (crossedMidnight()) return openNext(signal, {});
+        game = current;
+        loadedDate = date;
+        stop(end, progress.completedRounds);
+        return;
+      }
+      const value = await currentOrStart(signal);
+      if (!valid(signal) || !value) return;
+      if (progress && crossedMidnight()) return openNext(signal, {});
+      before = progress && progress.completedRounds - recordedRounds(value);
+      show(value);
+    };
+    const load = async (
+      options: { continuing?: boolean; known?: Progress } = {},
+    ) => {
+      locked = true;
+      canRetry = false;
+      next = undefined;
+      clearTimeout(advance);
+      toast =
+        (options.known && toastAfter(options.known.completedRounds)) ??
+        undefined;
+      put({ phase: 'loading' });
       const signal = begin();
       try {
-        const value = await currentOrStart(signal);
-        if (valid(signal) && value) show(value);
+        await openNext(signal, options);
       } catch (e) {
         if (valid(signal)) fail(e);
       }
@@ -237,7 +348,7 @@ export function useLiveWorldcup(
               values: [result.leftPercent!, result.rightPercent!],
             }
           : { kind: 'hidden' };
-      setState({ phase: 'feedback', match, choice, ratio });
+      put({ phase: 'feedback', match, choice, ratio });
       const picked = choice === 'skip' ? undefined : match.cards[choice];
       const name =
         match.kind === 'zone' ? picked?.zone.name : picked?.apartment.name;
@@ -252,28 +363,45 @@ export function useLiveWorldcup(
       }, 2400);
       latest.current.onSuccess(match, choice);
       latest.current.onRefresh?.();
-      advance = setTimeout(
-        () => {
-          if (!alive) return;
-          if (value.completed || (!scope && loadedDate !== koreanDate()))
-            void load();
-          else {
-            try {
-              show(value);
-            } catch (e) {
-              fail(e);
-            }
+      // Read during the feedback so the end screen does not wait for it.
+      const progress = value.completed ? readProgress(signal) : undefined;
+      onProceed(() => {
+        if (!alive) return;
+        if (!scope && loadedDate !== koreanDate()) void load();
+        else if (value.completed) void finish(signal, progress!);
+        else {
+          try {
+            show(value);
+          } catch (e) {
+            fail(e);
           }
-        },
+        }
+      });
+      advance = setTimeout(
+        () => next?.(),
         progressDelay(ratio, latest.current.reduced),
       );
     };
+    /** After the tenth round: an end screen, or straight on to the next game. */
+    const finish = async (
+      signal: AbortSignal,
+      reading: Promise<Progress | undefined>,
+    ) => {
+      if (!latest.current.stops) return load();
+      if (scope) return stop('zone');
+      put({ phase: 'loading' });
+      const known = await reading;
+      if (!valid(signal)) return;
+      const end = known && endAfter(known.completedRounds);
+      if (end) stop(end, known.completedRounds);
+      else await load({ continuing: true, known });
+    };
     const resync = async (signal: AbortSignal, message: string) => {
       uncertain = undefined;
-      const value = await currentOrStart(signal);
+      toast = undefined;
+      await openNext(signal, {});
       if (!valid(signal)) return;
       latest.current.onRefresh?.();
-      if (value) show(value);
       setFeedback(message);
     };
     const send = async (choice: Choice, match: Match, signal: AbortSignal) => {
@@ -309,7 +437,7 @@ export function useLiveWorldcup(
         game.matchups[game.nextRoundNumber - 1]!,
         scope,
       );
-      setState({ phase: 'pending', match, choice });
+      put({ phase: 'pending', match, choice });
       const signal = begin();
       if (!scope && loadedDate !== koreanDate()) {
         try {
@@ -333,7 +461,7 @@ export function useLiveWorldcup(
       }
       const pending = uncertain;
       locked = true;
-      setState({
+      put({
         phase: 'pending',
         match: pending.match,
         choice: pending.choice,
@@ -408,6 +536,7 @@ export function useLiveWorldcup(
         uncertain = undefined;
         void load();
       },
+      proceed: () => next?.(),
     };
     queueMicrotask(() => {
       if (alive) {
@@ -425,6 +554,7 @@ export function useLiveWorldcup(
         choose: () => {},
         retry: () => {},
         alternative: () => {},
+        proceed: () => {},
       };
     };
   }, [api, zoneId]);
@@ -434,5 +564,7 @@ export function useLiveWorldcup(
     choose: (choice: Choice) => actions.current.choose(choice),
     retry: () => actions.current.retry(),
     alternative: (id: string) => actions.current.alternative(id),
+    /** Skips the rest of the feedback, or leaves an `end` for the next match. */
+    proceed: () => actions.current.proceed(),
   };
 }

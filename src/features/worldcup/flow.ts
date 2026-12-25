@@ -1,0 +1,38 @@
+import type { Game } from './api/contracts';
+/** A screen that stops the flow until the visitor moves on. */
+export type WorldcupEnd = 'ten' | 'thirty' | 'sixty' | 'zone';
+/** `done` counts today's general rounds, skipped ones included. */
+export function endAfter(done: number): WorldcupEnd | null {
+  return done === 10
+    ? 'ten'
+    : done === 30
+      ? 'thirty'
+      : done === 60
+        ? 'sixty'
+        : null;
+}
+/** The other sets only pass by with a notice. */
+export function toastAfter(done: number): 20 | 40 | 50 | null {
+  return done === 20 || done === 40 || done === 50 ? done : null;
+}
+export function railGoal(done: number): {
+  label: string;
+  value: number;
+  total: 30;
+} {
+  return done < 30
+    ? { label: '30판 결과까지', value: done, total: 30 }
+    : { label: '60판 결과까지', value: done - 30, total: 30 };
+}
+export type Cell = 'picked' | 'skipped' | 'current' | 'empty';
+export function railCells(game: Game): Cell[] {
+  return game.matchups.map(({ roundNumber }) =>
+    game.selections.some((s) => s.roundNumber === roundNumber)
+      ? 'picked'
+      : game.skips.some((s) => s.roundNumber === roundNumber)
+        ? 'skipped'
+        : game.nextRoundNumber === roundNumber
+          ? 'current'
+          : 'empty',
+  );
+}

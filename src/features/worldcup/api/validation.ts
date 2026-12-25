@@ -2,7 +2,10 @@ import type {
   Game,
   GameCard,
   GameRound,
+  Metric,
   Progress,
+  SixtyResult,
+  ThirtyResult,
   WorldcupZone,
   LiveTimeline,
   TimelineCandidate,
@@ -57,6 +60,22 @@ function instant(v: unknown): string {
   );
   return s;
 }
+function oneOf<const T extends string>(...values: T[]) {
+  return (v: unknown): T => {
+    requireValue(values.includes(v as T));
+    return v as T;
+  };
+}
+function tier(v: unknown): number {
+  const n = number(v);
+  requireValue(n >= 1 && n <= 5.9);
+  return n;
+}
+function percent(v: unknown): number {
+  const n = number(v);
+  requireValue(n >= 0 && n <= 100);
+  return n;
+}
 function card(v: unknown): GameCard {
   const x = object(v),
     sale = object(x.representativeSale);
@@ -65,7 +84,7 @@ function card(v: unknown): GameCard {
     name: string(x.name),
     cityName: string(x.cityName),
     zoneName: string(x.zoneName),
-    zoneTier: number(x.zoneTier),
+    zoneTier: tier(x.zoneTier),
     households: count(x.households),
     approvalYear: count(x.approvalYear),
     representativeSale: {
@@ -73,12 +92,11 @@ function card(v: unknown): GameCard {
       priceTenThousandWon: count(sale.priceTenThousandWon),
       contractDate: date(sale.contractDate),
     },
+    zoneId: nullable(x.zoneId, string),
+    regionCode: nullable(x.regionCode, string),
+    initialTier: nullable(x.initialTier, tier),
   };
-  requireValue(
-    result.zoneTier >= 1 &&
-      result.zoneTier <= 5.9 &&
-      result.representativeSale.exclusiveAreaSquareMeters > 0,
-  );
+  requireValue(result.representativeSale.exclusiveAreaSquareMeters > 0);
   return result;
 }
 function round(v: unknown): GameRound {
@@ -178,6 +196,89 @@ export function parseProgress(v: unknown): Progress {
         (next === null ? 0 : next - p.completedRounds),
   );
   return p;
+}
+export function parseThirtyResult(v: unknown): ThirtyResult {
+  const x = object(v);
+  const r: ThirtyResult = {
+    date: date(x.date),
+    resultRounds: count(x.resultRounds),
+    selectedRounds: count(x.selectedRounds),
+    skippedRounds: count(x.skippedRounds),
+    comparableRounds: count(x.comparableRounds),
+    alignedRounds: count(x.alignedRounds),
+    differentRounds: count(x.differentRounds),
+    sameZoneRounds: count(x.sameZoneRounds),
+    sameTierRounds: count(x.sameTierRounds),
+    missingInitialTierRounds: count(x.missingInitialTierRounds),
+    state: oneOf(
+      'READY',
+      'INSUFFICIENT',
+      'NO_COMPARABLE',
+      'ALL_SKIPPED',
+    )(x.state),
+    tendency: nullable(x.tendency, oneOf('ALIGNED', 'MIXED', 'DIFFERENT')),
+    alignedPercent: nullable(x.alignedPercent, percent),
+    headline: string(x.headline),
+  };
+  const ready = r.state === 'READY';
+  requireValue(
+    r.resultRounds === 30 &&
+      r.selectedRounds + r.skippedRounds === 30 &&
+      r.comparableRounds === r.alignedRounds + r.differentRounds &&
+      (r.tendency !== null) === ready &&
+      (r.alignedPercent !== null) === ready,
+  );
+  return r;
+}
+const METRICS = ['LOCATION', 'NEW_BUILD', 'LARGE_COMPLEX', 'VALUE'] as const;
+function metric(v: unknown): Metric {
+  const x = object(v);
+  const m: Metric = {
+    metric: oneOf(...METRICS)(x.metric),
+    eligibleRounds: count(x.eligibleRounds),
+    supportingRounds: count(x.supportingRounds),
+    minimumRounds: count(x.minimumRounds),
+    state: oneOf('READY', 'INSUFFICIENT')(x.state),
+    percent: nullable(x.percent, percent),
+  };
+  requireValue((m.percent !== null) === (m.state === 'READY'));
+  return m;
+}
+export function parseSixtyResult(v: unknown): SixtyResult {
+  const x = object(v);
+  const r: SixtyResult = {
+    date: date(x.date),
+    resultRounds: count(x.resultRounds),
+    selectedRounds: count(x.selectedRounds),
+    skippedRounds: count(x.skippedRounds),
+    representativeType: nullable(
+      x.representativeType,
+      oneOf(
+        'LOCATION',
+        'NEW_BUILD',
+        'LARGE_COMPLEX',
+        'HIDDEN_VALUE',
+        'SEOUL',
+        'METRO_AREA',
+      ),
+    ),
+    representativeLabel: nullable(x.representativeLabel, string),
+    strength: nullable(x.strength, oneOf('CLEAR', 'EARLY')),
+    headline: string(x.headline),
+    shareImageAvailable: boolean(x.shareImageAvailable),
+    metrics: array(x.metrics, metric),
+  };
+  const typed = r.representativeType !== null;
+  requireValue(
+    r.resultRounds === 60 &&
+      r.selectedRounds + r.skippedRounds === 60 &&
+      (r.representativeLabel !== null) === typed &&
+      (r.strength !== null) === typed &&
+      r.shareImageAvailable === typed &&
+      r.metrics.length === METRICS.length &&
+      r.metrics.every((m, i) => m.metric === METRICS[i]),
+  );
+  return r;
 }
 export function parseZones(v: unknown): WorldcupZone[] {
   return array(v, (v) => {

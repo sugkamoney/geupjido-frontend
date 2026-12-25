@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, CloseButton, useDelayedFlag } from '../../components/ui';
 import type { Zone } from '../map-exploration/types';
 import type { Choice, Match, MatchCard, WorldcupSource } from './source';
-import { useWorldcup } from './use-worldcup';
+import { useLiveWorldcup } from './use-live-worldcup';
 
 export function WorldcupDialog({
   source,
@@ -152,11 +152,11 @@ function Play({
     media.addEventListener('change', change);
     return () => media.removeEventListener('change', change);
   }, []);
-  const { state, feedback, choose, retry, alternative } = useWorldcup(
-    source,
-    zone,
+  const { state, feedback, choose, retry, alternative } = useLiveWorldcup(
+    source.api,
+    zone?.id,
     onSuccess,
-    reduced,
+    { reduced, stops: false },
     onRefresh,
   );
   // Move focus to the stable heading on entry or when the focused action was disabled or removed.
@@ -209,14 +209,10 @@ function Play({
           <CloseButton label="월드컵 닫기" onClick={onClose} />
         </div>
         <MyPicks count={count} feedback={feedback} />
-        {source.api && (
-          <>
-            <DailyProgress api={source.api} revision={revision} />
-            <p className="worldcup-session-note">
-              내 선택 지도는 이 페이지에서 확인한 선택만 담아요.
-            </p>
-          </>
-        )}
+        <DailyProgress api={source.api} revision={revision} />
+        <p className="worldcup-session-note">
+          내 선택 지도는 이 페이지에서 확인한 선택만 담아요.
+        </p>
         <h2 ref={heading} tabIndex={-1} id="worldcup-title">
           어디 살고 싶으세요?
         </h2>
@@ -360,11 +356,7 @@ function MatchCardView({
         <div>
           <strong>{zone.name}</strong>
           {revealed && (
-            <span
-              aria-label={`${a.live ? '권역 급지' : '민심급지'} ${zone.value}`}
-            >
-              {zone.value}
-            </span>
+            <span aria-label={`권역 급지 ${zone.value}`}>{zone.value}</span>
           )}
         </div>
       </div>
@@ -377,19 +369,13 @@ function MatchCardView({
             {a.areaM2 == null ? '—' : a.areaM2}m²
           </p>
           <p>
-            {a.live ? '대표 거래' : '최근 거래'}{' '}
+            대표 거래{' '}
             {a.priceManwon == null
               ? '—'
               : `${(a.priceManwon / 10000).toFixed(2)}억`}
           </p>
           {card.contractDate && <p>계약일 {card.contractDate}</p>}
-          {!a.live && <p className="worldcup-station">가까운 역 —</p>}
         </div>
-        {card.description && (
-          <p className="worldcup-description" title={card.description}>
-            {card.description}
-          </p>
-        )}
         <Button
           variant={picked ? 'Primary' : 'Subtle'}
           crown={picked}

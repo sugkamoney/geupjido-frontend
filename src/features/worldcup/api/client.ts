@@ -1,6 +1,8 @@
 import {
   parseGame,
   parseProgress,
+  parseSixtyResult,
+  parseThirtyResult,
   parseTimeline,
   parseZones,
 } from './validation';
@@ -83,6 +85,10 @@ export function createWorldcupApi() {
       ),
     progress: (signal: AbortSignal) =>
       request('/progress', 'GET', signal, parseProgress),
+    result30: (signal: AbortSignal) =>
+      request('/results/30', 'GET', signal, parseThirtyResult),
+    result60: (signal: AbortSignal) =>
+      request('/results/60', 'GET', signal, parseSixtyResult),
     timeline: (zoneId: string | undefined, signal: AbortSignal) =>
       request(
         '/timeline' +

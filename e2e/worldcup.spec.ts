@@ -14,17 +14,23 @@ test('entry, hidden grades, whole card choice, skip, own timeline and focus rest
   page,
   isMobile,
 }) => {
+  // The example routes play in page memory and never reach the server.
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/'))
+      requests.push(request.url());
+  });
   await open(page, isMobile);
   const dialog = page.getByRole('dialog', { name: '어디 살고 싶으세요?' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('[aria-label^="민심급지"]')).toHaveCount(0);
+  await expect(dialog.locator('[aria-label^="권역 급지"]')).toHaveCount(0);
   if (isMobile) await dialog.locator('.worldcup-card').first().tap();
   else await dialog.locator('.worldcup-card').first().click();
   await expect(dialog.getByText('1개의 선택이 담겼어요')).toBeVisible();
   await expect(dialog.locator('.worldcup-card[data-picked=true]')).toHaveCount(
     1,
   );
-  await expect(dialog.locator('[aria-label^="민심급지"]')).toHaveCount(2);
+  await expect(dialog.locator('[aria-label^="권역 급지"]')).toHaveCount(2);
   await expect(dialog.getByText('53%', { exact: true })).toBeVisible();
   await expect(dialog.locator('.worldcup-card[data-dimmed=true]')).toHaveCount(
     1,
@@ -52,6 +58,7 @@ test('entry, hidden grades, whole card choice, skip, own timeline and focus rest
       page.getByRole('heading', { name: '압구정', exact: true }),
     ).toBeVisible();
   }
+  expect(requests).toEqual([]);
 });
 test('first explanation once even after close without starting and from zone detail', async ({
   page,
@@ -117,7 +124,9 @@ test('pending close/reopen cancels old success and failure retry commits once', 
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await open(page, isMobile, 'failure');
   await page.locator('.worldcup-card button').first().click();
-  await expect(page.getByRole('alert')).toContainText('선택을 보내지 못했어요');
+  await expect(page.getByRole('alert')).toContainText(
+    '선택 결과를 확인하지 못했어요',
+  );
   await expect(page.getByText('아직 담긴 선택이 없어요')).toBeVisible();
   await page.getByRole('button', { name: '다시 시도', exact: true }).click();
   await expect(page.getByText('1개의 선택이 담겼어요')).toBeVisible();

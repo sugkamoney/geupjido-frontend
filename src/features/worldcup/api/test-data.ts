@@ -1,3 +1,4 @@
+import type { SixtyResult, ThirtyResult } from './contracts';
 export const cardRecord = {
   complexId: 'left',
   name: '왼쪽단지',
@@ -11,6 +12,9 @@ export const cardRecord = {
     priceTenThousandWon: 150000,
     contractDate: '2026-10-01',
   },
+  zoneId: 'zone-a' as string | null,
+  regionCode: 'seoul' as string | null,
+  initialTier: 2.5 as number | null,
 };
 export function gameRecord(done = 0, scope?: string) {
   return {
@@ -25,6 +29,7 @@ export function gameRecord(done = 0, scope?: string) {
         complexId: `right-${i + 1}`,
         name: '오른쪽단지',
         zoneName: scope || i < 4 ? '예시권역' : '다른권역',
+        zoneId: scope || i < 4 ? 'zone-a' : 'zone-b',
       },
     })),
     selections: Array.from({ length: done }, (_, i) => ({
@@ -81,3 +86,72 @@ export const timelineRecord = {
     },
   ],
 };
+export function thirtyRecord(
+  overrides: Partial<ThirtyResult> = {},
+): ThirtyResult {
+  return {
+    date: '2026-11-20',
+    resultRounds: 30,
+    selectedRounds: 25,
+    skippedRounds: 5,
+    comparableRounds: 23,
+    alignedRounds: 16,
+    differentRounds: 7,
+    sameZoneRounds: 2,
+    sameTierRounds: 0,
+    missingInitialTierRounds: 0,
+    state: 'READY',
+    tendency: 'MIXED',
+    alignedPercent: 69.6,
+    headline: '이번에는 같은 쪽도, 다른 쪽도 골랐어요',
+    ...overrides,
+  };
+}
+export function sixtyRecord(overrides: Partial<SixtyResult> = {}): SixtyResult {
+  return {
+    date: '2026-11-20',
+    resultRounds: 60,
+    selectedRounds: 52,
+    skippedRounds: 8,
+    representativeType: 'LOCATION',
+    representativeLabel: '입지 근본파',
+    strength: 'CLEAR',
+    headline: '입지 근본파에 가까워요',
+    shareImageAvailable: true,
+    metrics: [
+      {
+        metric: 'LOCATION',
+        eligibleRounds: 20,
+        supportingRounds: 16,
+        minimumRounds: 10,
+        state: 'READY',
+        percent: 80,
+      },
+      {
+        metric: 'NEW_BUILD',
+        eligibleRounds: 8,
+        supportingRounds: 5,
+        minimumRounds: 5,
+        state: 'READY',
+        percent: 62.5,
+      },
+      {
+        metric: 'LARGE_COMPLEX',
+        eligibleRounds: 6,
+        supportingRounds: 0,
+        minimumRounds: 5,
+        state: 'READY',
+        percent: 0,
+      },
+      {
+        metric: 'VALUE',
+        eligibleRounds: 3,
+        supportingRounds: 2,
+        minimumRounds: 5,
+        state: 'INSUFFICIENT',
+        percent: null,
+      },
+    ],
+    ...overrides,
+  };
+}
