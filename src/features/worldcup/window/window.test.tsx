@@ -40,6 +40,7 @@ function play(
     alternative: vi.fn(),
     proceed: vi.fn(),
     expire: vi.fn(() => Promise.resolve(true)),
+    say: vi.fn(),
     ...rest,
   };
 }

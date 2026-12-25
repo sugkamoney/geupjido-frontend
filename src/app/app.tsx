@@ -1,5 +1,9 @@
 import { WorldcupReviewPage } from '../features/worldcup/review-page';
-import { Link, Route, Routes } from 'react-router';
+import { Link, Route, Routes, useLocation, useNavigate } from 'react-router';
+import {
+  hasWorldcupStart,
+  withoutWorldcupStart,
+} from '../features/worldcup/start-link';
 import { DesignSystemPage } from './design-system-page';
 import { ExplorationPage } from '../features/map-exploration/exploration-page';
 import { LiveExplorationPage } from '../features/map-exploration/live-page';
@@ -7,17 +11,34 @@ import { MapStatusCard } from '../features/map-status/map-status-card';
 import { ShellPage } from './shell-page';
 
 export function App() {
-  const liveMap = <LiveExplorationPage mapStatusRenderer={MapStatusCard} />;
   return (
     <Routes>
-      <Route path="/" element={liveMap} />
-      <Route path="/map-exploration" element={liveMap} />
+      <Route path="/" element={<LiveMapPage />} />
+      <Route path="/map-exploration" element={<LiveMapPage />} />
       <Route path="/map-exploration/fixtures" element={<ExplorationPage />} />
       <Route path="/worldcup" element={<WorldcupReviewPage />} />
       <Route path="/app-shell" element={<ShellPage review />} />
       <Route path="/design-system" element={<DesignSystemPage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+  );
+}
+
+/** Takes the start value out of the address once the worldcup is open. */
+function LiveMapPage() {
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
+  return (
+    <LiveExplorationPage
+      mapStatusRenderer={MapStatusCard}
+      startWorldcup={hasWorldcupStart(search)}
+      onWorldcupStarted={() =>
+        void navigate(
+          { pathname, search: withoutWorldcupStart(search), hash },
+          { replace: true },
+        )
+      }
+    />
   );
 }
 

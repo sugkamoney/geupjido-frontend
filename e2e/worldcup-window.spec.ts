@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 test.skip(({ isMobile }) => isMobile, '1101px 이상에서만 쓰는 창');
@@ -335,4 +336,32 @@ test('reduced motion keeps only the bar of the countdown', async ({ page }) => {
       .filter((name) => name?.startsWith('wcw-')),
   );
   expect(running).toEqual(['wcw-countdown']);
+});
+
+test('the sixty-round result saves a 1080 × 1920 image and copies the link', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page, 'r60');
+  const save = page.getByRole('button', { name: '이미지 저장' });
+  const copy = page.getByRole('button', { name: '링크 복사' });
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    save.click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('minsim-60-result.png');
+  const file = await readFile(await download.path());
+  expect(file.subarray(1, 4).toString()).toBe('PNG');
+  expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([1080, 1920]);
+  await expect(page.getByText('이미지를 저장했어요')).toBeVisible();
+  await copy.click();
+  await expect(page.getByText('링크를 복사했어요')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    `${new URL(page.url()).origin}/?worldcup=start`,
+  );
+  await page.goto('about:blank');
+  await open(page, 'none');
+  await expect(copy).toBeVisible();
+  await expect(save).toHaveCount(0);
 });

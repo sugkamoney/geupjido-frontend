@@ -184,3 +184,35 @@
 .wcr-sixty .wcr-stats > :first-child .wcr-bar > b {
   background: var(--action-primary);
 }
+.wcr-share {
+  position: absolute;
+  top: 28px;
+  right: -8px;
+  display: flex;
+  gap: 4px;
+}
+.wcr-share > button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-8);
+  background: none;
+  color: var(--text-secondary);
+  font: var(--type-body-13-semibold);
+  cursor: pointer;
+}
+.wcr-share svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (hover: hover) {
+  .wcr-share > button:hover {
+    background: var(--bg-neutral);
+  }
+}

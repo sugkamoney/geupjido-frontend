@@ -504,3 +504,39 @@ it('keeps the notice when the note of the pick before it ends', async () => {
   await pass(1000);
   expect(screen.getByText(changed)).toBeVisible();
 });
+it('shows the same share notice again and takes it away, also with less motion', async () => {
+  reduced = true;
+  vi.stubGlobal('navigator', {
+    clipboard: { writeText: () => Promise.resolve() },
+  });
+  await open('r60');
+  const copy = screen.getByRole('button', { name: '링크 복사' });
+  const text = '링크를 복사했어요';
+  fireEvent.click(copy);
+  await pass(1500);
+  const first = screen.getByText(text);
+  fireEvent.click(copy);
+  await pass(1500);
+  expect(screen.getByText(text)).not.toBe(first);
+  await pass(800);
+  expect(screen.queryByText(text)).toBeNull();
+});
+it.each([
+  ['r30', '급지 순서와 같은 쪽을 주로 골랐어요'],
+  ['r30-mixed', '급지 순서와 같은 쪽도, 다른 쪽도 골랐어요'],
+  ['r30-different', '급지 순서와 다른 쪽을 주로 골랐어요'],
+  ['r30-few', '아직 선택 성향을 말하기에는 비교한 판이 적어요'],
+  ['r30-no-comparable', '급지 순서와 비교할 수 있는 판이 없어요'],
+  ['r30-skipped', '30판을 모두 넘겼어요'],
+  ['r60', '입지 근본파'],
+  ['r60-new-build', '신축 개척파'],
+  ['r60-large-complex', '대단지 안정파'],
+  ['r60-hidden-value', '숨은 가치 발굴파'],
+  ['r60-seoul', '서울 중심파'],
+  ['r60-metro-area', '수도권 생활권파'],
+  ['r60-early', '신축 개척파'],
+  ['none', '오늘은 유형을 계산할 만한 선택이 없어요'],
+] as const)('has an example address for %s', async (scenario, text) => {
+  await open(scenario);
+  expect(title(text)).toBeVisible();
+});

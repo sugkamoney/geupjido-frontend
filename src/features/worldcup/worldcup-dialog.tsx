@@ -56,7 +56,9 @@ export function WorldcupDialog({
       const target =
         origin?.isConnected && origin.getClientRects().length
           ? origin
-          : document.querySelector<HTMLElement>('.shell-nav-item');
+          : Array.from(
+              document.querySelectorAll<HTMLElement>('.shell-nav-item'),
+            ).find((item) => item.getClientRects().length);
       target?.focus({ preventScroll: true });
     };
   }, [origin]);

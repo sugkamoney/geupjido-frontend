@@ -5,6 +5,7 @@ import type { WorldcupPlay } from '../use-live-worldcup';
 import { SixtyBurst } from '../window/end-screens';
 import { METRIC_LABEL, PERSONALITY } from './personality';
 import { ResultFrame } from './result-frame';
+import { ShareActions } from './share-actions';
 import { useResult } from './use-result';
 
 export function SixtyResultCard({ result }: { result: SixtyResult }) {
@@ -88,7 +89,12 @@ function SixtyScreen({
       status={status}
       onRetry={retry}
     >
-      {value && <SixtyResultCard result={value} />}
+      {value && (
+        <>
+          <ShareActions result={value} say={play.say} />
+          <SixtyResultCard result={value} />
+        </>
+      )}
     </ResultFrame>
   );
 }

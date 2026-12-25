@@ -135,6 +135,7 @@ export function useLiveWorldcup(
     alternative: (() => {}) as (id: string) => void,
     proceed: () => {},
     expire: () => Promise.resolve(false),
+    say: (() => {}) as (text: string) => void,
   });
   useEffect(() => {
     let alive = true,
@@ -578,6 +579,7 @@ export function useLiveWorldcup(
       },
       proceed: () => next?.(),
       expire,
+      say: announce,
     };
     queueMicrotask(() => {
       if (alive) {
@@ -599,6 +601,7 @@ export function useLiveWorldcup(
         alternative: () => {},
         proceed: () => {},
         expire: () => Promise.resolve(false),
+        say: () => {},
       };
     };
   }, [api, zoneId]);
@@ -607,7 +610,7 @@ export function useLiveWorldcup(
   return {
     state,
     feedback,
-    /** Why the match changed, for a short time; every one has a new `id`. */
+    /** Shown for a short time; every one has a new `id`. */
     notice,
     choose: (choice: Choice) => actions.current.choose(choice),
     retry: () => actions.current.retry(),
@@ -616,5 +619,7 @@ export function useLiveWorldcup(
     proceed: () => actions.current.proceed(),
     /** Leaves an `end` whose day is over; `false` when it is not. */
     expire,
+    /** Shows `text` in the window for a short time. */
+    say: (text: string) => actions.current.say(text),
   };
 }

@@ -6,6 +6,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { LiveExplorationPage } from './live-page';
 import { MapApiError, createMapApi } from './api/client';
@@ -647,5 +648,51 @@ describe('live exploration route', () => {
     );
     fireEvent.click(await screen.findByRole('button', { name: '투표 탐침' }));
     expect(await screen.findByRole('dialog')).toBeVisible();
+  });
+
+  it('opens the worldcup once for a start link and stays closed after it', async () => {
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 503 }));
+    // jsdom has no modal dialog support.
+    const dialog = HTMLDialogElement.prototype as Partial<HTMLDialogElement>;
+    dialog.showModal = function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    dialog.close = function (this: HTMLDialogElement) {
+      this.removeAttribute('open');
+    };
+    onTestFinished(() => {
+      delete dialog.showModal;
+      delete dialog.close;
+    });
+    const queryClient = new QueryClient();
+    const map = new FixtureMapAdapter();
+    const onWorldcupStarted = vi.fn();
+    const api = {
+      ...createMapApi(),
+      cities: async () => parseCities([cityRecord]),
+    };
+    // Effects run twice, as in the development build.
+    const page = (startWorldcup: boolean) => (
+      <StrictMode>
+        <QueryClientProvider client={queryClient}>
+          <LiveExplorationPage
+            api={api}
+            createAdapter={() => map}
+            startWorldcup={startWorldcup}
+            onWorldcupStarted={onWorldcupStarted}
+          />
+        </QueryClientProvider>
+      </StrictMode>
+    );
+    const { rerender } = render(page(true));
+    // The address keeps its value until there is a worldcup to show.
+    expect(onWorldcupStarted).not.toHaveBeenCalled();
+    expect(await screen.findAllByRole('dialog')).toHaveLength(1);
+    expect(onWorldcupStarted).toHaveBeenCalled();
+    rerender(page(false));
+    fireEvent.click(screen.getByRole('button', { name: '월드컵 닫기' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    rerender(page(false));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
