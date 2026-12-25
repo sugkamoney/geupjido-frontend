@@ -1,10 +1,13 @@
 import { useRef, type ReactNode } from 'react';
 import { Button, useDelayedFlag } from '../../../components/ui';
 import type { Zone } from '../../map-exploration/types';
+import { SixtyEnd } from '../results/sixty-result';
+import { ThirtyEnd } from '../results/thirty-result';
+import type { WorldcupSource } from '../source';
 import { railCells } from '../flow';
 import { objectParticle } from '../model';
 import {
-  DAILY_LIMIT_MESSAGE,
+  DAILY_LIMIT,
   type WorldcupPlay,
   type WorldcupState,
 } from '../use-live-worldcup';
@@ -20,10 +23,12 @@ import { WindowFrame } from './window-frame';
 /** The play window from 1101px. It only draws `play`; the dialog owns it. */
 export function WorldcupWindow({
   play,
+  source,
   zone,
   onClose,
 }: {
   play: WorldcupPlay;
+  source: WorldcupSource;
   /** Set for a zone comparison. */
   zone?: Zone;
   onClose: () => void;
@@ -79,12 +84,21 @@ export function WorldcupWindow({
       />
       {phase === 'end' && end === 'zone' ? (
         <ZoneEnd onClose={onClose} />
-      ) : phase === 'end' && end !== 'sixty' ? (
-        <TenEnd
-          key={end}
-          title={end === 'thirty' ? '30판 완료!' : undefined}
-          cells={cells}
-          onNext={play.proceed}
+      ) : phase === 'end' && end === 'ten' ? (
+        <TenEnd cells={cells} onNext={play.proceed} />
+      ) : phase === 'end' && end === 'thirty' ? (
+        <ThirtyEnd
+          key={view.date}
+          source={source}
+          remaining={DAILY_LIMIT - view.done!}
+          play={play}
+        />
+      ) : phase === 'end' && end === 'sixty' ? (
+        <SixtyEnd
+          key={view.date}
+          source={source}
+          date={view.date!}
+          play={play}
         />
       ) : (
         <div className="wcw-main">
@@ -124,12 +138,8 @@ export function WorldcupWindow({
             <WindowButton tone="gray" arrow={false} onClick={play.retry}>
               다시 시도
             </WindowButton>
-          ) : phase === 'limit' || phase === 'empty' || phase === 'end' ? (
-            <WindowButton
-              tone="gray"
-              arrow={false}
-              onClick={phase === 'end' ? play.proceed : play.retry}
-            >
+          ) : phase === 'limit' || phase === 'empty' ? (
+            <WindowButton tone="gray" arrow={false} onClick={play.retry}>
               대진 다시 불러오기
             </WindowButton>
           ) : (
@@ -176,9 +186,7 @@ function Message({
   slow: boolean;
   play: WorldcupPlay;
 }) {
-  const { phase, alternatives } = view;
-  // Sixty rounds lead to the result once it exists; until then to the limit.
-  const message = phase === 'end' ? DAILY_LIMIT_MESSAGE : view.message;
+  const { phase, message, alternatives } = view;
   if (phase === 'failed')
     return (
       <div className="wcw-message" role="alert">

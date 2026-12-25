@@ -819,3 +819,46 @@ test('keyboard search reopening cancels a timeline selection started while searc
     page.getByRole('heading', { name: zoneRecord.name, exact: true }),
   ).toHaveCount(0);
 });
+
+for (const path of ['/', '/map-exploration'])
+  test(`the shared link opens the worldcup once on ${path}`, async ({
+    page,
+  }) => {
+    await mapRoutes(page);
+    await page.route('**/api/v1/worldcup/**', (route) =>
+      route.fulfill({
+        json: route.request().url().endsWith('/progress')
+          ? progressRecord
+          : route.request().url().includes('/timeline')
+            ? { items: [] }
+            : gameRecord(),
+      }),
+    );
+    await page.goto(`${path}?from=a%20b&worldcup=start#place`);
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${path}\\?from=a%20b#place$`));
+    await page.getByRole('button', { name: '월드컵 닫기' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    // The page itself had no button to go back to.
+    expect(
+      await page.evaluate(() => {
+        const { activeElement } = document;
+        return (
+          activeElement !== document.body &&
+          !!activeElement?.getClientRects().length
+        );
+      }),
+    ).toBe(true);
+    await page.reload();
+    await expect(
+      page.getByRole('button', { name: '월드컵', exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.goto('about:blank');
+    await page.goBack();
+    await expect(
+      page.getByRole('button', { name: '월드컵', exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });

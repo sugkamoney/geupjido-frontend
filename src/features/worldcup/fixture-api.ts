@@ -1,15 +1,15 @@
 import { fixtures } from '../map-exploration/fixtures';
 import type { Zone } from '../map-exploration/types';
 import { WorldcupApiError, type WorldcupApi } from './api/client';
-import type {
-  Game,
-  GameCard,
-  GameRound,
-  SixtyResult,
-  ThirtyResult,
-  WorldcupZone,
-} from './api/contracts';
+import type { Game, GameCard, GameRound, WorldcupZone } from './api/contracts';
+import { FIXTURE_DATE, SIXTY_RESULTS, THIRTY_RESULTS } from './fixture-results';
 
+const THIRTY_SCENARIOS = Object.keys(
+  THIRTY_RESULTS,
+) as (keyof typeof THIRTY_RESULTS)[];
+const SIXTY_SCENARIOS = Object.keys(
+  SIXTY_RESULTS,
+) as (keyof typeof SIXTY_RESULTS)[];
 /** Isolated presentation scenarios, never product voting policies. */
 export const FIXTURE_SCENARIOS = [
   'mixed',
@@ -24,10 +24,9 @@ export const FIXTURE_SCENARIOS = [
   'end20',
   'end30',
   'end60',
-  // The 30-round result, the 60-round result, and one without a type.
-  'r30',
-  'r60',
-  'none',
+  // Right at a result: every shape after 30 rounds and every type after 60.
+  ...THIRTY_SCENARIOS,
+  ...SIXTY_SCENARIOS,
 ] as const;
 export type FixtureScenario = (typeof FIXTURE_SCENARIOS)[number];
 const STARTING_ROUNDS: Partial<Record<FixtureScenario, number>> = {
@@ -35,13 +34,12 @@ const STARTING_ROUNDS: Partial<Record<FixtureScenario, number>> = {
   end20: 19,
   end30: 29,
   end60: 59,
-  r30: 30,
-  r60: 60,
-  none: 60,
 };
+const startingRounds = (scenario: FixtureScenario) =>
+  STARTING_ROUNDS[scenario] ??
+  (scenario in THIRTY_RESULTS ? 30 : scenario in SIXTY_RESULTS ? 60 : 0);
+const ALL_SKIPPED = new Set<FixtureScenario>(['r30-skipped', 'none']);
 const DAILY_LIMIT = 60;
-/** Fixed and past, so example results never count as seen on the real map. */
-const DATE = '2026-11-20';
 const apartments = fixtures.apartments.map((item, i) => ({
   ...item,
   year: 1980 + i,
@@ -106,7 +104,7 @@ export function fixtureRound(
   };
 }
 function record(game: Game, round: number, choice: string): Game {
-  const at = `${DATE}T01:00:${String(round).padStart(2, '0')}Z`;
+  const at = `${FIXTURE_DATE}T01:00:${String(round).padStart(2, '0')}Z`;
   const last = round === game.matchups.length;
   return {
     ...game,
@@ -136,85 +134,6 @@ const zones: WorldcupZone[] = fixtures.zones.map((zone) => {
     canStart: count >= 5,
   };
 });
-const thirty: ThirtyResult = {
-  date: DATE,
-  resultRounds: 30,
-  selectedRounds: 25,
-  skippedRounds: 5,
-  comparableRounds: 23,
-  alignedRounds: 17,
-  differentRounds: 6,
-  sameZoneRounds: 2,
-  sameTierRounds: 0,
-  missingInitialTierRounds: 0,
-  state: 'READY',
-  tendency: 'ALIGNED',
-  alignedPercent: 73.9,
-  headline: '이번에는 급지 순서와 같은 쪽을 주로 골랐어요',
-};
-const sixty: SixtyResult = {
-  date: DATE,
-  resultRounds: 60,
-  selectedRounds: 52,
-  skippedRounds: 8,
-  representativeType: 'LOCATION',
-  representativeLabel: '입지 근본파',
-  strength: 'CLEAR',
-  headline: '입지 근본파에 가까워요',
-  shareImageAvailable: true,
-  metrics: [
-    {
-      metric: 'LOCATION',
-      eligibleRounds: 20,
-      supportingRounds: 16,
-      minimumRounds: 10,
-      state: 'READY',
-      percent: 80,
-    },
-    {
-      metric: 'NEW_BUILD',
-      eligibleRounds: 8,
-      supportingRounds: 5,
-      minimumRounds: 5,
-      state: 'READY',
-      percent: 62.5,
-    },
-    {
-      metric: 'LARGE_COMPLEX',
-      eligibleRounds: 6,
-      supportingRounds: 3,
-      minimumRounds: 5,
-      state: 'READY',
-      percent: 50,
-    },
-    {
-      metric: 'VALUE',
-      eligibleRounds: 3,
-      supportingRounds: 2,
-      minimumRounds: 5,
-      state: 'INSUFFICIENT',
-      percent: null,
-    },
-  ],
-};
-const sixtyWithoutType: SixtyResult = {
-  ...sixty,
-  selectedRounds: 0,
-  skippedRounds: 60,
-  representativeType: null,
-  representativeLabel: null,
-  strength: null,
-  headline: '오늘은 유형을 계산할 만한 선택이 없어요',
-  shareImageAvailable: false,
-  metrics: sixty.metrics.map((metric) => ({
-    ...metric,
-    eligibleRounds: 0,
-    supportingRounds: 0,
-    state: 'INSUFFICIENT',
-    percent: null,
-  })),
-};
-
 /**
  * The worldcup server of the example routes, kept in the memory of one page.
  * It follows the server contract, so the same hook plays both.
@@ -240,7 +159,7 @@ export function createFixtureWorldcupApi(
       roundResult: null,
     };
   };
-  const starting = STARTING_ROUNDS[scenario] ?? 0;
+  const starting = startingRounds(scenario);
   if (starting) {
     const before = Math.floor((starting - 1) / 10) * 10;
     let game = newGame(undefined, before);
@@ -248,7 +167,9 @@ export function createFixtureWorldcupApi(
       game = record(
         game,
         round,
-        scenario === 'none' ? 'skip' : game.matchups[round - 1]!.left.complexId,
+        ALL_SKIPPED.has(scenario)
+          ? 'skip'
+          : game.matchups[round - 1]!.left.complexId,
       );
     scopes.set(undefined, { before, game });
   }
@@ -326,7 +247,7 @@ export function createFixtureWorldcupApi(
       const completed = done();
       const next = completed < 30 ? 30 : completed < 60 ? 60 : null;
       return {
-        date: DATE,
+        date: FIXTURE_DATE,
         dailyLimit: DAILY_LIMIT,
         completedRounds: completed,
         remainingRounds: DAILY_LIMIT - completed,
@@ -336,11 +257,19 @@ export function createFixtureWorldcupApi(
     },
     async result30(signal) {
       signal.throwIfAborted();
-      return result(30, thirty);
+      return result(
+        30,
+        THIRTY_RESULTS[scenario as keyof typeof THIRTY_RESULTS] ??
+          THIRTY_RESULTS.r30,
+      );
     },
     async result60(signal) {
       signal.throwIfAborted();
-      return result(60, scenario === 'none' ? sixtyWithoutType : sixty);
+      return result(
+        60,
+        SIXTY_RESULTS[scenario as keyof typeof SIXTY_RESULTS] ??
+          SIXTY_RESULTS.r60,
+      );
     },
     /** Example rows come from the source, never from here. */
     async timeline(_zoneId, signal) {

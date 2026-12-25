@@ -2,13 +2,21 @@ import { expect, test, type Page } from '../fixtures';
 import { uc } from '../helpers/uc';
 import {
   cards,
+  expectCounts,
+  introduction,
   openZoneDetail,
+  pickers,
+  playScreen,
+  railGoal,
   readProgress,
   readZones,
+  skip,
   skipAndAdvance,
   waitForPlaySettled,
+  zoneNames,
   type ZoneOption,
 } from '../helpers/worldcup';
+import { passIntroduction } from '../../helpers/worldcup-ui';
 
 test(
   'UC-WC-008 권역 상세에서 그 권역 단지끼리 비교를 시작한다',
@@ -18,13 +26,9 @@ test(
     expect(zone, 'canStart=true 권역이 시드에 있어야 함').toBeTruthy();
     await openZoneDetail(page, zone!.zoneName);
     await page.getByRole('button', { name: '이 권역 단지 비교하기' }).click();
-    const intro = page.getByRole('button', { name: '시작하기', exact: true });
-    if (await intro.isVisible()) await intro.click();
+    await passIntroduction(page);
     await expect(cards(page)).toHaveCount(2);
-    await expect(cards(page).locator('.worldcup-band strong')).toHaveText([
-      zone!.zoneName,
-      zone!.zoneName,
-    ]);
+    await expect(zoneNames(page)).toHaveText([zone!.zoneName, zone!.zoneName]);
     const pickResponse = page.waitForResponse(
       (r) =>
         r.request().method() === 'PUT' &&
@@ -33,14 +37,11 @@ test(
         ) &&
         r.ok(),
     );
-    await cards(page).nth(0).getByRole('button').click();
+    await pickers(page).nth(0).click();
     await pickResponse;
-    await expect(page.getByText('1개의 선택이 담겼어요')).toBeVisible();
+    await expectCounts(page, { picks: 1, set: 1 });
     await skipAndAdvance(page);
-    await expect(cards(page).locator('.worldcup-band strong')).toHaveText([
-      zone!.zoneName,
-      zone!.zoneName,
-    ]);
+    await expect(zoneNames(page)).toHaveText([zone!.zoneName, zone!.zoneName]);
   },
 );
 
@@ -54,11 +55,10 @@ test(
     const before = await readProgress(page);
     await openZoneDetail(page, zone!.zoneName);
     await page.getByRole('button', { name: '이 권역 단지 비교하기' }).click();
-    const intro = page.getByRole('button', { name: '시작하기', exact: true });
-    if (await intro.isVisible()) await intro.click();
+    await passIntroduction(page);
     await expect(cards(page)).toHaveCount(2);
-    await cards(page).nth(0).getByRole('button').click();
-    await expect(page.getByText('1개의 선택이 담겼어요')).toBeVisible();
+    await pickers(page).nth(0).click();
+    await expectCounts(page, { picks: 1, set: 1 });
     await skipAndAdvance(page);
     expect((await readProgress(page)).completedRounds).toBe(
       before.completedRounds,
@@ -85,9 +85,7 @@ async function openBlockedZone(
 
 async function startZoneCompare(page: Page) {
   await page.getByRole('button', { name: '이 권역 단지 비교하기' }).click();
-  const intro = page.getByRole('button', { name: '시작하기', exact: true });
-  await expect(page.getByRole('dialog')).toBeVisible();
-  if (await intro.isVisible()) await intro.click();
+  await passIntroduction(page);
 }
 
 const withAlternative = (zones: ZoneOption[]) =>
@@ -111,10 +109,7 @@ test(
     await expect(cards(page)).toHaveCount(0);
     await option.first().click();
     await expect(cards(page)).toHaveCount(2);
-    await expect(cards(page).locator('.worldcup-band strong')).toHaveText([
-      alt.zoneName,
-      alt.zoneName,
-    ]);
+    await expect(zoneNames(page)).toHaveText([alt.zoneName, alt.zoneName]);
   },
 );
 
@@ -128,13 +123,10 @@ test(
     // 로딩 화면에도 status·카드 0·alert 0이 참이므로 불러오기가 끝난 최종 상태에서 단언한다.
     await waitForPlaySettled(page);
     const play = page.getByRole('dialog');
-    // 내 선택 피드백(.worldcup-picks-feedback)도 항상 status라서, 빈 상태 phase와 그 밖의 status로 확인한다.
-    await expect(page.locator('.worldcup-play')).toHaveAttribute(
-      'data-phase',
-      'empty',
-    );
+    // 창에는 늘 있는 status가 따로 있어서, 빈 상태 phase와 대진 자리의 status로 확인한다.
+    await expect(playScreen(page)).toHaveAttribute('data-phase', 'empty');
     await expect(
-      play.locator('[role="status"]:not(.worldcup-picks-feedback)').first(),
+      play.locator('.worldcup-state, .wcw-message > [role="status"]').first(),
     ).toBeVisible();
     await expect(cards(page)).toHaveCount(0);
     await expect(play.getByRole('alert')).toHaveCount(0);
@@ -152,13 +144,53 @@ test(
       route.fulfill({ status: 500, json: { code: 'INTERNAL', message: 'x' } }),
     );
     await startZoneCompare(page);
-    const alert = page.getByRole('dialog').getByRole('alert');
-    await expect(alert).toBeVisible();
+    const play = page.getByRole('dialog');
+    await expect(play.getByRole('alert')).toBeVisible();
     await expect(cards(page)).toHaveCount(0);
     await page.unroute(altRoute);
-    await alert.getByRole('button').click();
+    await play.getByRole('button', { name: /다시/ }).click();
     await expect(
       page.getByRole('button', { name: new RegExp(alternatives[0].zoneName) }),
     ).toBeVisible();
+  },
+);
+
+test(
+  'UC-WC-008-E5 새 창의 권역 비교는 설명 없이 시작하고 하루 60판에서 빠진다고 알린다',
+  uc('UC-WC-008-E5'),
+  async ({ page, isMobile }) => {
+    test.skip(isMobile, '1101px 이상 새 창의 동작');
+    const zone = (await readZones(page)).find((z) => z.canStart);
+    expect(zone, 'canStart=true 권역이 시드에 있어야 함').toBeTruthy();
+    await openZoneDetail(page, zone!.zoneName);
+    await page.getByRole('button', { name: '이 권역 단지 비교하기' }).click();
+    await expect(cards(page)).toHaveCount(2);
+    await expect(introduction(page)).toHaveCount(0);
+    await expect(
+      page.getByText(`${zone!.zoneName} 단지끼리예요. 하루 60판에서 빠져요.`, {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(railGoal(page)).toHaveCount(0);
+  },
+);
+
+test(
+  'UC-WC-008-E6 새 창의 권역 비교 10판을 마치면 끝 화면에서 지도로 돌아간다',
+  uc('UC-WC-008-E6'),
+  async ({ page, isMobile }) => {
+    test.skip(isMobile, '1101px 이상 새 창의 동작');
+    const zone = (await readZones(page)).find((z) => z.canStart);
+    expect(zone, 'canStart=true 권역이 시드에 있어야 함').toBeTruthy();
+    await openZoneDetail(page, zone!.zoneName);
+    await page.getByRole('button', { name: '이 권역 단지 비교하기' }).click();
+    await expect(cards(page)).toHaveCount(2);
+    for (let round = 1; round < 10; round++) await skipAndAdvance(page);
+    await skip(page);
+    await expect(
+      page.getByRole('heading', { name: '단지 10판 끝!', exact: true }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: '지도 보기', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   },
 );

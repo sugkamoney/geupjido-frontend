@@ -145,3 +145,15 @@ it('serves both results only once their rounds are done', async () => {
   expect(parseSixtyResult(none)).toEqual(none);
   expect(none.representativeType).toBeNull();
 });
+it.each(
+  FIXTURE_SCENARIOS.filter((scenario) => /^(r30|r60|none)/.test(scenario)),
+)('serves a result the live page would accept for %s', async (scenario) => {
+  const api = createFixtureWorldcupApi(scenario);
+  if (scenario.startsWith('r30')) {
+    const result = await api.result30(signal);
+    expect(parseThirtyResult(result)).toEqual(result);
+  } else {
+    const result = await api.result60(signal);
+    expect(parseSixtyResult(result)).toEqual(result);
+  }
+});

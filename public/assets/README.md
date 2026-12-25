@@ -73,7 +73,7 @@ root width/height와 path를 보존한다. `MapSurface`의 해당 slot에서 사
 
 ## 월드컵 새 창 자산
 
-`worldcup/type-location.svg`는 12/24 핸드오프 `월드컵-에셋.zip`의 `유형 입지 근본파.svg` 원본이며 처음 설명 3단계에 176×152로 쓴다. 집·폭죽·빵빠레·설명 지도는 조각마다 움직여야 해서 같은 원본의 좌표와 색을 `src/features/worldcup/window/`의 `house.tsx`·`art.tsx`·`art-data.ts`에 옮겼다.
+`worldcup/type-*.svg` 6개와 `worldcup/result-*.svg` 4개는 12/24 핸드오프 `월드컵-에셋.zip`의 원본이다. `type-*`은 60판 결과의 유형 그림이며 화면에 218×188, 저장하는 이미지에도 같은 파일을 쓴다. `type-location.svg`는 처음 설명 3단계에 176×152로도 쓴다. `result-*`(같은 쪽·둘 다·다른 쪽·없음)은 30판 결과와 60판 유형 없음의 큰 집이며 176×206이다. 집·폭죽·빵빠레·설명 지도는 조각마다 움직여야 해서 같은 원본의 좌표와 색을 `src/features/worldcup/window/`의 `house.tsx`·`art.tsx`·`art-data.ts`에 옮겼다.
 
 ## 급지 기준 자산
 

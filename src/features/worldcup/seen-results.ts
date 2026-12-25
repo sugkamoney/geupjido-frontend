@@ -19,3 +19,20 @@ export function markSeen(end: Result, date: string) {
     /* Page memory remains available when storage is blocked. */
   }
 }
+export type SeenResults = {
+  has: (end: Result, date: string) => boolean;
+  mark: (end: Result, date: string) => void;
+};
+/** What this browser has seen on the real map. */
+export const browserSeen: SeenResults = { has: hasSeen, mark: markSeen };
+/**
+ * For the example routes: every load starts over with `opened` as already seen,
+ * and nothing touches the record of the real map.
+ */
+export function createPageSeen(...opened: Result[]): SeenResults {
+  const marked = new Set<Result>(opened);
+  return {
+    has: (end) => marked.has(end),
+    mark: (end) => void marked.add(end),
+  };
+}

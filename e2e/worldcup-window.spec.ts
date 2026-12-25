@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 test.skip(({ isMobile }) => isMobile, '1101px 이상에서만 쓰는 창');
@@ -244,23 +245,53 @@ test('twenty rounds only pass by with a notice', async ({ page }) => {
   await expect(toast).toBeEmpty();
 });
 
-test('thirty rounds are marked and sixty end the day', async ({ page }) => {
+test('thirty rounds show their result and sixty lead to the type', async ({
+  page,
+}) => {
   await open(page, 'end30');
   await cards(page).first().click();
-  await expect(page.getByRole('heading', { name: '30판 완료!' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '30판 결과' })).toBeVisible();
+  await expect(page.locator('#worldcup-title')).toBeFocused();
+  await expect(
+    page.getByRole('heading', { name: '급지 순서와 같은 쪽을 주로 골랐어요' }),
+  ).toBeVisible();
   await expect(page.getByText('60판 결과까지')).toBeVisible();
+  await expectPlace(page, page.locator('.wcr-card')).toEqual([
+    312, 170, 688, 320,
+  ]);
+  await expectPlace(page, page.locator('.wcr-house')).toEqual([
+    800, 210, 176, 206,
+  ]);
+  await expectPlace(page, page.locator('.wcr-stats')).toEqual([
+    324, 404, 664, 74,
+  ]);
+  await page.getByRole('button', { name: '10판 더 비교하기' }).click();
+  await expect(cards(page)).toHaveCount(2);
   await page.goto('about:blank');
   await open(page, 'end60');
   await cards(page).first().click();
+  await expect(page.getByRole('heading', { name: '60판 완료!' })).toBeVisible();
+  await page.getByRole('button', { name: '내 급지 감각 보기' }).click();
+  await expect(page.locator('#worldcup-title')).toBeFocused();
   await expect(
-    page.getByText(/오늘 일반 월드컵을 모두 마쳤어요/),
+    page.getByRole('heading', { name: '입지 근본파' }),
   ).toBeVisible();
+  await expect(page.getByText('30 / 30', { exact: true })).toBeVisible();
+  await expectPlace(page, page.locator('.wcr-card')).toEqual([
+    312, 170, 688, 320,
+  ]);
+  await expectPlace(page, page.locator('.wcr-art')).toEqual([
+    758, 200, 218, 188,
+  ]);
+  await expectPlace(page, page.locator('.wcr-stats')).toEqual([
+    324, 388, 664, 90,
+  ]);
   await expect(cards(page)).toHaveCount(0);
 });
 
 for (const [scenario, title] of [
   ['end10', '10판 완료!'],
-  ['end30', '30판 완료!'],
+  ['end30', '30판 결과'],
 ] as const)
   test(`the narrow play goes on when ${scenario} is on screen`, async ({
     page,
@@ -279,16 +310,18 @@ for (const [scenario, title] of [
 test('the narrow play shows the daily limit after sixty rounds', async ({
   page,
 }) => {
-  await open(page, 'end60');
-  await cards(page).first().click();
+  await open(page, 'r60');
   await expect(
-    page.getByText(/오늘 일반 월드컵을 모두 마쳤어요/),
+    page.getByRole('heading', { name: '입지 근본파' }),
   ).toBeVisible();
   await page.setViewportSize({ width: 1100, height: 800 });
   await expect(page.locator('.worldcup-play')).toHaveAttribute(
     'data-phase',
     'limit',
   );
+  await expect(
+    page.getByText(/오늘 일반 월드컵을 모두 마쳤어요/),
+  ).toBeVisible();
 });
 
 test('reduced motion keeps only the bar of the countdown', async ({ page }) => {
@@ -303,4 +336,32 @@ test('reduced motion keeps only the bar of the countdown', async ({ page }) => {
       .filter((name) => name?.startsWith('wcw-')),
   );
   expect(running).toEqual(['wcw-countdown']);
+});
+
+test('the sixty-round result saves a 1080 × 1920 image and copies the link', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page, 'r60');
+  const save = page.getByRole('button', { name: '이미지 저장' });
+  const copy = page.getByRole('button', { name: '링크 복사' });
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    save.click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('minsim-60-result.png');
+  const file = await readFile(await download.path());
+  expect(file.subarray(1, 4).toString()).toBe('PNG');
+  expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([1080, 1920]);
+  await expect(page.getByText('이미지를 저장했어요')).toBeVisible();
+  await copy.click();
+  await expect(page.getByText('링크를 복사했어요')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    `${new URL(page.url()).origin}/?worldcup=start`,
+  );
+  await page.goto('about:blank');
+  await open(page, 'none');
+  await expect(copy).toBeVisible();
+  await expect(save).toHaveCount(0);
 });

@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { fixtures } from '../../map-exploration/fixtures';
 import { gameRecord } from '../api/test-data';
 import { parseGame } from '../api/validation';
+import { fixtureWorldcupSource } from '../source';
 import { gameMatch, type WorldcupPlay } from '../use-live-worldcup';
 import { WorldcupWindow } from './worldcup-window';
 
@@ -38,6 +39,8 @@ function play(
     retry: vi.fn(),
     alternative: vi.fn(),
     proceed: vi.fn(),
+    expire: vi.fn(() => Promise.resolve(true)),
+    say: vi.fn(),
     ...rest,
   };
 }
@@ -46,6 +49,7 @@ const show = (value: WorldcupPlay, scoped = false) => {
   render(
     <WorldcupWindow
       play={value}
+      source={fixtureWorldcupSource}
       zone={scoped ? zone : undefined}
       onClose={onClose}
     />,

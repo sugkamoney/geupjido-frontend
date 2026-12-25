@@ -5,6 +5,7 @@ import {
   openGeneral,
   openZoneDetail,
   pick,
+  picked,
   readZones,
 } from '../helpers/worldcup';
 
@@ -24,9 +25,7 @@ async function pickRounds(page: Page, rounds: number) {
   await openGeneral(page, false);
   for (let i = 0; i < rounds; i++) {
     await pick(page, 0);
-    await expect(page.locator('.worldcup-card[data-picked=true]')).toHaveCount(
-      0,
-    );
+    await expect(picked(page)).toHaveCount(0);
   }
   await page.getByRole('button', { name: '월드컵 닫기' }).click();
 }

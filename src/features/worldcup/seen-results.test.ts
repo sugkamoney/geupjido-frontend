@@ -31,3 +31,12 @@ it('remembers within the page when storage throws', () => {
   expect(store.hasSeen('sixty', '2026-12-24')).toBe(true);
   expect(store.hasSeen('sixty', '2026-12-25')).toBe(false);
 });
+it('keeps the example results apart from those of the visitor', () => {
+  const page = store.createPageSeen('sixty');
+  expect(page.has('sixty', '2026-11-20')).toBe(true);
+  expect(page.has('thirty', '2026-11-20')).toBe(false);
+  page.mark('thirty', '2026-11-20');
+  expect(page.has('thirty', '2026-11-20')).toBe(true);
+  expect(localStorage.length).toBe(0);
+  expect(store.createPageSeen().has('sixty', '2026-11-20')).toBe(false);
+});

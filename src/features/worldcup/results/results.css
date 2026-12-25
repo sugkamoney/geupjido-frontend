@@ -1,0 +1,218 @@
+/* The 30 and 60-round results of the window: 688 × 320 at (312, 170). */
+.wcr-sub {
+  color: var(--text-secondary);
+}
+.wcr-card {
+  position: absolute;
+  top: 86px;
+  left: 0;
+  width: 688px;
+  height: 320px;
+  overflow: hidden;
+  border-radius: var(--radius-12);
+  background: var(--bg-subtle);
+}
+.wcr-card > h3 {
+  position: absolute;
+  top: 32px;
+  left: 24px;
+  margin: 0;
+  font: var(--type-title-26-bold);
+  white-space: pre;
+}
+.wcr-card > p {
+  position: absolute;
+  top: 116px;
+  left: 24px;
+  margin: 0;
+  color: var(--text-secondary);
+  font: var(--type-body-13-medium);
+}
+.wcr-thirty:not([data-state='READY']) > h3 {
+  top: 52px;
+}
+.wcr-thirty:not([data-state='READY']) > p {
+  top: 136px;
+}
+.wcr-thirty[data-state='ALL_SKIPPED'] > p {
+  top: 100px;
+}
+.wcr-house {
+  position: absolute;
+  top: 40px;
+  left: 488px;
+  width: 176px;
+  height: 206px;
+  color: var(--text-primary);
+  text-align: center;
+  animation: wcw-rise 0.5s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+.wcr-house[data-house='same'],
+.wcr-house[data-house='both'] {
+  color: var(--text-on-action);
+}
+.wcr-house > :not(img) {
+  position: absolute;
+  top: 80px;
+  left: 0;
+  width: 100%;
+  font: var(--type-body-15-semibold);
+}
+.wcr-house > strong {
+  top: 103px;
+  font: var(--type-display-32-extrabold);
+}
+.wcr-stats {
+  position: absolute;
+  top: 234px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  width: 664px;
+  height: 74px;
+  margin: 0;
+  border-radius: var(--radius-8);
+  background: var(--bg-surface);
+}
+.wcr-stats > div {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+.wcr-stats > div + div {
+  border-left: 1px solid var(--border-default);
+}
+.wcr-stats dt {
+  color: var(--text-secondary);
+  font: var(--type-caption-12-medium);
+}
+.wcr-stats dd {
+  margin: 2px 0 0;
+  font: var(--type-body-17-bold);
+}
+.wcr-thirty[data-state='READY'] .wcr-stats > :first-child dd {
+  color: var(--action-primary-hover);
+}
+
+/* 60 rounds: the type, its art and the four metrics. */
+.wcr-sub > strong {
+  color: var(--action-primary-hover);
+  font: var(--type-body-13-semibold);
+}
+.wcr-tag {
+  position: absolute;
+  top: 44px;
+  left: 24px;
+  padding: 4px 8px;
+  border-radius: var(--radius-full);
+  background: var(--bg-neutral);
+  color: var(--text-secondary);
+  font: var(--type-caption-12-semibold);
+}
+.wcr-tag[data-strength='CLEAR'] {
+  background: var(--action-primary-subtle);
+  color: var(--action-primary-pressed);
+}
+.wcr-sixty > h3 {
+  top: 76px;
+  font: var(--type-display-32-extrabold);
+}
+.wcr-sixty > p {
+  top: 124px;
+  font: var(--type-paragraph-14);
+  white-space: pre-line;
+}
+.wcr-sixty[data-typed='false'] > h3 {
+  top: 44px;
+  font: var(--type-title-26-bold);
+}
+.wcr-sixty[data-typed='false'] > p {
+  top: 128px;
+}
+.wcr-art {
+  position: absolute;
+  top: 30px;
+  left: 446px;
+  animation: wcw-rise 0.5s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+.wcr-sixty > .wcr-house {
+  top: 42px;
+}
+.wcr-sixty > .wcr-house > strong {
+  top: 70px;
+  color: var(--text-tertiary);
+  font: var(--type-display-60-extrabold);
+}
+.wcr-sixty > .wcr-stats {
+  top: 218px;
+  height: 90px;
+}
+.wcr-sixty dd {
+  margin-top: 4px;
+  font: var(--type-title-20-bold);
+}
+.wcr-sixty dd > span {
+  display: block;
+}
+.wcr-sixty dd[data-empty='true'] > span {
+  padding: 4px 0;
+  color: var(--text-secondary);
+  font: var(--type-body-13-medium);
+}
+.wcr-bar {
+  display: block;
+  width: 104px;
+  height: 6px;
+  margin: 4px auto 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--border-default);
+}
+.wcr-bar > b {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--border-selected-subtle);
+}
+.wcr-sixty .wcr-stats > :first-child dt {
+  color: var(--action-primary-hover);
+  font: var(--type-caption-12-semibold);
+}
+.wcr-sixty .wcr-stats > :first-child dd:not([data-empty='true']) {
+  color: var(--action-primary-hover);
+}
+.wcr-sixty .wcr-stats > :first-child .wcr-bar > b {
+  background: var(--action-primary);
+}
+.wcr-share {
+  position: absolute;
+  top: 28px;
+  right: -8px;
+  display: flex;
+  gap: 4px;
+}
+.wcr-share > button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-8);
+  background: none;
+  color: var(--text-secondary);
+  font: var(--type-body-13-semibold);
+  cursor: pointer;
+}
+.wcr-share svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (hover: hover) {
+  .wcr-share > button:hover {
+    background: var(--bg-neutral);
+  }
+}

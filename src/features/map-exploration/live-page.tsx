@@ -34,11 +34,18 @@ function subscribeCompact(notify: () => void) {
 const isCompact = () => window.matchMedia?.(compactQuery).matches ?? false;
 const retry = (attempt: number, error: Error) =>
   !(error instanceof MapApiError && error.status < 500) && attempt < 1;
+/** From a shared link; see `ExplorationPage`. */
+type WorldcupStart = {
+  startWorldcup?: boolean;
+  onWorldcupStarted?: () => void;
+};
 export function LiveExplorationPage({
   api = apiClient,
   createAdapter = createDefaultMapAdapter,
   mapStatusRenderer,
-}: {
+  startWorldcup,
+  onWorldcupStarted,
+}: WorldcupStart & {
   mapStatusRenderer?: ComponentType<MapStatusCardProps>;
   api?: ReturnType<typeof createMapApi>;
   createAdapter?: (data: ExplorationData) => MapAdapter;
@@ -83,6 +90,8 @@ export function LiveExplorationPage({
       mapStatusRenderer={mapStatusRenderer}
       catalogError={cities.isError}
       retryCatalog={() => void cities.refetch()}
+      startWorldcup={startWorldcup}
+      onWorldcupStarted={onWorldcupStarted}
     />
   );
 }
@@ -94,7 +103,9 @@ function LiveMap({
   catalogError,
   mapStatusRenderer,
   retryCatalog,
-}: {
+  startWorldcup,
+  onWorldcupStarted,
+}: WorldcupStart & {
   api: ReturnType<typeof createMapApi>;
   initial: ExplorationData;
   createAdapter: (data: ExplorationData) => MapAdapter;
@@ -181,6 +192,8 @@ function LiveMap({
     <MapBasisContext value={basis}>
       <ExplorationPage
         live
+        startWorldcup={startWorldcup}
+        onWorldcupStarted={onWorldcupStarted}
         adapter={adapter}
         data={data}
         source={sources.source}

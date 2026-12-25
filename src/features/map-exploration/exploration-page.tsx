@@ -73,6 +73,8 @@ export function ExplorationPage({
   statusContent,
   desktopMapOverlay,
   zonesSettled,
+  startWorldcup = false,
+  onWorldcupStarted,
 }: {
   adapter?: MapAdapter;
   source?: ExplorationSource;
@@ -88,6 +90,9 @@ export function ExplorationPage({
   }) => ReactNode;
   /** Live only: zones for the current range answered (or failed). See MapSurface. */
   zonesSettled?: boolean;
+  /** Opens the worldcup as soon as the page mounts, for a shared link. */
+  startWorldcup?: boolean;
+  onWorldcupStarted?: () => void;
 }) {
   const worldcupSource =
     providedWorldcupSource ??
@@ -107,8 +112,11 @@ export function ExplorationPage({
 
   const [worldcup, setWorldcup] = useState<{
     zone?: Zone;
-    origin: HTMLElement;
-  } | null>(null);
+    origin: HTMLElement | null;
+  } | null>(startWorldcup ? { origin: null } : null);
+  useEffect(() => {
+    if (startWorldcup) onWorldcupStarted?.();
+  }, [startWorldcup, onWorldcupStarted]);
   /** Counts the presses on a comparison that has a single complex; 0 hides. */
   const [alone, setAlone] = useState(0);
   useEffect(() => {

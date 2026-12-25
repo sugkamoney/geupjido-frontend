@@ -1,6 +1,6 @@
 # 월드컵 실제 API 구조와 검증
 
-> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.7 · 갱신: 2026-12-25
+> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.8 · 갱신: 2026-12-25
 
 제품 기준은 [월드컵 SDD](../product/specs/worldcup/README.md), 구현 선택의 근거는 [ADR-009](../history/ADR-009-worldcup-server-game-state.md)다. develop `0b545035` 기반의 지정 Orca worktree에서 FE만 변경했다. 코드 작성·수정은 100% AI다. 최초 인계는 구현·검증까지였고, 후속 사용자 요청으로 커밋·push·develop 대상 PR 생성까지 승인됐다. merge는 포함하지 않는다.
 
@@ -9,13 +9,16 @@
 - `api/contracts.ts`: 기존 지도 API 위치의 생성 `components` 타입을 재사용한다. 배포 OpenAPI의 월드컵 DTO는 required/null 표현이 부족해 `Required`와 실제 nullable 필드를 읽기 전용 BE 문서에 따라 보강한다. 생성 파일은 수정하지 않는다.
 - `api/validation.ts`: 모든 네트워크 JSON을 unknown으로 받아 카드(급지1.0~5.9)·고정10판·연속 확정 기록·다음 판·완료·좌우 합100 또는 비공개 null·진행 수·목록을 검증한다. 계약 오류는 예시값으로 복구하지 않는다. 카드의 `zoneId`·`regionCode`·`initialTier`는 서버가 이 값을 저장하기 전에 만든 게임에서 `null`이다. `initialTier`가 `null`이면 `zoneTier`로 대신하지 않는다.
 - `api/client.ts`: 상대 `/api/v1/worldcup`와 `credentials: 'include'`, `cache: 'no-store'`, AbortSignal을 사용한다. 서버 오류 메시지를 그대로 UI에 노출하지 않고 status/code를 구분한다. 요청 전·응답·JSON 해석 후 취소를 확인한다.
-- 30판·60판 결과(`GET /results/30`, `/results/60`)는 `api.result30`·`api.result60`으로 읽는다. 계산은 서버가 하고 프런트는 값끼리 맞는지만 확인한다. 30판은 `state`가 `READY`일 때만 `tendency`와 `alignedPercent`가 있다. 60판은 대표 유형이 있을 때만 이름·강도가 있고 이미지를 저장할 수 있으며, 지표는 입지·신축·대단지·가치 순서의 4개다. 화면에 쓰지 않는 유형별 점수(`types`)는 읽지 않는다. 아직 판이 모자라면 409 `RESULT_NOT_READY`, 오늘 기록이 없으면 404 `RESULT_NOT_FOUND`다. 이 값을 보여 주는 화면은 아직 없다.
+- 30판·60판 결과(`GET /results/30`, `/results/60`)는 `api.result30`·`api.result60`으로 읽는다. 계산은 서버가 하고 프런트는 값끼리 맞는지만 확인한다. 30판은 `state`가 `READY`일 때만 `tendency`와 `alignedPercent`가 있다. 60판은 대표 유형이 있을 때만 이름·강도가 있고 이미지를 저장할 수 있으며, 지표는 입지·신축·대단지·가치 순서의 4개다. 화면에 쓰지 않는 유형별 점수(`types`)는 읽지 않는다. 아직 판이 모자라면 409 `RESULT_NOT_READY`, 오늘 기록이 없으면 404 `RESULT_NOT_FOUND`다. 화면은 `results/`가 그린다.
 - `live-source.ts`: 실제 서버를 부르는 `WorldcupApi`를 화면에 넘긴다. 예시 데이터로 대신하지 않는다.
-- `fixture-api.ts`: 예시 경로(`/worldcup?scenario=`, `/map-exploration/fixtures`)가 쓰는 `WorldcupApi`다. 서버 계약과 같은 모양의 게임·진행·결과를 페이지 메모리에만 두고 서버를 부르지 않는다. 그래서 예시 경로도 실제와 같은 hook으로 움직이고, 권역 비교 시작 조건(단지 5곳)과 하루 60판 한도도 같다. 새로고침하면 처음으로 돌아간다. `scenario` 값은 `mixed`(기본)·`hidden`·`unavailable`·`failure`·`pending`·`sparse`·`long`과, 각 판을 고르기 직전에서 시작하는 `end10`·`end20`·`end30`·`end60`, 30판을 마친 `r30`, 60판을 마친 `r60`, 60판을 모두 넘겨 유형이 없는 `none`이다. 서버 계약에는 비율을 숨기는 이유가 하나뿐이라 `unavailable`은 `hidden`과 같게 보인다.
-- `source.ts`: 화면이 받는 `WorldcupSource`(`api`, 안내 문구, 예시 타임라인)를 정한다. `api`는 늘 있으므로 실제 경로인지는 `ExplorationPage`의 `live`로 구분한다. 예시 경로는 서버 타임라인을 읽지 않는다.
+- `fixture-api.ts`: 예시 경로(`/worldcup?scenario=`, `/map-exploration/fixtures`)가 쓰는 `WorldcupApi`다. 서버 계약과 같은 모양의 게임·진행·결과를 페이지 메모리에만 두고 서버를 부르지 않는다. 그래서 예시 경로도 실제와 같은 hook으로 움직이고, 권역 비교 시작 조건(단지 5곳)과 하루 60판 한도도 같다. 새로고침하면 처음으로 돌아간다. `scenario` 값은 `mixed`(기본)·`hidden`·`unavailable`·`failure`·`pending`·`sparse`·`long`과, 각 판을 고르기 직전에서 시작하는 `end10`·`end20`·`end30`·`end60`, 30판·60판 결과에서 시작하는 [결과 시나리오](#결과-예시-시나리오)다. 서버 계약에는 비율을 숨기는 이유가 하나뿐이라 `unavailable`은 `hidden`과 같게 보인다.
+- `source.ts`: 화면이 받는 `WorldcupSource`(`api`, 안내 문구, 예시 타임라인, 결과를 본 기록 `seen`)를 정한다. `api`는 늘 있으므로 실제 경로인지는 `ExplorationPage`의 `live`로 구분한다. 예시 경로는 서버 타임라인을 읽지 않는다.
 - `use-live-worldcup.ts`: 세션별 게임 snapshot, 일반/권역 scope, 제출 잠금, 불확실한 응답 복구, 피드백/다음 판 타이머, 날짜 경계를 소유한다. 실제 경로와 예시 경로가 함께 쓰는 하나뿐인 진행 hook이다.
 - `flow.ts`: 오늘 판 수로 다음 화면(`endAfter`), 지나가는 알림(`toastAfter`), 진행판의 목표와 10칸(`railGoal`, `railCells`)을 정하는 순수 함수다.
-- `seen-results.ts`: 오늘 30판·60판 결과를 보았는지 `localStorage`에 한국 날짜로 남긴다. 저장이 막히면 페이지 메모리에만 남긴다. 날짜는 서버가 준 값을 쓴다.
+- `seen-results.ts`: 오늘 30판·60판 결과를 보았는지 `localStorage`에 한국 날짜로 남긴다. 저장이 막히면 페이지 메모리에만 남긴다. 날짜는 서버가 준 값을 쓴다. 실제 경로는 `browserSeen`을, 예시 경로는 페이지 메모리만 쓰는 `createPageSeen`을 `WorldcupSource.seen`으로 넘긴다. 그래서 예시 주소는 새로고침할 때마다 같은 화면에서 시작하고 실제 기록을 건드리지 않는다.
+- `results/`: 30판·60판 결과다. `use-result.ts`가 결과를 읽고 다시 시도하며, `result-frame.tsx`가 제목과 불러오는 중·실패를, `thirty-result.tsx`와 `sixty-result.tsx`가 카드를 그린다. 카드는 응답만 받고 아무것도 계산하지 않는다(정수 반올림만 한다). 유형의 이름·설명·그림은 `personality.ts`에 있다.
+- `results/share-actions.tsx`, `results/share-image.ts`: [이미지 저장]과 [링크 복사]다. 이미지는 Canvas 2D로 1080×1920을 그린다. 글꼴(800 포함)과 그림을 먼저 불러온 뒤 그리므로 글꼴이 늦어도 다른 글꼴로 저장되지 않는다.
+- `start-link.ts`: 시작 링크 `/?worldcup=start`를 만들고 읽고 지운다. `LiveMapPage`가 `/`와 `/map-exploration`에서 읽어 `ExplorationPage`에 넘기고, 월드컵이 실제로 열린 뒤 `replace`로 이 값만 지운다. 다른 쿼리와 hash는 적힌 그대로 둔다.
 - `use-live-data.ts`, `live-data.tsx`: 진행·타임라인 읽기, scope별 취소, 오류·빈 목록·재시도, 타임라인 이동의 로컬 취소·오류 UI를 담당한다. 실제 상세 조회·이동의 권위와 최신 탐색 취소는 ExplorationPage가 소유한다. 페이지 성공 revision·재진입·1분 주기·window focus에서 재조회한다. 전체 선택5건 미만이면 타임라인 영역을 숨긴다.
 - `worldcup-dialog.tsx`: native dialog(열기·닫기·focus·Tab 순환·Escape)와 처음 설명을 맡고, 설명 뒤에는 진행 hook을 한 번만 만든다. 1101px 이상이면 `WorldcupWindow`, 아니면 `CompactPlay`를 그리므로 폭이 바뀌어도 게임을 다시 읽지 않는다.
 - `use-media.ts`: 새 창을 쓰는 폭(`min-width: 1101px`)과 reduced motion을 읽는다. 폭 기준은 이 파일 한 곳에만 둔다(CSS는 dialog가 붙인 `data-window`를 본다).
@@ -49,7 +52,41 @@ hook은 `{ reduced, stops }`를 받는다. `stops: false`면 위 6번처럼 10�
 
 판 수는 서버의 `completedRounds`(넘긴 판 포함)를 기준으로 하고, 게임 안에서는 저장된 기록 수를 더해 센다. `end`에서는 게임을 새로 시작하지 않는다. `proceed()`는 `feedback`에서는 남은 시간을 건너뛰고 `end`에서는 다음 대진을 부르며, 잇달아 불러도 한 번만 움직인다. `stops`는 진행 도중에 바뀌어도 되고, 그때 게임을 다시 읽지 않는다. 다만 `stops`만 바꿔서는 `end`를 벗어나지 않으므로, 창이 1100px 이하로 줄면 dialog가 `proceed()`도 부른다.
 
-`toast`는 다음 게임 내내 상태에 남는다. `RoundToast`가 2.6초를 재고, 폭이 바뀌어도 unmount되지 않게 dialog가 창 옆에 둔다. `end: 'sixty'`의 결과와 `SixtyBurst`는 아직 연결하지 않아 한도 안내를 보이고, `markSeen`도 부르지 않는다.
+`toast`는 다음 게임 내내 상태에 남는다. `RoundToast`가 2.6초를 재고, 폭이 바뀌어도 unmount되지 않게 dialog가 창 옆에 둔다.
+
+### 30판·60판 결과
+
+`end: 'thirty'`는 `ThirtyEnd`, `end: 'sixty'`는 `SixtyEnd`가 그린다. `SixtyEnd`는 그날 결과를 본 기록이 없으면 `SixtyBurst`(`60판 완료!`)부터 보인다. 두 화면 모두 서버 날짜(`state.date`)를 key로 써서 날짜가 바뀌면 새로 읽는다.
+
+- 본 기록은 결과 카드가 실제로 그려진 뒤 응답의 `date`로 남긴다. 불러오는 중이거나 실패하면 남기지 않는다.
+- 결과를 읽는 동안 화면이 사라지면 요청을 취소하고 늦은 응답을 버린다.
+- `RESULT_NOT_FOUND`(404)와 `RESULT_NOT_READY`(409)는 자정이 지난 경우일 수 있어 `play.expire()`를 부른다. `expire()`는 `/progress`를 다시 읽어 날짜가 바뀌었을 때만 안내와 함께 오늘 대진으로 간다. 날짜가 같거나 읽지 못하면 `false`를 돌려주고 결과 자리에 실패와 [다시 시도]를 보인다. 같은 날의 잘못된 응답 때문에 결과와 대진 사이를 되풀이하지 않게 하려는 것이다.
+- 1100px 이하로 줄면 결과를 읽는 중이어도 dialog가 `proceed()`를 불러 다음 대진이나 한도 안내로 간다. 이때도 본 기록은 결과를 그린 경우에만 남는다.
+- [이미지 저장]·[링크 복사]의 안내는 `play.say(text)`로 띄운다. `notice`와 같은 자리와 시간을 쓰고 매번 새 `id`라 같은 문구도 다시 보인다.
+- 링크 복사는 Clipboard API만 쓴다. 보안 연결이 아니거나 권한이 막히면 복사가 막혔다고 알린다.
+
+### 결과 예시 시나리오
+
+`/worldcup?scenario=<이름>`으로 연다. 값은 `fixture-results.ts`에 있다.
+
+| 이름 | 보이는 것 |
+|---|---|
+| `r30` | 30판 결과: 같은 쪽 |
+| `r30-mixed` | 30판 결과: 둘 다 |
+| `r30-different` | 30판 결과: 다른 쪽 |
+| `r30-few` | 30판 결과: 비교한 판 적음 |
+| `r30-no-comparable` | 30판 결과: 비교할 판 없음 |
+| `r30-skipped` | 30판 결과: 모두 넘김 |
+| `r60` | 60판 결과: 입지 근본파 |
+| `r60-new-build` | 60판 결과: 신축 개척파 |
+| `r60-large-complex` | 60판 결과: 대단지 안정파 |
+| `r60-hidden-value` | 60판 결과: 숨은 가치 발굴파 |
+| `r60-seoul` | 60판 결과: 서울 중심파 |
+| `r60-metro-area` | 60판 결과: 수도권 생활권파 |
+| `r60-early` | 60판 결과: `가장 가까운 유형` 꼬리표와 판이 모자란 지표 |
+| `none` | 60판 결과: 유형 없음 |
+
+`end30`과 `end60`은 마지막 판을 고르기 직전에서 시작하므로 `60판 완료!`까지 이어서 볼 수 있다.
 
 `ratio`는 되찾은 판에서 비어 있다(`undefined`). 서버가 비율을 숨긴 `hidden`과 구분해야 "고른 사람이 적어서"라고 잘못 말하지 않는다. `notice`는 고른 결과가 아니라 대진이 바뀐 이유를 알리는 새 창의 문구다. 올 때마다 `id`가 바뀌어 같은 문구도 새 요소로 그려지고, hook이 2.2초 뒤 지운다. 1100px 이하가 쓰는 `feedback`과 따로 두어 앞 선택의 2.4초 타이머가 안내를 지우지 않는다.
 
@@ -59,7 +96,7 @@ hook은 `{ reduced, stops }`를 받는다. `stops: false`면 위 6번처럼 10�
 
 ## 읽기·숫자·접근성
 
-My Picks는 페이지 메모리의 성공 확인 선택 수이고 넘김은 제외한다. 새로고침 시0으로 시작하며 전체 개인 이력을 복원하지 않는다. 서버 progress는 오늘 일반 선택+넘김 확정 판을 센다. 권역 비교가 성공해도 progress의 일반 수를 로컬 증가시키지 않고 재조회한다. 개인 리포트 API는 호출하지 않는다. 지도 급지·순위·유효표를 즉시 갱신했다고 표시하지 않는다.
+My Picks는 1100px 이하에만 있다. 페이지 메모리의 성공 확인 선택 수이고 넘김은 제외한다. 새로고침 시0으로 시작하며 전체 개인 이력을 복원하지 않는다. 서버 progress는 오늘 일반 선택+넘김 확정 판을 센다. 권역 비교가 성공해도 progress의 일반 수를 로컬 증가시키지 않고 재조회한다. 지도 급지·순위·유효표를 즉시 갱신했다고 표시하지 않는다.
 
 타임라인은 공개 최근20건이고 같은 쿠키의 mine을 `나`로 표시한다. 전체 목록5건 임계값과 권역 목록 빈 결과를 분리한다. API가 없는 급지·좌표를 만들지 않고, 상세 조회 실패에는 재선택을 안내한다. 필터 변경·응답 취소·목록 스크롤은 기존 shell 컨테이너를 유지한다.
 
@@ -111,6 +148,7 @@ PR10은 최종 재확인(2026-11-20)에도 OPEN이다. 부모의 ResizeObserver 
 | 1.5 | 2026-12-24 | 30판·60판 결과 API와 카드의 초기 급지·권역·지역 값 추가 |
 | 1.6 | 2026-12-24 | 예시 경로도 같은 진행 hook을 쓰도록 메모리 `WorldcupApi`로 교체, 10판마다 멈추는 단계 추가 |
 | 1.7 | 2026-12-25 | 1101px 이상 새 창(`window/`)과 기존 화면(`compact-play`) 분리, 폭 기준 `use-media`, 새 창에 `stops: true` 연결, 설명 키 `v1`·`v2` 분리와 보인 때 기록, 바뀐 대진 안내 `notice` 추가 |
+| 1.8 | 2026-12-25 | 30판·60판 결과(`results/`)와 이미지 저장·링크 복사, 시작 링크, 예시 경로와 나눈 본 기록, 결과 예시 시나리오 추가 |
 
 ## PR 제출
 
