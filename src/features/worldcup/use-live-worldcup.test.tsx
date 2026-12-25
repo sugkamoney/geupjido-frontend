@@ -718,3 +718,61 @@ it('still opens the sixty-round result when the last game cannot be read', async
   expect(result.current.state).toMatchObject({ end: 'sixty', done: 60 });
   expect(result.current.state.game).toBeUndefined();
 });
+
+it('gives the cards the initial tier the server sent and never fills a missing one', async () => {
+  const game = gameRecord();
+  game.matchups[0]!.left.initialTier = 4.45;
+  game.matchups[0]!.right.initialTier = null;
+  server(() => game);
+  const { result } = renderHook(() =>
+    useLiveWorldcup(api, undefined, success(), { reduced: true, stops: false }),
+  );
+  await waitFor(() => expect(result.current.state.phase).toBe('ready'));
+  expect(
+    result.current.state.match!.cards.map((card) => card.initialTier),
+  ).toEqual([4.45, null]);
+});
+it('leaves the ratio unknown for a pick found after a lost response', async () => {
+  let stored = gameRecord();
+  server((_path, init) => {
+    if (init.method === 'PUT') {
+      stored = gameRecord(1);
+      throw new TypeError('connection lost');
+    }
+    return stored;
+  });
+  const { result } = renderHook(() =>
+    useLiveWorldcup(api, undefined, success(), { reduced: true, stops: false }),
+  );
+  await waitFor(() => expect(result.current.state.phase).toBe('ready'));
+  act(() => result.current.choose(0));
+  await waitFor(() => expect(result.current.state.phase).toBe('failed'));
+  act(() => result.current.retry());
+  await waitFor(() => expect(result.current.state.phase).toBe('feedback'));
+  expect(result.current.state.ratio).toBeUndefined();
+});
+it('tells a changed match apart from the note of a pick', async () => {
+  let stored = gameRecord();
+  server((_path, init) => {
+    if (init.method !== 'PUT') return stored;
+    if (stored.nextRoundNumber === 1) {
+      stored = gameRecord(1);
+      return new Response('{"code":"VOTE_ALREADY_RECORDED"}', { status: 409 });
+    }
+    stored = { ...gameRecord(2), roundResult: hiddenRatio(2) };
+    return stored;
+  });
+  const { result } = renderHook(() =>
+    useLiveWorldcup(api, undefined, success(), { reduced: true, stops: false }),
+  );
+  await waitFor(() => expect(result.current.state.phase).toBe('ready'));
+  act(() => result.current.choose(0));
+  await waitFor(() => expect(result.current.state.match?.cursor).toBe(1));
+  expect(result.current.notice?.text).toBe(
+    '다른 요청으로 진행이 바뀌어 최신 대진을 불러왔어요.',
+  );
+  act(() => result.current.choose(0));
+  await waitFor(() => expect(result.current.state.phase).toBe('feedback'));
+  expect(result.current.feedback).toContain('담았어요');
+  expect(result.current.notice).toBeUndefined();
+});

@@ -420,6 +420,11 @@
       "value": "Bold"
     },
     {
+      "name": "font/extrabold",
+      "type": "STRING",
+      "value": "ExtraBold"
+    },
+    {
       "name": "blue/50",
       "type": "COLOR",
       "value": {
@@ -662,6 +667,13 @@
         "g": 0.07058823853731155,
         "b": 0.08627451211214066,
         "a": 0.6000000238418579
+      }
+    },
+    {
+      "name": "bg/subtle",
+      "type": "COLOR",
+      "value": {
+        "alias": "gray/50"
       }
     },
     {
@@ -943,6 +955,90 @@
       "line": {
         "unit": "PIXELS",
         "value": 18
+      }
+    },
+    {
+      "name": "Display/60 ExtraBold",
+      "font": {
+        "family": "Pretendard",
+        "style": "ExtraBold"
+      },
+      "size": 60,
+      "line": {
+        "unit": "PIXELS",
+        "value": 72
+      }
+    },
+    {
+      "name": "Display/44 ExtraBold",
+      "font": {
+        "family": "Pretendard",
+        "style": "ExtraBold"
+      },
+      "size": 44,
+      "line": {
+        "unit": "PIXELS",
+        "value": 56
+      }
+    },
+    {
+      "name": "Display/32 ExtraBold",
+      "font": {
+        "family": "Pretendard",
+        "style": "ExtraBold"
+      },
+      "size": 32,
+      "line": {
+        "unit": "PIXELS",
+        "value": 40
+      }
+    },
+    {
+      "name": "Title/26 Bold",
+      "font": {
+        "family": "Pretendard",
+        "style": "Bold"
+      },
+      "size": 26,
+      "line": {
+        "unit": "PIXELS",
+        "value": 36
+      }
+    },
+    {
+      "name": "Title/24 Bold",
+      "font": {
+        "family": "Pretendard",
+        "style": "Bold"
+      },
+      "size": 24,
+      "line": {
+        "unit": "PIXELS",
+        "value": 30
+      }
+    },
+    {
+      "name": "Body/15 Bold",
+      "font": {
+        "family": "Pretendard",
+        "style": "Bold"
+      },
+      "size": 15,
+      "line": {
+        "unit": "PIXELS",
+        "value": 22
+      }
+    },
+    {
+      "name": "Body/14 Bold",
+      "font": {
+        "family": "Pretendard",
+        "style": "Bold"
+      },
+      "size": 14,
+      "line": {
+        "unit": "PIXELS",
+        "value": 20
       }
     }
   ],

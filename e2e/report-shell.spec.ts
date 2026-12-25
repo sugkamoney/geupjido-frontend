@@ -15,6 +15,7 @@ import {
   weeklyReportDetailFixtures,
   weeklyReportListFixtures,
 } from '../src/features/weekly-report/fixtures';
+import { passIntroduction, worldcupUi } from './helpers/worldcup-ui';
 
 const { latest } = weeklyReportDetailFixtures;
 // Point the published rows at the synthetic map catalog served below.
@@ -273,11 +274,9 @@ test.describe('desktop report panel', () => {
 
     const compare = panel.getByRole('button', { name: '비교하러 가기' });
     await compare.click();
-    const intro = page.getByRole('button', { name: '시작하기', exact: true });
     const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
-    if (await intro.isVisible()) await intro.click();
-    await expect(dialog.locator('.worldcup-card')).toHaveCount(2);
+    await passIntroduction(page);
+    await expect(worldcupUi(page, false).cards).toHaveCount(2);
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(compare).toBeFocused();

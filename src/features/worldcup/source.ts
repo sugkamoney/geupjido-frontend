@@ -12,6 +12,8 @@ export type MatchCard = {
   /** The zone to open from a timeline row. Only the example route sets it. */
   navigationZone?: Zone;
   contractDate?: string;
+  /** Set for game cards. `null` when the server has no initial tier. */
+  initialTier?: number | null;
   apartment: Apartment;
 };
 export type Match = {

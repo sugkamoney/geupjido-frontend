@@ -1,0 +1,1103 @@
+/* The worldcup window from 1101px. Lengths are the Figma window (1048 × 640). */
+.wcw-stage {
+  position: relative;
+}
+/* Up to 1100px only the compact play shows, laid out as if alone. */
+.wcw-stage[data-window='false'] {
+  display: contents;
+}
+.wcw-stage[data-window='false'] > .wcw-toast {
+  display: none;
+}
+.wcw {
+  position: relative;
+  width: 1048px;
+  height: 640px;
+  overflow: hidden;
+  border-radius: var(--radius-12);
+  background: var(--bg-surface);
+  /* Figma Shadow/Float: the same values are named Float 2 here. */
+  box-shadow: var(--shadow-float-2);
+  color: var(--text-primary);
+  word-break: keep-all;
+}
+.wcw h2:focus-visible {
+  outline: none;
+}
+.wcw-close {
+  position: absolute;
+  top: 20px;
+  left: 996px;
+}
+.wcw-close .ui-close-default {
+  display: none;
+}
+.wcw-close .ui-close-active {
+  display: flex;
+}
+
+/* The left rail. */
+.wcw-rail {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 264px;
+  background: var(--bg-panel);
+}
+.wcw-rail > strong {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  font: var(--type-body-17-bold);
+}
+.wcw-rail > p {
+  position: absolute;
+  top: 48px;
+  left: 20px;
+  width: 224px;
+  font: var(--type-caption-12-medium);
+}
+.wcw-set {
+  position: absolute;
+  top: 88px;
+  left: 20px;
+  width: 224px;
+  height: 132px;
+  padding: 16px;
+  border-radius: var(--radius-12);
+  background: var(--bg-surface);
+}
+.wcw-cells {
+  display: grid;
+  grid-template-columns: repeat(5, 32px);
+  justify-content: space-between;
+  row-gap: 8px;
+}
+.wcw-cells > span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-8);
+  background: var(--bg-subtle);
+  color: var(--action-primary-hover);
+  font: var(--type-body-13-bold);
+}
+.wcw-cells > [data-state='picked'] {
+  background: var(--action-primary);
+}
+.wcw-cells > [data-state='skipped'] {
+  background: var(--bg-neutral);
+}
+.wcw-cells > [data-state='skipped']::before {
+  content: '';
+  width: 11px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--text-secondary);
+}
+.wcw-cells > [data-state='current'] {
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 2px var(--action-primary);
+}
+.wcw-cells svg {
+  fill: none;
+  stroke: var(--text-on-action);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wcw-cells > [data-new='true'] {
+  animation: wcw-pop 0.42s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.wcw-cells[data-wave='true'] > span {
+  animation: wcw-wave 0.42s ease-in-out calc(var(--i) * 45ms) both;
+}
+.wcw-count {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  color: var(--action-primary-hover);
+  font: var(--type-body-14-bold);
+}
+.wcw-goal {
+  position: absolute;
+  top: 524px;
+  left: 20px;
+  width: 224px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--type-body-13-semibold);
+}
+.wcw-goal > svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wcw-goal > small {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font: var(--type-body-13-medium);
+}
+.wcw-goal > i {
+  position: absolute;
+  top: 28px;
+  left: 0;
+  width: 224px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-4);
+  background: var(--border-default);
+}
+.wcw-goal b {
+  display: block;
+  height: 8px;
+  border-radius: var(--radius-4);
+  background: var(--action-primary);
+  transition: width 0.4s ease-out;
+}
+
+/* The right side: 48px from the rail and from the edge of the window. */
+.wcw-main {
+  position: absolute;
+  top: 84px;
+  left: 312px;
+  width: 688px;
+  height: 486px;
+}
+.wcw-main > h2 {
+  margin: 0;
+  font: var(--type-title-24-bold);
+  white-space: nowrap;
+}
+.wcw-sub {
+  position: absolute;
+  top: 34px;
+  left: 0;
+  margin: 0;
+  font: var(--type-body-13-medium);
+  white-space: nowrap;
+}
+.wcw-match {
+  position: absolute;
+  top: 86px;
+  left: 0;
+  width: 688px;
+  height: 320px;
+  animation: wcw-enter 0.26s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.wcw-match[data-leaving='true'] > .wcw-vs {
+  opacity: 0;
+}
+.wcw[data-motion='leave'] .wcw-match {
+  animation: wcw-leave 0.18s ease-in both;
+}
+.wcw-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 320px;
+  height: 320px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-12);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font: var(--type-body-13-medium);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.18s ease-out,
+    background-color 0.18s,
+    box-shadow 0.18s,
+    opacity 0.25s;
+}
+.wcw-card + .wcw-card {
+  left: 368px;
+}
+.wcw-card b {
+  color: var(--text-primary);
+}
+.wcw-card[aria-disabled='true'] {
+  cursor: default;
+}
+.wcw-zone {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wcw-zone b {
+  font: var(--type-body-15-semibold);
+}
+.wcw-name {
+  position: absolute;
+  top: 46px;
+  left: 20px;
+  width: 276px;
+  overflow: hidden;
+  color: var(--text-primary);
+  font: var(--type-title-26-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wcw-price {
+  position: absolute;
+  top: 162px;
+  left: 20px;
+}
+.wcw-price b {
+  display: block;
+  font: var(--type-title-26-bold);
+}
+.wcw-house {
+  position: relative;
+  display: block;
+  width: 128px;
+  height: 150px;
+  color: var(--text-primary);
+  text-align: center;
+  --house: var(--map-grade-1);
+}
+.wcw-house > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wcw-house-base {
+  /* A picture colour of the worldcup assets, not a token. */
+  fill: #d3dce7;
+}
+.wcw-house-fill {
+  fill: var(--house);
+  transition: opacity 0.28s;
+}
+.wcw-house[data-tone='unknown'] .wcw-house-fill {
+  opacity: 0;
+}
+.wcw-house[data-tone='2'] {
+  --house: var(--map-grade-2);
+}
+.wcw-house[data-tone='3'] {
+  --house: var(--map-grade-3);
+}
+.wcw-house[data-tone='4'] {
+  --house: var(--map-grade-4);
+}
+.wcw-house[data-tone='5'] {
+  --house: var(--map-grade-5);
+}
+.wcw-card .wcw-house {
+  position: absolute;
+  top: 98px;
+  left: 172px;
+  transition: transform 0.32s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.wcw-card[data-revealed='true'] .wcw-house {
+  transform: translateY(-10px);
+}
+.wcw-unknown {
+  position: absolute;
+  inset: 40px 0 auto;
+  color: var(--text-tertiary);
+  font: var(--type-display-60-extrabold);
+}
+.wcw-tier {
+  position: absolute;
+  inset: 33px 0 auto;
+  font: var(--type-body-13-semibold);
+}
+.wcw-tier b {
+  display: block;
+  font: var(--type-display-44-extrabold);
+}
+.wcw-facts {
+  position: absolute;
+  top: 234px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  width: 296px;
+  height: 74px;
+  border-radius: var(--radius-8);
+  background: var(--bg-surface);
+  font: var(--type-caption-12-medium);
+}
+.wcw-facts > span {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+.wcw-facts > span + span {
+  border-left: 1px solid var(--border-default);
+}
+.wcw-facts b {
+  display: block;
+  margin-top: 2px;
+  font: var(--type-body-17-bold);
+}
+.wcw-ratio {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  padding: 4px 12px;
+  border-radius: var(--radius-8);
+  background: var(--bg-surface);
+  font: var(--type-body-15-bold);
+  animation: wcw-pop 0.42s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.wcw-card[data-picked='true'] {
+  background: var(--bg-selected-subtle);
+  box-shadow: 0 0 0 2px var(--border-selected-subtle);
+}
+.wcw-card[data-picked='true'] .wcw-ratio {
+  background: var(--action-primary);
+  color: var(--text-on-action);
+}
+.wcw-card[data-picked='true'] .wcw-facts > span + span {
+  border-color: var(--border-brand);
+}
+.wcw-card[data-dimmed='true'] {
+  opacity: 0.45;
+}
+.wcw-vs {
+  position: absolute;
+  top: 149px;
+  left: 320px;
+  width: 48px;
+  color: var(--text-secondary);
+  font: var(--type-body-15-bold);
+  text-align: center;
+  transition: opacity 0.15s;
+}
+.wcw-note {
+  position: absolute;
+  bottom: 14px;
+  left: 0;
+  max-width: 456px;
+  margin: 0;
+  font: var(--type-body-13-medium);
+}
+.wcw-message {
+  position: absolute;
+  top: 86px;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 688px;
+  height: 320px;
+  text-align: center;
+}
+.wcw-message p {
+  margin: 0;
+  font: var(--type-body-15-medium);
+}
+.wcw-button {
+  position: absolute;
+  top: 438px;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 200px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-8);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font: var(--type-body-15-semibold);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.15s,
+    background-color 0.15s,
+    opacity 0.2s;
+}
+.wcw-button > svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wcw-button[data-tone='primary'] {
+  background: var(--action-primary);
+  color: var(--text-on-action);
+}
+.wcw-button[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (hover: hover) {
+  .wcw-card[aria-disabled='false']:hover {
+    background: var(--bg-hover);
+  }
+  .wcw-card[aria-disabled='false']:hover .wcw-house {
+    transform: translateY(-6px);
+  }
+  .wcw-button:not([aria-disabled='true']):hover {
+    background: var(--bg-neutral);
+  }
+  .wcw-button[data-tone='primary']:hover {
+    background: var(--action-primary-hover);
+  }
+}
+.wcw-card[aria-disabled='false']:active {
+  transform: scale(0.975);
+}
+.wcw-button:not([aria-disabled='true']):active {
+  transform: scale(0.98);
+}
+/* A short dark notice, inside the window or over the page. */
+.worldcup-say {
+  position: absolute;
+  z-index: 5;
+  bottom: 24px;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 0;
+  pointer-events: none;
+}
+.worldcup-say[data-page='true'] {
+  position: fixed;
+  z-index: 400;
+  bottom: 48px;
+}
+.worldcup-say > span {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-full);
+  background: var(--bg-inverse);
+  color: var(--text-on-action);
+  font: var(--type-body-14-semibold);
+  white-space: nowrap;
+  animation: wcw-say 2.2s both;
+}
+
+/* The three steps of the explanation, across the whole window. */
+.wcw-intro {
+  position: absolute;
+  inset: 0;
+}
+.wcw-intro h2 {
+  position: absolute;
+  top: 84px;
+  left: 124px;
+  width: 800px;
+  margin: 0;
+  font: var(--type-title-26-bold);
+  text-align: center;
+}
+.wcw-intro-body {
+  position: absolute;
+  top: 164px;
+  left: 124px;
+  width: 800px;
+  margin: 0;
+  color: var(--text-secondary);
+  font: var(--type-body-14-regular);
+  text-align: center;
+}
+.wcw-dots {
+  position: absolute;
+  top: 490px;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+.wcw-dots > i {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--border-default);
+  transition: width 0.2s;
+}
+.wcw-dots > [data-on='true'] {
+  width: 24px;
+  background: var(--action-primary);
+}
+.wcw-intro .wcw-button {
+  top: 522px;
+  left: 364px;
+  width: 320px;
+}
+.wcw-map-art {
+  position: absolute;
+  top: 220px;
+  left: 164px;
+  overflow: visible;
+}
+.wcw-map-left {
+  animation: wcw-map-left 8s linear infinite;
+}
+.wcw-map-right {
+  opacity: 0;
+  animation: wcw-map-right 8s linear infinite;
+}
+.wcw-map-zones > path {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 12;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wcw-map-1 8s ease-out var(--d) infinite backwards;
+}
+.wcw-map-zones[data-pick='2'] > path {
+  animation-name: wcw-map-2;
+}
+.wcw-map-zones[data-pick='3'] > path {
+  animation-name: wcw-map-3;
+}
+.wcw-examples {
+  position: absolute;
+  top: 218px;
+  left: 256px;
+  width: 536px;
+  height: 240px;
+}
+.wcw-examples > span {
+  position: absolute;
+  top: 109px;
+  left: 240px;
+  width: 56px;
+  color: var(--text-secondary);
+  font: var(--type-body-15-bold);
+  text-align: center;
+}
+.wcw-example {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 240px;
+  height: 240px;
+  overflow: hidden;
+  border-radius: var(--radius-12);
+  background: var(--bg-subtle);
+}
+.wcw-example[data-picked='true'] {
+  right: auto;
+  left: 0;
+  background: var(--bg-selected-subtle);
+  box-shadow: 0 0 0 2px var(--border-selected-subtle);
+}
+.wcw-example > span:first-child {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  color: var(--text-secondary);
+  font: var(--type-body-13-medium);
+}
+.wcw-example b {
+  color: var(--text-primary);
+  font: var(--type-body-13-semibold);
+}
+.wcw-example > strong {
+  position: absolute;
+  top: 44px;
+  left: 20px;
+  font: var(--type-title-20-bold);
+  white-space: nowrap;
+}
+.wcw-example > i {
+  position: absolute;
+  top: 188px;
+  left: 20px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background: var(--action-primary);
+}
+.wcw-example > i path {
+  fill: none;
+  stroke: var(--text-on-action);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wcw-example .wcw-house {
+  position: absolute;
+  top: 119px;
+  left: 116px;
+  width: 104px;
+  height: 122px;
+  color: var(--text-tertiary);
+  font: var(--type-display-44-extrabold);
+  animation: wcw-rise 0.5s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+.wcw-example .wcw-house > span {
+  position: absolute;
+  inset: 34px 0 auto;
+}
+.wcw-example[data-picked='true'] .wcw-house {
+  color: var(--text-on-action);
+}
+.wcw-example[data-picked='true'] .wcw-house-base {
+  fill: var(--border-selected-subtle);
+}
+.wcw-type {
+  position: absolute;
+  top: 218px;
+  left: 324px;
+  width: 400px;
+  height: 248px;
+  overflow: hidden;
+  border-radius: var(--radius-12);
+  background: var(--bg-subtle);
+  animation: wcw-card-pop 0.6s ease-out 0.25s backwards;
+}
+.wcw-type > span {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  color: var(--action-primary-hover);
+  font: var(--type-body-13-semibold);
+}
+.wcw-type > strong {
+  position: absolute;
+  top: 44px;
+  left: 20px;
+  font: var(--type-display-32-extrabold);
+}
+.wcw-type > p {
+  position: absolute;
+  top: 92px;
+  left: 20px;
+  margin: 0;
+  color: var(--text-secondary);
+  font: var(--type-body-13-medium);
+}
+.wcw-type > img {
+  position: absolute;
+  top: 10px;
+  left: 204px;
+  width: 176px;
+  height: 152px;
+  animation: wcw-rise 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) 0.5s backwards;
+}
+.wcw-type > .wcw-facts {
+  top: 162px;
+  width: 376px;
+  color: var(--text-secondary);
+}
+.wcw-type .wcw-facts b {
+  color: var(--text-primary);
+}
+.wcw-type .wcw-facts > :first-child b {
+  color: var(--action-primary-hover);
+}
+
+/* The screens after a finished set. */
+.wcw-set-art,
+.wcw-party-art {
+  position: absolute;
+  top: 83px;
+  left: 0;
+  overflow: visible;
+}
+.wcw-party-art {
+  top: -16px;
+}
+.wcw-set-house,
+.wcw-party-house {
+  position: absolute;
+  top: 111px;
+  left: 295px;
+  width: 100px;
+  height: 117px;
+  transform-origin: 50% 100%;
+  animation: wcw-big-pop 0.5s cubic-bezier(0.3, 1.2, 0.5, 1) backwards;
+}
+.wcw-party-house {
+  top: 94px;
+  left: 284px;
+  width: 120px;
+  height: 141px;
+}
+.wcw-draw {
+  fill: none;
+  stroke: var(--text-on-action);
+  stroke-width: 14;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 90;
+  animation: wcw-draw 0.35s ease-out 0.4s backwards;
+}
+.wcw-burst > * {
+  transform: rotate(var(--r));
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wcw-confetti 2.1s linear var(--d) backwards;
+}
+.wcw-toot {
+  transform-origin: 0 0;
+  animation: wcw-toot 1.8s ease-out 0.15s backwards;
+}
+.wcw-main > .wcw-end-title {
+  position: absolute;
+  top: 241px;
+  left: 0;
+  width: 688px;
+  font: var(--type-display-44-extrabold);
+  text-align: center;
+  animation: wcw-big-pop 0.45s cubic-bezier(0.3, 1.2, 0.5, 1) 0.2s backwards;
+}
+.wcw-party > .wcw-end-title {
+  top: 254px;
+}
+.wcw-end-text {
+  position: absolute;
+  top: 305px;
+  left: 0;
+  width: 688px;
+  margin: 0;
+  color: var(--text-secondary);
+  font: var(--type-body-14-regular);
+  text-align: center;
+}
+.wcw-party > .wcw-end-text {
+  top: 320px;
+}
+.wcw-countdown {
+  position: absolute;
+  top: 450px;
+  left: 0;
+  width: 688px;
+  margin: 0;
+  color: var(--action-primary-hover);
+  font: var(--type-body-13-semibold);
+  text-align: center;
+}
+.wcw-countdown-bar {
+  position: absolute;
+  top: 478px;
+  left: 148px;
+  width: 393px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-4);
+  background: var(--border-default);
+}
+.wcw-countdown-bar > b {
+  display: block;
+  height: 8px;
+  border-radius: var(--radius-4);
+  background: var(--action-primary);
+  transform-origin: 0 50%;
+  animation: wcw-countdown 3s linear both;
+}
+.wcw-toast {
+  position: absolute;
+  z-index: 3;
+  top: 24px;
+  left: 312px;
+  display: flex;
+  justify-content: center;
+  width: 688px;
+  pointer-events: none;
+}
+.wcw-toast > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px 0 12px;
+  border-radius: var(--radius-full);
+  background: var(--bg-selected-subtle);
+  color: var(--text-secondary);
+  font: var(--type-body-13-medium);
+  white-space: nowrap;
+  animation: wcw-toast 2.5s cubic-bezier(0.3, 1, 0.4, 1) both;
+}
+.wcw-toast b {
+  color: var(--text-primary);
+  font: var(--type-body-15-bold);
+}
+.wcw-toast-house {
+  width: 22px;
+  height: 26px;
+}
+.wcw-toast .wcw-draw {
+  stroke-width: 17;
+  animation: none;
+}
+@keyframes wcw-enter {
+  from {
+    opacity: 0;
+    transform: translateX(70px);
+  }
+}
+@keyframes wcw-leave {
+  to {
+    opacity: 0;
+    transform: translateX(-70px);
+  }
+}
+@keyframes wcw-pop {
+  0% {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes wcw-wave {
+  50% {
+    transform: translateY(-9px) scale(1.06);
+  }
+}
+@keyframes wcw-say {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  9%,
+  91% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes wcw-toast {
+  0% {
+    opacity: 0;
+    transform: translateY(-54px);
+  }
+  10% {
+    opacity: 1;
+    transform: translateY(5px);
+  }
+  16%,
+  86% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: ease-in;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-54px);
+  }
+}
+@keyframes wcw-big-pop {
+  0% {
+    transform: scale(0);
+  }
+  60% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes wcw-draw {
+  from {
+    stroke-dashoffset: 90;
+  }
+}
+@keyframes wcw-confetti {
+  0% {
+    transform: translate(var(--x), var(--y)) rotate(0deg) scale(0);
+    animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1);
+  }
+  38% {
+    transform: translate(0, -72px) rotate(calc(var(--r) + 420deg)) scale(1.15);
+    animation-timing-function: ease-in-out;
+  }
+  60% {
+    transform: translate(12px, -44px) rotate(calc(var(--r) + 250deg));
+    animation-timing-function: ease-in-out;
+  }
+  80% {
+    transform: translate(-9px, -18px) rotate(calc(var(--r) + 100deg));
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: rotate(var(--r));
+  }
+}
+@keyframes wcw-toot {
+  0% {
+    transform: scale(0);
+  }
+  22% {
+    transform: scale(1.08);
+  }
+  30%,
+  38% {
+    transform: none;
+  }
+  44% {
+    transform: scale(1.14, 1.08);
+  }
+  54%,
+  60% {
+    transform: none;
+  }
+  66% {
+    transform: scale(1.14, 1.08);
+  }
+  78%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes wcw-countdown {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes wcw-rise {
+  from {
+    transform: translateY(36px);
+  }
+}
+@keyframes wcw-card-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(48px) scale(0.4);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.06);
+  }
+  78% {
+    transform: translateY(2px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes wcw-map-1 {
+  0%,
+  12% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  16% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  19%,
+  94% {
+    opacity: 1;
+    transform: none;
+  }
+  98%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes wcw-map-2 {
+  0%,
+  39% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  43% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  46%,
+  94% {
+    opacity: 1;
+    transform: none;
+  }
+  98%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes wcw-map-3 {
+  0%,
+  65% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  69% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  72%,
+  94% {
+    opacity: 1;
+    transform: none;
+  }
+  98%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes wcw-map-left {
+  0%,
+  3% {
+    opacity: 0;
+  }
+  5%,
+  27% {
+    opacity: 1;
+  }
+  29%,
+  56% {
+    opacity: 0;
+  }
+  58%,
+  94% {
+    opacity: 1;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes wcw-map-right {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  32%,
+  53% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+/* Only the three-second bar still moves: it shows when the screen leaves. */
+@media (prefers-reduced-motion: reduce) {
+  .wcw,
+  .wcw *:not(.wcw-countdown-bar > b),
+  .wcw-toast *,
+  .worldcup-say > span {
+    animation: none !important;
+    transition: none !important;
+  }
+}

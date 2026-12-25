@@ -1,7 +1,19 @@
 export type Ratio =
   { kind: 'visible'; values: readonly [number, number] } | { kind: 'hidden' };
-export function progressDelay(ratio: Ratio, reduced: boolean) {
-  return ratio.kind === 'visible' && !reduced ? 1100 : 600;
+/** How long a pick stays on screen. `window` is the desktop window. */
+export function progressDelay(
+  ratio: Ratio | undefined,
+  reduced: boolean,
+  window = false,
+) {
+  if (reduced) return 600;
+  const visible = ratio?.kind === 'visible';
+  if (window) return visible ? 700 : 450;
+  return visible ? 1100 : 600;
+}
+/** The type size that keeps a name `width`px wide at 26px on one line. */
+export function fitName(width: number, room: number) {
+  return Math.max(17, Math.min(26, Math.floor((26 * room) / width)));
 }
 function endsWithFinalConsonant(name: string) {
   const code = name.charCodeAt(name.length - 1);

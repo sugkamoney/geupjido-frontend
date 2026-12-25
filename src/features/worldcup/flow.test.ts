@@ -31,6 +31,14 @@ it.each([
 ])('after %i rounds the rail counts toward %s', (done, label, value) => {
   expect(railGoal(done)).toEqual({ label, value, total: 30 });
 });
+it('keeps the thirtieth pick on the first goal until the match leaves', () => {
+  expect(railGoal(30, true)).toEqual({
+    label: '30판 결과까지',
+    value: 30,
+    total: 30,
+  });
+  expect(railGoal(31, true)).toEqual(railGoal(31));
+});
 it('fills ten rail cells from the picks, skips and next round of the game', () => {
   const game = gameRecord(2);
   game.skips = [{ roundNumber: 3, skippedAt: '2026-11-20T01:00:00Z' }];

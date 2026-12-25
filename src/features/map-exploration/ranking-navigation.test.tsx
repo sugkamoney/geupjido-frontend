@@ -103,7 +103,15 @@ const detailRecord = {
   },
 };
 const zoneB = { ...detailRecord.zone, id: 'zone-b', name: '두 번째 상세' };
-const detailB = { ...detailRecord, zone: zoneB };
+/** Two complexes: a single one has nothing to compare and opens no worldcup. */
+const detailB = {
+  ...detailRecord,
+  zone: { ...zoneB, complexCount: 2 },
+  complexes: ['complex-b1', 'complex-b2'].map((id) => ({
+    ...baseDetail.complexes[0]!,
+    id,
+  })),
+};
 const rankingRow = {
   zoneId: detailRecord.zone.id,
   name: '지도 밖 랭킹 권역',

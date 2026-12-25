@@ -14,6 +14,8 @@ import { endAfter, toastAfter, type WorldcupEnd } from './flow';
 import { hasSeen } from './seen-results';
 import type { Choice, Match, MatchCard } from './source';
 import { objectParticle, progressDelay, type Ratio } from './model';
+export const DAILY_LIMIT_MESSAGE =
+  '오늘 일반 월드컵을 모두 마쳤어요. 한국 시간 자정부터 다시 참여할 수 있어요.';
 export type WorldcupState = {
   phase:
     | 'loading'
@@ -66,6 +68,7 @@ function gameCard(card: GameCard, scope?: string): MatchCard {
       live: true,
     },
     contractDate: card.representativeSale.contractDate,
+    initialTier: card.initialTier,
   };
 }
 export function gameMatch(
@@ -95,16 +98,23 @@ const isError = (e: unknown, status: number, code?: string) =>
   e instanceof WorldcupApiError &&
   e.status === status &&
   (!code || e.code === code);
+/** As long as `wcw-say` in window.css. */
+const NOTICE_MS = 2200;
+export type WorldcupPlay = ReturnType<typeof useLiveWorldcup>;
 export function useLiveWorldcup(
   api: WorldcupApi,
   zoneId: string | undefined,
   onSuccess: (match: Match, choice: Choice) => void,
-  /** `stops`: show an `end` after a set instead of going on to the next game. */
+  /**
+   * `stops`: the desktop window. It shows an `end` after a set instead of going
+   * on to the next game, and leaves a pick on screen for a shorter time.
+   */
   { reduced, stops }: { reduced: boolean; stops: boolean },
   onRefresh?: () => void,
 ) {
   const [state, setState] = useState<WorldcupState>({ phase: 'loading' }),
-    [feedback, setFeedback] = useState('');
+    [feedback, setFeedback] = useState(''),
+    [notice, setNotice] = useState<{ id: number; text: string }>();
   const latest = useRef({ onSuccess, reduced, stops, onRefresh });
   useEffect(() => {
     latest.current = { onSuccess, reduced, stops, onRefresh };
@@ -124,13 +134,20 @@ export function useLiveWorldcup(
       loadedDate = koreanDate();
     let request: AbortController | undefined,
       advance: ReturnType<typeof setTimeout> | undefined,
-      reset: ReturnType<typeof setTimeout> | undefined;
+      reset: ReturnType<typeof setTimeout> | undefined,
+      hush: ReturnType<typeof setTimeout> | undefined;
     let uncertain:
       { game: Game; round: number; choice: Choice; match: Match } | undefined;
     /** Today's rounds before the current game; unknown when not read. */
     let before: number | undefined, toast: WorldcupState['toast'];
     /** What `proceed` does now; taken once so a second call does nothing. */
     let next: (() => void) | undefined;
+    let notices = 0;
+    const announce = (text: string) => {
+      setNotice({ id: ++notices, text });
+      clearTimeout(hush);
+      hush = setTimeout(() => setNotice(undefined), NOTICE_MS);
+    };
     const put = (value: WorldcupState) =>
       setState({
         ...value,
@@ -177,8 +194,7 @@ export function useLiveWorldcup(
       if (isError(e, 429, 'DAILY_GAME_LIMIT_REACHED'))
         put({
           phase: 'limit',
-          message:
-            '오늘 일반 월드컵을 모두 마쳤어요. 한국 시간 자정부터 다시 참여할 수 있어요.',
+          message: DAILY_LIMIT_MESSAGE,
         });
       else if (isError(e, 409, 'GAME_UNAVAILABLE'))
         put({ phase: 'empty', message: '비교할 단지가 아직 부족해요.' });
@@ -341,8 +357,10 @@ export function useLiveWorldcup(
       game = value;
       uncertain = undefined;
       const result = value.roundResult;
-      const ratio: Ratio =
-        !recovered && result?.available
+      // A recovered pick has no round result, so its ratio stays unknown.
+      const ratio: Ratio | undefined = recovered
+        ? undefined
+        : result?.available
           ? {
               kind: 'visible',
               values: [result.leftPercent!, result.rightPercent!],
@@ -352,6 +370,7 @@ export function useLiveWorldcup(
       const picked = choice === 'skip' ? undefined : match.cards[choice];
       const name =
         match.kind === 'zone' ? picked?.zone.name : picked?.apartment.name;
+      setNotice(undefined);
       setFeedback(
         name
           ? `‘${name}’${objectParticle(name)} 담았어요`
@@ -379,7 +398,7 @@ export function useLiveWorldcup(
       });
       advance = setTimeout(
         () => next?.(),
-        progressDelay(ratio, latest.current.reduced),
+        progressDelay(ratio, latest.current.reduced, latest.current.stops),
       );
     };
     /** After the tenth round: an end screen, or straight on to the next game. */
@@ -403,6 +422,7 @@ export function useLiveWorldcup(
       if (!valid(signal)) return;
       latest.current.onRefresh?.();
       setFeedback(message);
+      announce(message);
     };
     const send = async (choice: Choice, match: Match, signal: AbortSignal) => {
       if (!game) return;
@@ -541,6 +561,7 @@ export function useLiveWorldcup(
     queueMicrotask(() => {
       if (alive) {
         setFeedback('');
+        setNotice(undefined);
         void load();
       }
     });
@@ -550,6 +571,7 @@ export function useLiveWorldcup(
       request?.abort();
       clearTimeout(advance);
       clearTimeout(reset);
+      clearTimeout(hush);
       actions.current = {
         choose: () => {},
         retry: () => {},
@@ -561,6 +583,8 @@ export function useLiveWorldcup(
   return {
     state,
     feedback,
+    /** Why the match changed, for a short time; every one has a new `id`. */
+    notice,
     choose: (choice: Choice) => actions.current.choose(choice),
     retry: () => actions.current.retry(),
     alternative: (id: string) => actions.current.alternative(id),

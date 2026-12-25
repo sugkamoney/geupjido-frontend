@@ -15,12 +15,16 @@ export function endAfter(done: number): WorldcupEnd | null {
 export function toastAfter(done: number): 20 | 40 | 50 | null {
   return done === 20 || done === 40 || done === 50 ? done : null;
 }
-export function railGoal(done: number): {
+/** `picked`: the last pick is still on screen, so 30 fills the first goal. */
+export function railGoal(
+  done: number,
+  picked = false,
+): {
   label: string;
   value: number;
   total: 30;
 } {
-  return done < 30
+  return done < 30 || (done === 30 && picked)
     ? { label: '30판 결과까지', value: done, total: 30 }
     : { label: '60판 결과까지', value: done - 30, total: 30 };
 }

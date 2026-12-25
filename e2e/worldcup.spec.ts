@@ -1,14 +1,21 @@
 import { expect, test, type Page } from '@playwright/test';
-async function open(page: Page, isMobile: boolean, scenario = 'mixed') {
+import { passIntroduction, worldcupUi } from './helpers/worldcup-ui';
+/** Screens that only the compact play has, on the desktop browser. */
+const COMPACT = { width: 1100, height: 800 };
+async function open(
+  page: Page,
+  isMobile: boolean,
+  scenario = 'mixed',
+  compact = isMobile,
+) {
   await page.goto(`/worldcup?scenario=${scenario}`);
   await page.getByRole('button', { name: '월드컵', exact: true }).click();
   if (!isMobile)
     await page
       .getByRole('button', { name: '월드컵 시작', exact: true })
       .click();
-  const start = page.getByRole('button', { name: '시작하기', exact: true });
-  if (await start.count()) await start.click();
-  await expect(page.locator('.worldcup-card')).toHaveCount(2);
+  await passIntroduction(page);
+  await expect(worldcupUi(page, compact).cards).toHaveCount(2);
 }
 test('entry, hidden grades, whole card choice, skip, own timeline and focus restoration', async ({
   page,
@@ -21,29 +28,30 @@ test('entry, hidden grades, whole card choice, skip, own timeline and focus rest
       requests.push(request.url());
   });
   await open(page, isMobile);
-  const dialog = page.getByRole('dialog', { name: '어디 살고 싶으세요?' });
+  const ui = worldcupUi(page, isMobile);
+  const dialog = page.getByRole('dialog', { name: ui.title });
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('[aria-label^="권역 급지"]')).toHaveCount(0);
-  if (isMobile) await dialog.locator('.worldcup-card').first().tap();
-  else await dialog.locator('.worldcup-card').first().click();
-  await expect(dialog.getByText('1개의 선택이 담겼어요')).toBeVisible();
-  await expect(dialog.locator('.worldcup-card[data-picked=true]')).toHaveCount(
-    1,
-  );
-  await expect(dialog.locator('[aria-label^="권역 급지"]')).toHaveCount(2);
+  // The grade of a zone, or in the window the initial grade of its house.
+  const grades = isMobile
+    ? dialog.locator('[aria-label^="권역 급지"]')
+    : dialog.getByText('초기 급지');
+  const picked = page.locator('[data-picked=true]').and(ui.cards);
+  const dimmed = page.locator('[data-dimmed=true]').and(ui.cards);
+  await expect(grades).toHaveCount(0);
+  if (isMobile) await ui.cards.first().tap();
+  else await ui.cards.first().click();
+  await expect(ui.picks(1)).toBeVisible();
+  await expect(picked).toHaveCount(1);
+  await expect(grades).toHaveCount(2);
   await expect(dialog.getByText('53%', { exact: true })).toBeVisible();
-  await expect(dialog.locator('.worldcup-card[data-dimmed=true]')).toHaveCount(
-    1,
-  );
-  await expect(
-    dialog.getByRole('button', { name: '잘 모르겠어요' }),
-  ).toBeEnabled();
-  await dialog.getByRole('button', { name: '잘 모르겠어요' }).click();
-  await expect(dialog.getByText('넘긴 판은 담기지 않아요')).toBeVisible();
-  await expect(dialog.locator('.worldcup-card[data-dimmed=true]')).toHaveCount(
-    0,
-  );
-  await expect(dialog.getByText('1개의 선택이 담겼어요')).toBeVisible();
+  await expect(dimmed).toHaveCount(1);
+  await expect(ui.skip).toBeEnabled();
+  await ui.skip.click();
+  if (isMobile)
+    await expect(dialog.getByText('넘긴 판은 담기지 않아요')).toBeVisible();
+  else await expect(dialog.locator('[data-state=skipped]')).toHaveCount(1);
+  await expect(dimmed).toHaveCount(0);
+  await expect(ui.picks(1, 2)).toBeVisible();
   await dialog.getByRole('button', { name: '월드컵 닫기' }).click();
   await expect(
     page.getByRole('button', {
@@ -68,27 +76,39 @@ test('first explanation once even after close without starting and from zone det
   await page.getByRole('combobox', { name: '지역 검색' }).fill('압구정');
   await page.getByRole('option').first().click();
   await page.getByRole('button', { name: '이 권역 단지 비교하기' }).click();
-  await expect(page.getByRole('dialog')).toContainText(
-    '더 살고 싶은 곳을 고르세요',
-  );
+  // The window opens a zone comparison without its explanation.
+  if (isMobile)
+    await expect(page.getByRole('dialog')).toContainText(
+      '더 살고 싶은 곳을 고르세요',
+    );
+  else await expect(worldcupUi(page, false).cards).toHaveCount(2);
   await expect(page.locator('.worldcup-picks')).toHaveCount(0);
   await page.getByRole('button', { name: '월드컵 닫기' }).click();
   await expect(
     page.getByRole('button', { name: '이 권역 단지 비교하기' }),
   ).toBeFocused();
   await page.getByRole('button', { name: '이 권역 단지 비교하기' }).click();
-  await expect(page.locator('.worldcup-card')).toHaveCount(2);
-  await expect(page.locator('.worldcup-band strong')).toHaveText([
-    '압구정',
-    '압구정',
-  ]);
+  await expect(worldcupUi(page, isMobile).cards).toHaveCount(2);
+  await expect(
+    page.locator(isMobile ? '.worldcup-band strong' : '.wcw-zone b'),
+  ).toHaveText(['압구정', '압구정']);
   await page.getByRole('button', { name: '월드컵 닫기' }).click();
+  if (!isMobile) {
+    // So the general worldcup still explains itself, once.
+    await page.getByRole('button', { name: '월드컵', exact: true }).click();
+    await page
+      .getByRole('button', { name: '월드컵 시작', exact: true })
+      .click();
+    await expect(page.getByRole('dialog')).toContainText('내가 살고 싶은 곳');
+    await page.getByRole('button', { name: '월드컵 닫기' }).click();
+  }
   await page.reload();
   await page.getByRole('button', { name: '월드컵', exact: true }).click();
   if (!isMobile)
     await page
       .getByRole('button', { name: '월드컵 시작', exact: true })
       .click();
+  await expect(worldcupUi(page, isMobile).cards).toHaveCount(2);
   await expect(
     page.getByRole('button', { name: '시작하기', exact: true }),
   ).toHaveCount(0);
@@ -97,8 +117,9 @@ test('pending close/reopen cancels old success and failure retry commits once', 
   page,
   isMobile,
 }) => {
+  const ui = worldcupUi(page, isMobile);
   await open(page, isMobile, 'pending');
-  await page.locator('.worldcup-card button').first().click();
+  await ui.pickers.first().click();
   await expect(page.getByText('선택을 보내고 있어요.')).toBeVisible();
   await page.getByRole('button', { name: '월드컵 닫기' }).click();
   await page
@@ -107,29 +128,27 @@ test('pending close/reopen cancels old success and failure retry commits once', 
       exact: true,
     })
     .click();
-  await expect(page.getByText('아직 담긴 선택이 없어요')).toBeVisible();
+  await expect(ui.picks(0)).toBeVisible();
   await page.waitForTimeout(5100);
-  await expect(page.getByText('아직 담긴 선택이 없어요')).toBeVisible();
+  await expect(ui.picks(0)).toBeVisible();
   await page.getByRole('button', { name: '월드컵 닫기' }).click();
   await open(page, isMobile, 'pending');
-  await page.locator('.worldcup-card button').first().click();
+  await ui.pickers.first().click();
   await expect(page.getByText('선택을 보내고 있어요.')).toBeVisible();
   const close = page.getByRole('button', { name: '월드컵 닫기' });
   await close.focus();
-  await expect(page.getByText('1개의 선택이 담겼어요')).toBeVisible({
-    timeout: 7000,
-  });
+  await expect(ui.picks(1)).toBeVisible({ timeout: 7000 });
   await expect(close).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await open(page, isMobile, 'failure');
-  await page.locator('.worldcup-card button').first().click();
+  await ui.pickers.first().click();
   await expect(page.getByRole('alert')).toContainText(
     '선택 결과를 확인하지 못했어요',
   );
-  await expect(page.getByText('아직 담긴 선택이 없어요')).toBeVisible();
+  await expect(ui.picks(0)).toBeVisible();
   await page.getByRole('button', { name: '다시 시도', exact: true }).click();
-  await expect(page.getByText('1개의 선택이 담겼어요')).toBeVisible();
+  await expect(ui.picks(1)).toBeVisible();
 });
 test('keyboard focus trap, inert background, IME Escape, scroll lock and reduced motion', async ({
   page,
@@ -158,14 +177,13 @@ test('keyboard focus trap, inert background, IME Escape, scroll lock and reduced
   await page.keyboard.press('Escape');
   await expect(dialog).toBeVisible();
   await dialog.dispatchEvent('compositionend');
-  await page.locator('.worldcup-card button').first().focus();
+  const ui = worldcupUi(page, isMobile);
+  await ui.pickers.first().focus();
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('1개의 선택이 담겼어요')).toBeVisible();
-  await expect(dialog.locator('.worldcup-ratio')).toHaveCount(0);
-  await expect(
-    page.getByRole('button', { name: '잘 모르겠어요' }),
-  ).toBeEnabled();
+  await expect(ui.picks(1)).toBeVisible();
+  await expect(ui.ratios).toHaveCount(0);
+  await expect(ui.skip).toBeEnabled();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   expect(await page.locator('body').evaluate((n) => n.style.overflow)).toBe('');
@@ -178,7 +196,7 @@ test('short narrow screen, long copy and touch keep close/skip reachable without
     width: isMobile ? 320 : 800,
     height: isMobile ? 460 : 600,
   });
-  await open(page, isMobile, 'long');
+  await open(page, isMobile, 'long', true);
   const dialog = page.getByRole('dialog');
   expect(await dialog.evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(
     true,
@@ -192,15 +210,15 @@ test('short narrow screen, long copy and touch keep close/skip reachable without
   await page.getByRole('button', { name: '월드컵 닫기' }).click();
   await expect(dialog).toHaveCount(0);
 });
-test('desktop centers the full picks and window group and preserves timeline scroll/filter/sparse policy', async ({
+test('desktop centers the window and preserves timeline scroll/filter/sparse policy', async ({
   page,
   isMobile,
 }) => {
   test.skip(isMobile, '타임라인은 desktop 전용');
   await page.setViewportSize({ width: 1920, height: 1080 });
   await open(page, false);
-  const box = await page.locator('.worldcup-center').boundingBox();
-  expect(box!.width).toBe(600);
+  const box = await page.locator('.wcw').boundingBox();
+  expect(box!.width).toBe(1048);
   expect(Math.abs(box!.x + box!.width / 2 - 960)).toBeLessThan(1);
   expect(Math.abs(box!.y + box!.height / 2 - 540)).toBeLessThan(1);
   await page.screenshot({ path: 'test-results/worldcup-desktop.png' });
@@ -233,7 +251,8 @@ test('twenty-one choices continue with twenty filled cells and feedback resets a
   isMobile,
 }) => {
   test.skip(isMobile, '누적 경계는 desktop에서 검증, 모바일은 동일 상태 사용');
-  await open(page, false, 'hidden');
+  await page.setViewportSize(COMPACT);
+  await open(page, false, 'hidden', true);
   await page.clock.install();
   for (let i = 1; i <= 21; i++) {
     await page.locator('.worldcup-card button').first().click();
@@ -263,6 +282,7 @@ test('revealed choice keeps primary crown button and original illustration crop'
   page,
   isMobile,
 }) => {
+  if (!isMobile) await page.setViewportSize(COMPACT);
   await page.goto('/worldcup');
   await page.getByRole('button', { name: '월드컵', exact: true }).click();
   if (!isMobile)
@@ -310,17 +330,19 @@ test('blocked storage, reverse focus trap, responsive focus return and asset loa
   const close = dialog.getByRole('button', { name: '월드컵 닫기' });
   await close.focus();
   await page.keyboard.press('Shift+Tab');
-  await expect(
-    dialog.getByRole('button', { name: '잘 모르겠어요' }),
-  ).toBeFocused();
+  const ui = worldcupUi(page, isMobile);
+  await expect(ui.skip).toBeFocused();
+  // The pictures may still be on their way when the cards show.
   for (const img of await dialog.locator('img').all())
-    expect(
-      await img.evaluate(
-        (n) =>
-          (n as HTMLImageElement).complete &&
-          (n as HTMLImageElement).naturalWidth > 0,
-      ),
-    ).toBe(true);
+    await expect
+      .poll(() =>
+        img.evaluate(
+          (n) =>
+            (n as HTMLImageElement).complete &&
+            (n as HTMLImageElement).naturalWidth > 0,
+        ),
+      )
+      .toBe(true);
   await close.click();
   await page
     .getByRole('button', {
@@ -328,6 +350,7 @@ test('blocked storage, reverse focus trap, responsive focus return and asset loa
       exact: true,
     })
     .click();
+  await expect(ui.cards).toHaveCount(2);
   await expect(
     page.getByRole('button', { name: '시작하기', exact: true }),
   ).toHaveCount(0);
@@ -351,15 +374,18 @@ test('skip reveals both grades and neutral ratio chips; mobile layout stays stac
       b = await cards.nth(1).boundingBox();
     expect(b!.y).toBeGreaterThan(a!.y + a!.height);
   }
-  await page.getByRole('button', { name: '잘 모르겠어요' }).click();
-  await expect(page.locator('.worldcup-ratio')).toHaveCount(2);
-  await expect(page.locator('.worldcup-card[data-dimmed=true]')).toHaveCount(0);
+  const ui = worldcupUi(page, isMobile);
+  await ui.skip.click();
+  await expect(ui.ratios).toHaveCount(2);
+  if (!isMobile)
+    await expect(page.getByRole('dialog').getByText('초기 급지')).toHaveCount(
+      2,
+    );
+  await expect(page.locator('[data-dimmed=true]').and(ui.cards)).toHaveCount(0);
   expect(
-    await page
-      .locator('.worldcup-ratio')
-      .first()
-      .evaluate((n) => getComputedStyle(n).color),
-  ).toBe('rgb(22, 24, 28)');
-  await expect(page.getByText('아직 담긴 선택이 없어요')).toBeVisible();
+    await ui.ratios.first().evaluate((n) => getComputedStyle(n).color),
+  ).toBe(isMobile ? 'rgb(22, 24, 28)' : 'rgb(95, 101, 112)');
+  // A skipped round fills the set of the window but is no pick.
+  await expect(ui.picks(0, 1)).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('skipped.png') });
 });

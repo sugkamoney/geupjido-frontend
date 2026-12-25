@@ -137,7 +137,14 @@ async function openWorldcup(page: Page) {
       .filter({ visible: true })
       .first();
   await visibleButton('월드컵').click({ timeout: 4000 });
-  for (const name of ['월드컵 시작', '시작하기']) {
+  // The compact play explains itself in one step, the window in three.
+  for (const name of [
+    '월드컵 시작',
+    '시작하기',
+    '다음',
+    '다음',
+    '10판 시작하기',
+  ]) {
     const b = visibleButton(name);
     if (
       await b.waitFor({ timeout: 1500 }).then(
@@ -147,7 +154,10 @@ async function openWorldcup(page: Page) {
     )
       await b.click();
   }
-  await page.locator('.worldcup-card').first().waitFor({ timeout: 4000 });
+  await page
+    .locator('.worldcup-card, .wcw-card')
+    .first()
+    .waitFor({ timeout: 4000 });
 }
 
 async function step(page: Page, name: string, action: () => Promise<void>) {
@@ -235,7 +245,9 @@ test('in-app transitions on the live map', async ({ page, isMobile }) => {
   await run('open worldcup', async () => {
     await openWorldcup(page);
   });
-  await run('pick a card', () => click(page.locator('.worldcup-card')));
+  await run('pick a card', () =>
+    click(page.locator('.worldcup-card, .wcw-card')),
+  );
   await run('close worldcup', () =>
     click(page.getByRole('button', { name: '월드컵 닫기' })),
   );

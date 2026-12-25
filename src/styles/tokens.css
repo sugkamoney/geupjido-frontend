@@ -60,6 +60,7 @@
   --font-medium: 'Medium';
   --font-semibold: 'SemiBold';
   --font-bold: 'Bold';
+  --font-extrabold: 'ExtraBold';
   --blue-50: #f3f7fe;
   --blue-100: #e2efff;
   --blue-200: #bbd5fd;
@@ -89,6 +90,7 @@
   --gray-75: #eff1f3;
   --bg-dim: rgb(16 18 22 / 46%);
   --bg-bubble: rgb(16 18 22 / 60%);
+  --bg-subtle: var(--gray-50);
   --radius-4: 4px;
   --radius-16: 16px;
   --radius-2: 2px;
@@ -140,6 +142,16 @@
   --type-body-13-bold: 700 13px/20px var(--font-family), system-ui, sans-serif;
   --type-caption-12-medium-18:
     500 12px/18px var(--font-family), system-ui, sans-serif;
+  --type-display-60-extrabold:
+    800 60px/72px var(--font-family), system-ui, sans-serif;
+  --type-display-44-extrabold:
+    800 44px/56px var(--font-family), system-ui, sans-serif;
+  --type-display-32-extrabold:
+    800 32px/40px var(--font-family), system-ui, sans-serif;
+  --type-title-26-bold: 700 26px/36px var(--font-family), system-ui, sans-serif;
+  --type-title-24-bold: 700 24px/30px var(--font-family), system-ui, sans-serif;
+  --type-body-15-bold: 700 15px/22px var(--font-family), system-ui, sans-serif;
+  --type-body-14-bold: 700 14px/20px var(--font-family), system-ui, sans-serif;
 }
 
 @utility type-title-22 {
@@ -228,4 +240,32 @@
 
 @utility type-caption-12-medium-18 {
   font: var(--type-caption-12-medium-18);
+}
+
+@utility type-display-60-extrabold {
+  font: var(--type-display-60-extrabold);
+}
+
+@utility type-display-44-extrabold {
+  font: var(--type-display-44-extrabold);
+}
+
+@utility type-display-32-extrabold {
+  font: var(--type-display-32-extrabold);
+}
+
+@utility type-title-26-bold {
+  font: var(--type-title-26-bold);
+}
+
+@utility type-title-24-bold {
+  font: var(--type-title-24-bold);
+}
+
+@utility type-body-15-bold {
+  font: var(--type-body-15-bold);
+}
+
+@utility type-body-14-bold {
+  font: var(--type-body-14-bold);
 }
