@@ -37,7 +37,13 @@ for (const { name: key, effects } of data.effects) {
     .join(', ');
   declarations.push(`  --${name(key)}: ${cssValue};`);
 }
-const weight = { Regular: 400, Medium: 500, SemiBold: 600, Bold: 700 };
+const weight = {
+  Regular: 400,
+  Medium: 500,
+  SemiBold: 600,
+  Bold: 700,
+  ExtraBold: 800,
+};
 for (const t of data.text)
   declarations.push(
     `  --type-${name(t.name)}: ${weight[t.font.style]} ${t.size}px/${t.line.value}px var(--font-family), system-ui, sans-serif;`,

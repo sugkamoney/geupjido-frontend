@@ -1,0 +1,75 @@
+import { railGoal, type Cell } from '../flow';
+
+function Check() {
+  return (
+    <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 12.6 L10 17.4 L19 7.4" />
+    </svg>
+  );
+}
+/** The left rail: this set of ten and the rounds left to the next result. */
+export function ProgressRail({
+  cells,
+  done,
+  zoneName,
+  picked,
+  wave = false,
+}: {
+  /** Empty while the game is unknown. */
+  cells: Cell[];
+  /** Today's general rounds. The goal is hidden without it. */
+  done?: number;
+  /** Set for a zone comparison, which is outside the daily rounds. */
+  zoneName?: string;
+  /** The cell filled by the pick that is still on screen. */
+  picked?: number;
+  wave?: boolean;
+}) {
+  const recorded = cells.filter(
+    (cell) => cell === 'picked' || cell === 'skipped',
+  ).length;
+  const goal =
+    zoneName === undefined && done !== undefined
+      ? railGoal(done, picked !== undefined)
+      : undefined;
+  return (
+    <aside className="wcw-rail" aria-label="오늘 진행">
+      <strong>아파트 고르기</strong>
+      <p>
+        {zoneName === undefined
+          ? '하루에 60판까지 할 수 있어요.'
+          : `${zoneName} 단지끼리예요. 하루 60판에서 빠져요.`}
+      </p>
+      <div className="wcw-set">
+        <div className="wcw-cells" data-wave={wave} aria-hidden="true">
+          {Array.from({ length: 10 }, (_, i) => (
+            <span
+              key={i}
+              data-state={cells[i] ?? 'empty'}
+              data-new={i === picked}
+              style={{ '--i': i } as React.CSSProperties}
+            >
+              {cells[i] === 'picked' && <Check />}
+              {cells[i] === 'current' && i + 1}
+            </span>
+          ))}
+        </div>
+        {cells.length > 0 && (
+          <span className="wcw-count">{`${recorded} / ${cells.length}`}</span>
+        )}
+      </div>
+      {goal && (
+        <div className="wcw-goal">
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M11.6 2.6 H5.8 A1.6 1.6 0 0 0 4.2 4.2 V15.8 A1.6 1.6 0 0 0 5.8 17.4 H14.2 A1.6 1.6 0 0 0 15.8 15.8 V6.8 Z M11.6 2.6 V6.8 H15.8 M7.4 10.4 H12.6 M7.4 13.4 H12.6" />
+          </svg>
+          <span>{goal.label}</span>
+          <small>{`${goal.value} / ${goal.total}`}</small>
+          <i>
+            <b style={{ width: `${(goal.value / goal.total) * 100}%` }} />
+          </i>
+        </div>
+      )}
+    </aside>
+  );
+}

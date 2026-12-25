@@ -66,6 +66,7 @@ function gameCard(card: GameCard, scope?: string): MatchCard {
       live: true,
     },
     contractDate: card.representativeSale.contractDate,
+    initialTier: card.initialTier,
   };
 }
 export function gameMatch(
@@ -95,16 +96,20 @@ const isError = (e: unknown, status: number, code?: string) =>
   e instanceof WorldcupApiError &&
   e.status === status &&
   (!code || e.code === code);
+export type WorldcupPlay = ReturnType<typeof useLiveWorldcup>;
 export function useLiveWorldcup(
   api: WorldcupApi,
   zoneId: string | undefined,
   onSuccess: (match: Match, choice: Choice) => void,
-  /** `stops`: show an `end` after a set instead of going on to the next game. */
+  /**
+   * `stops`: the desktop window. It shows an `end` after a set instead of going
+   * on to the next game, and leaves a pick on screen for a shorter time.
+   */
   { reduced, stops }: { reduced: boolean; stops: boolean },
   onRefresh?: () => void,
 ) {
   const [state, setState] = useState<WorldcupState>({ phase: 'loading' }),
-    [feedback, setFeedback] = useState('');
+    [message, setMessage] = useState({ text: '', notice: false });
   const latest = useRef({ onSuccess, reduced, stops, onRefresh });
   useEffect(() => {
     latest.current = { onSuccess, reduced, stops, onRefresh };
@@ -131,6 +136,8 @@ export function useLiveWorldcup(
     let before: number | undefined, toast: WorldcupState['toast'];
     /** What `proceed` does now; taken once so a second call does nothing. */
     let next: (() => void) | undefined;
+    const setFeedback = (text: string, notice = false) =>
+      setMessage({ text, notice });
     const put = (value: WorldcupState) =>
       setState({
         ...value,
@@ -341,8 +348,10 @@ export function useLiveWorldcup(
       game = value;
       uncertain = undefined;
       const result = value.roundResult;
-      const ratio: Ratio =
-        !recovered && result?.available
+      // A recovered pick has no round result, so its ratio stays unknown.
+      const ratio: Ratio | undefined = recovered
+        ? undefined
+        : result?.available
           ? {
               kind: 'visible',
               values: [result.leftPercent!, result.rightPercent!],
@@ -379,7 +388,7 @@ export function useLiveWorldcup(
       });
       advance = setTimeout(
         () => next?.(),
-        progressDelay(ratio, latest.current.reduced),
+        progressDelay(ratio, latest.current.reduced, latest.current.stops),
       );
     };
     /** After the tenth round: an end screen, or straight on to the next game. */
@@ -402,7 +411,7 @@ export function useLiveWorldcup(
       await openNext(signal, {});
       if (!valid(signal)) return;
       latest.current.onRefresh?.();
-      setFeedback(message);
+      setFeedback(message, true);
     };
     const send = async (choice: Choice, match: Match, signal: AbortSignal) => {
       if (!game) return;
@@ -560,7 +569,9 @@ export function useLiveWorldcup(
   }, [api, zoneId]);
   return {
     state,
-    feedback,
+    feedback: message.text,
+    /** `feedback` that tells of a changed match, not of the last pick. */
+    notice: message.notice ? message.text : '',
     choose: (choice: Choice) => actions.current.choose(choice),
     retry: () => actions.current.retry(),
     alternative: (id: string) => actions.current.alternative(id),

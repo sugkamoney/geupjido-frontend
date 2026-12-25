@@ -7,6 +7,7 @@
 @import '../features/map-exploration/map-exploration.css' layer(components);
 @import '../features/search/search.css' layer(components);
 @import '../features/worldcup/worldcup.css' layer(components);
+@import '../features/worldcup/window/window.css' layer(components);
 
 @font-face {
   font-family: 'Pretendard';
@@ -33,6 +34,13 @@
   font-family: 'Pretendard';
   src: url('/assets/fonts/Pretendard-700.woff2') format('woff2');
   font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Pretendard';
+  src: url('/assets/fonts/Pretendard-800.woff2') format('woff2');
+  font-weight: 800;
   font-style: normal;
   font-display: swap;
 }
