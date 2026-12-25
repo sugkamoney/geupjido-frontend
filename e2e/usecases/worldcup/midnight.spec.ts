@@ -4,6 +4,7 @@ import { AFTER_MIDNIGHT, BEFORE_MIDNIGHT, syncClock } from '../helpers/clock';
 import { uc } from '../helpers/uc';
 import {
   cards,
+  expectCounts,
   expectRound,
   nextGameResponse,
   nextStartResponse,
@@ -11,17 +12,18 @@ import {
   openGeneralWithGame,
   openZoneDetail,
   pick,
+  picked,
+  pickers,
   readProgress,
   readZones,
   skipAndAdvance,
   type GameRecord,
 } from '../helpers/worldcup';
+import { passIntroduction } from '../../helpers/worldcup-ui';
 
 // 한국 자정 경계. 백엔드 제어 시각(고정)과 브라우저 시계(page.clock, 흐름)를 같은 순간으로 맞춘다.
 // 23:59:00 → 00:00:01 (backend worldcup-e2e-control-api.md#한국-자정). 전날 미완료 일반 게임은
 // /games/current에 나타나지 않고 새 날 한도가 적용된다. 권역 단지 비교는 날짜 경계를 적용하지 않는다.
-
-const picked = (page: Page) => page.locator('.worldcup-card[data-picked=true]');
 
 /** 판 확정 PUT(vote·skip) 수를 센다. */
 function countDecisions(page: Page) {
@@ -38,8 +40,8 @@ async function pickOneBeforeMidnight(page: Page, isMobile: boolean) {
   await syncClock(page, BEFORE_MIDNIGHT, { install: true });
   const game = await openGeneralWithGame(page, isMobile);
   await pick(page, 0);
-  await expect(page.getByText('1개의 선택이 담겼어요')).toBeVisible();
   await expectRound(page, game.matchups[1]);
+  await expectCounts(page, { picks: 1, set: 1 });
   return game;
 }
 
@@ -64,10 +66,10 @@ test(
     const decisions = countDecisions(page);
     await syncClock(page, AFTER_MIDNIGHT);
     const started = nextStartResponse(page);
-    await cards(page).nth(0).getByRole('button').click();
+    await pickers(page).nth(0).click();
     await expectNewFirstRound(page, started);
     expect(decisions.count, '전날 판에 선택 요청을 보내면 안 됨').toBe(0);
-    await expect(page.getByText('1개의 선택이 담겼어요')).toBeVisible();
+    await expectCounts(page, { picks: 1, set: 0 });
     const progress = (await readProgress(page)) as {
       completedRounds: number;
       date: string;
@@ -86,9 +88,7 @@ test(
     await openZoneDetail(page, zone!.zoneName);
     const response = nextGameResponse(page);
     await page.getByRole('button', { name: '이 권역 단지 비교하기' }).click();
-    const intro = page.getByRole('button', { name: '시작하기', exact: true });
-    await expect(intro.or(cards(page).first()).first()).toBeVisible();
-    if (await intro.isVisible()) await intro.click();
+    await passIntroduction(page);
     const game = (await (await response).json()) as GameRecord;
     await expect(cards(page)).toHaveCount(2);
     await skipAndAdvance(page);
@@ -119,7 +119,7 @@ test(
       'GAME_NOT_FOUND',
     );
     await expectNewFirstRound(page, started);
-    await expect(page.getByText('1개의 선택이 담겼어요')).toBeVisible();
+    await expectCounts(page, { picks: 1, set: 0 });
   },
 );
 

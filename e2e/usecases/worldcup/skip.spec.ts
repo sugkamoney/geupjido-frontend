@@ -1,13 +1,17 @@
 import { expect, test } from '../fixtures';
 import { uc } from '../helpers/uc';
 import {
-  cards,
-  dialog,
+  dimmed,
+  expectCounts,
   expectRound,
+  isCompact,
+  names,
   openGeneralWithGame,
   shownNames,
   skip,
   skipAndAdvance,
+  skipButton,
+  tiers,
 } from '../helpers/worldcup';
 
 test(
@@ -21,18 +25,16 @@ test(
     const now = await page.evaluate(() => Date.now());
     await page.clock.pauseAt(now + 1_000);
     await skip(page);
-    const play = dialog(page);
-    await expect(play.locator('[aria-label^="권역 급지"]')).toHaveCount(2);
-    await expect(play.locator('.worldcup-card[data-dimmed=true]')).toHaveCount(
-      0,
-    );
-    await expect(play.getByText('아직 담긴 선택이 없어요')).toBeVisible();
-    await expect(play.locator('.worldcup-picks-feedback')).toHaveText(
-      '넘긴 판은 담기지 않아요',
-    );
+    await expect(tiers(page)).toHaveCount(2);
+    await expect(dimmed(page)).toHaveCount(0);
+    await expectCounts(page, { picks: 0, set: 1 });
+    if (isCompact(page))
+      await expect(page.locator('.worldcup-picks-feedback')).toHaveText(
+        '넘긴 판은 담기지 않아요',
+      );
     // 아직 전환 전: 같은 판에서 급지 공개·흐림 없음이 확인됐다.
     await expectRound(page, game.matchups[0]);
-    await page.clock.runFor(1_200);
+    await page.clock.resume();
     await expectRound(page, game.matchups[1]);
   },
 );
@@ -63,8 +65,8 @@ test(
           json: { code: 'INTERNAL', message: 'x' },
         }),
     );
-    await page.getByRole('button', { name: '잘 모르겠어요' }).click();
+    await skipButton(page).click();
     await expect(page.getByRole('alert')).toBeVisible();
-    await expect(cards(page).locator('h3')).toHaveText(before);
+    await expect(names(page)).toHaveText(before);
   },
 );

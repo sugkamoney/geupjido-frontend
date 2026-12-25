@@ -2,12 +2,14 @@ import { expect, test } from '../fixtures';
 import { uc } from '../helpers/uc';
 import {
   cards,
+  expectCounts,
   expectRound,
   nextGameResponse,
   openGeneral,
   openGeneralWithGame,
   openZoneDetail,
   pick,
+  picked,
   readProgress,
   readZones,
   skipAndAdvance,
@@ -21,16 +23,14 @@ test(
     const game = await openGeneralWithGame(page, isMobile);
     for (const index of [0, 1] as const) {
       await pick(page, index);
-      await expect(
-        page.locator('.worldcup-card[data-picked=true]'),
-      ).toHaveCount(0);
+      await expect(picked(page)).toHaveCount(0);
     }
     await skipAndAdvance(page);
     await expectRound(page, game.matchups[3]);
     await page.reload();
     await openGeneral(page, isMobile);
     await expectRound(page, game.matchups[3]);
-    await expect(page.getByText('아직 담긴 선택이 없어요')).toBeVisible();
+    await expectCounts(page, { picks: 0, set: 3 });
   },
 );
 
