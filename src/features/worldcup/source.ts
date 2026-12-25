@@ -48,13 +48,17 @@ export function withNavigation(match: Match, zones: Zone[]): Match {
   });
   return { ...match, cards: [link(left), link(right)] };
 }
+const OPENED_RESULTS = new Set<FixtureScenario>(['r60', 'none']);
 export function createFixtureWorldcupSource(
   scenario: FixtureScenario = 'mixed',
 ): WorldcupSource {
   return {
     api: createFixtureWorldcupApi(scenario),
     label: '검토용 예시 · 실제 투표·급지 반영 없음 · 기록은 새로고침 시 초기화',
-    seen: createPageSeen(),
+    // The result scenarios open on the result, not on the end of the last round.
+    seen: OPENED_RESULTS.has(scenario)
+      ? createPageSeen('sixty')
+      : createPageSeen(),
     timeline: {
       visible: scenario !== 'sparse',
       entries: Array.from({ length: 16 }, (_, i) => ({

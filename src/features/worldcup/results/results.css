@@ -93,3 +93,94 @@
 .wcr-thirty[data-state='READY'] .wcr-stats > :first-child dd {
   color: var(--action-primary-hover);
 }
+
+/* 60 rounds: the type, its art and the four metrics. */
+.wcr-sub > strong {
+  color: var(--action-primary-hover);
+  font: var(--type-body-13-semibold);
+}
+.wcr-tag {
+  position: absolute;
+  top: 44px;
+  left: 24px;
+  padding: 4px 8px;
+  border-radius: var(--radius-full);
+  background: var(--bg-neutral);
+  color: var(--text-secondary);
+  font: var(--type-caption-12-semibold);
+}
+.wcr-tag[data-strength='CLEAR'] {
+  background: var(--action-primary-subtle);
+  color: var(--action-primary-pressed);
+}
+.wcr-sixty > h3 {
+  top: 76px;
+  font: var(--type-display-32-extrabold);
+}
+.wcr-sixty > p {
+  top: 124px;
+  font: var(--type-paragraph-14);
+  white-space: pre-line;
+}
+.wcr-sixty[data-typed='false'] > h3 {
+  top: 44px;
+  font: var(--type-title-26-bold);
+}
+.wcr-sixty[data-typed='false'] > p {
+  top: 128px;
+}
+.wcr-art {
+  position: absolute;
+  top: 30px;
+  left: 446px;
+  animation: wcw-rise 0.5s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+.wcr-sixty > .wcr-house {
+  top: 42px;
+}
+.wcr-sixty > .wcr-house > strong {
+  top: 70px;
+  color: var(--text-tertiary);
+  font: var(--type-display-60-extrabold);
+}
+.wcr-sixty > .wcr-stats {
+  top: 218px;
+  height: 90px;
+}
+.wcr-sixty dd {
+  margin-top: 4px;
+  font: var(--type-title-20-bold);
+}
+.wcr-sixty dd > span {
+  display: block;
+}
+.wcr-sixty dd[data-empty='true'] > span {
+  padding: 4px 0;
+  color: var(--text-secondary);
+  font: var(--type-body-13-medium);
+}
+.wcr-bar {
+  display: block;
+  width: 104px;
+  height: 6px;
+  margin: 4px auto 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--border-default);
+}
+.wcr-bar > b {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--border-selected-subtle);
+}
+.wcr-sixty .wcr-stats > :first-child dt {
+  color: var(--action-primary-hover);
+  font: var(--type-caption-12-semibold);
+}
+.wcr-sixty .wcr-stats > :first-child dd:not([data-empty='true']) {
+  color: var(--action-primary-hover);
+}
+.wcr-sixty .wcr-stats > :first-child .wcr-bar > b {
+  background: var(--action-primary);
+}

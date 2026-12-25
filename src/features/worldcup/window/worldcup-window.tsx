@@ -1,13 +1,13 @@
 import { useRef, type ReactNode } from 'react';
 import { Button, useDelayedFlag } from '../../../components/ui';
 import type { Zone } from '../../map-exploration/types';
+import { SixtyEnd } from '../results/sixty-result';
 import { ThirtyEnd } from '../results/thirty-result';
 import type { WorldcupSource } from '../source';
 import { railCells } from '../flow';
 import { objectParticle } from '../model';
 import {
   DAILY_LIMIT,
-  DAILY_LIMIT_MESSAGE,
   type WorldcupPlay,
   type WorldcupState,
 } from '../use-live-worldcup';
@@ -89,9 +89,15 @@ export function WorldcupWindow({
       ) : phase === 'end' && end === 'thirty' ? (
         <ThirtyEnd
           key={view.date}
-          api={source.api}
-          seen={source.seen}
+          source={source}
           remaining={DAILY_LIMIT - view.done!}
+          play={play}
+        />
+      ) : phase === 'end' && end === 'sixty' ? (
+        <SixtyEnd
+          key={view.date}
+          source={source}
+          date={view.date!}
           play={play}
         />
       ) : (
@@ -132,12 +138,8 @@ export function WorldcupWindow({
             <WindowButton tone="gray" arrow={false} onClick={play.retry}>
               다시 시도
             </WindowButton>
-          ) : phase === 'limit' || phase === 'empty' || phase === 'end' ? (
-            <WindowButton
-              tone="gray"
-              arrow={false}
-              onClick={phase === 'end' ? play.proceed : play.retry}
-            >
+          ) : phase === 'limit' || phase === 'empty' ? (
+            <WindowButton tone="gray" arrow={false} onClick={play.retry}>
               대진 다시 불러오기
             </WindowButton>
           ) : (
@@ -184,9 +186,7 @@ function Message({
   slow: boolean;
   play: WorldcupPlay;
 }) {
-  const { phase, alternatives } = view;
-  // Sixty rounds lead to the result once it exists; until then to the limit.
-  const message = phase === 'end' ? DAILY_LIMIT_MESSAGE : view.message;
+  const { phase, message, alternatives } = view;
   if (phase === 'failed')
     return (
       <div className="wcw-message" role="alert">

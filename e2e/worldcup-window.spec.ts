@@ -244,7 +244,9 @@ test('twenty rounds only pass by with a notice', async ({ page }) => {
   await expect(toast).toBeEmpty();
 });
 
-test('thirty rounds are marked and sixty end the day', async ({ page }) => {
+test('thirty rounds show their result and sixty lead to the type', async ({
+  page,
+}) => {
   await open(page, 'end30');
   await cards(page).first().click();
   await expect(page.getByRole('heading', { name: '30판 결과' })).toBeVisible();
@@ -267,9 +269,22 @@ test('thirty rounds are marked and sixty end the day', async ({ page }) => {
   await page.goto('about:blank');
   await open(page, 'end60');
   await cards(page).first().click();
+  await expect(page.getByRole('heading', { name: '60판 완료!' })).toBeVisible();
+  await page.getByRole('button', { name: '내 급지 감각 보기' }).click();
+  await expect(page.locator('#worldcup-title')).toBeFocused();
   await expect(
-    page.getByText(/오늘 일반 월드컵을 모두 마쳤어요/),
+    page.getByRole('heading', { name: '입지 근본파' }),
   ).toBeVisible();
+  await expect(page.getByText('30 / 30', { exact: true })).toBeVisible();
+  await expectPlace(page, page.locator('.wcr-card')).toEqual([
+    312, 170, 688, 320,
+  ]);
+  await expectPlace(page, page.locator('.wcr-art')).toEqual([
+    758, 200, 218, 188,
+  ]);
+  await expectPlace(page, page.locator('.wcr-stats')).toEqual([
+    324, 388, 664, 90,
+  ]);
   await expect(cards(page)).toHaveCount(0);
 });
 
@@ -294,16 +309,18 @@ for (const [scenario, title] of [
 test('the narrow play shows the daily limit after sixty rounds', async ({
   page,
 }) => {
-  await open(page, 'end60');
-  await cards(page).first().click();
+  await open(page, 'r60');
   await expect(
-    page.getByText(/오늘 일반 월드컵을 모두 마쳤어요/),
+    page.getByRole('heading', { name: '입지 근본파' }),
   ).toBeVisible();
   await page.setViewportSize({ width: 1100, height: 800 });
   await expect(page.locator('.worldcup-play')).toHaveAttribute(
     'data-phase',
     'limit',
   );
+  await expect(
+    page.getByText(/오늘 일반 월드컵을 모두 마쳤어요/),
+  ).toBeVisible();
 });
 
 test('reduced motion keeps only the bar of the countdown', async ({ page }) => {

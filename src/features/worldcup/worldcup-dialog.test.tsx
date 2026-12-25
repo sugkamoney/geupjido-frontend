@@ -249,15 +249,77 @@ it('ignores a held Enter on the thirty-round result', async () => {
   await open('r30');
   expect(fireEvent.keyDown(go(), { key: 'Enter', repeat: true })).toBe(false);
 });
-it('ends the day with the daily limit until the result screen exists', async () => {
-  await open('end60');
+const reveal = () => screen.getByRole('button', { name: '내 급지 감각 보기' });
+it('celebrates sixty rounds, then shows the type, and opens on it again', async () => {
+  const { source } = await open('end60');
   await pick();
-  expect(screen.getByText(/오늘 일반 월드컵을 모두 마쳤어요/)).toBeVisible();
-  expect(cards()).toHaveLength(0);
-  fireEvent.click(screen.getByRole('button', { name: '대진 다시 불러오기' }));
-  await pass(300);
-  expect(screen.getByText(/오늘 일반 월드컵을 모두 마쳤어요/)).toBeVisible();
+  expect(title('60판 완료!')).toBeVisible();
+  expect(screen.getByText('30 / 30')).toBeVisible();
+  // Closing now has not shown the result yet.
+  cleanup();
+  await open(source);
+  expect(title('60판 완료!')).toBeVisible();
+  fireEvent.click(reveal());
+  await pass(100);
+  expect(title('내 급지 감각')).toBeVisible();
+  expect(title('내 급지 감각')).toHaveFocus();
+  expect(title('입지 근본파')).toBeVisible();
+  expect(screen.getByText('내일 또 투표하러 와 주세요!')).toBeVisible();
+  expect(screen.getByText('30 / 30')).toBeVisible();
+  cleanup();
+  await open(source);
+  expect(title('60판 완료!')).toBeNull();
+  expect(title('입지 근본파')).toBeVisible();
 });
+it('counts the sixty-round result as seen only once it is on screen', async () => {
+  const source = createFixtureWorldcupSource('end60');
+  const { result60 } = source.api;
+  source.api.result60 = () => Promise.reject(new WorldcupApiError(503));
+  await open(source);
+  await pick();
+  fireEvent.click(reveal());
+  await pass(100);
+  expect(screen.getByText('결과를 불러오지 못했어요.')).toBeVisible();
+  cleanup();
+  await open(source);
+  expect(title('60판 완료!')).toBeVisible();
+  fireEvent.click(reveal());
+  await pass(100);
+  source.api.result60 = result60;
+  fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  await pass(100);
+  expect(title('입지 근본파')).toBeVisible();
+});
+it.each([
+  ['RESULT_NOT_FOUND', 404],
+  ['RESULT_NOT_READY', 409],
+])(
+  'opens the match of today when the sixty-round result answers %s',
+  async (code, status) => {
+    const { source } = await open('end60');
+    await pick();
+    nextDay(source, code, status);
+    fireEvent.click(reveal());
+    await pass(300);
+    expect(cards()).toHaveLength(2);
+    expect(screen.getByText(turned)).toBeVisible();
+    expect(screen.getByText('0 / 30')).toBeVisible();
+  },
+);
+it.each(['r60', 'none'] as const)(
+  'starts %s right at the result',
+  async (scenario) => {
+    await open(scenario);
+    expect(title('내 급지 감각')).toBeVisible();
+    cleanup();
+    // The same address after a reload.
+    await open(scenario);
+    expect(title('내 급지 감각')).toBeVisible();
+    expect(
+      Object.keys(localStorage).filter((key) => key.includes('.seen.')),
+    ).toEqual([]);
+  },
+);
 it('finishes a zone comparison with the way back to the map', async () => {
   const { onClose } = await open('hidden', { zone: busiest });
   for (let round = 1; round <= 10; round++) {
@@ -294,17 +356,26 @@ it.each([
     );
   },
 );
-it('shows the daily limit when the window gets narrow after sixty rounds', async () => {
-  await open('end60');
-  await pick();
-  await resize(false);
-  await pass(300);
-  expect(document.querySelector('.worldcup-play')).toHaveAttribute(
-    'data-phase',
-    'limit',
-  );
-  expect(screen.getByText(/오늘 일반 월드컵을 모두 마쳤어요/)).toBeVisible();
-});
+it.each(['party', 'loading', 'failed', 'ready'])(
+  'shows the daily limit when the window gets narrow on the %s of sixty rounds',
+  async (kind) => {
+    const source = createFixtureWorldcupSource('end60');
+    if (kind === 'loading') source.api.result60 = () => new Promise(() => {});
+    if (kind === 'failed')
+      source.api.result60 = () => Promise.reject(new WorldcupApiError(503));
+    await open(source);
+    await pick();
+    if (kind !== 'party') fireEvent.click(reveal());
+    await pass(100);
+    await resize(false);
+    await pass(300);
+    expect(document.querySelector('.worldcup-play')).toHaveAttribute(
+      'data-phase',
+      'limit',
+    );
+    expect(screen.getByText(/오늘 일반 월드컵을 모두 마쳤어요/)).toBeVisible();
+  },
+);
 it('starts the next zone game when the window gets narrow at its end', async () => {
   await open('hidden', { zone: busiest });
   for (let round = 1; round <= 10; round++) {

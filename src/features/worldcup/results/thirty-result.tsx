@@ -1,6 +1,5 @@
 import { useCallback, useEffect } from 'react';
 import type { ThirtyResult } from '../api/contracts';
-import type { SeenResults } from '../seen-results';
 import type { WorldcupSource } from '../source';
 import type { WorldcupPlay } from '../use-live-worldcup';
 import { WindowButton } from '../window/window-button';
@@ -109,16 +108,15 @@ export function ThirtyResultCard({
 }
 /** After thirty rounds. The visitor can always go on, also without a result. */
 export function ThirtyEnd({
-  api,
-  seen,
+  source,
   remaining,
   play,
 }: {
-  api: WorldcupSource['api'];
-  seen: SeenResults;
+  source: WorldcupSource;
   remaining: number;
   play: WorldcupPlay;
 }) {
+  const { api, seen } = source;
   const read = useCallback(
     (signal: AbortSignal) => api.result30(signal),
     [api],
