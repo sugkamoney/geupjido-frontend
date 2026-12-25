@@ -1,4 +1,5 @@
 import { worldcupApi, type WorldcupApi } from './api/client';
+import { browserSeen } from './seen-results';
 import type { WorldcupSource } from './source';
 export function createLiveWorldcupSource(
   api: WorldcupApi = worldcupApi,
@@ -6,6 +7,7 @@ export function createLiveWorldcupSource(
   return {
     api,
     label: '익명 쿠키로 이어하기 · 급지·순위는 3시간마다 반영',
+    seen: browserSeen,
     timeline: { visible: false, entries: [] },
   };
 }

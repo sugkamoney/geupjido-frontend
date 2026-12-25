@@ -30,11 +30,9 @@ function summary(cells: Cell[]) {
 }
 /** Goes on to the next ten rounds by itself. */
 export function TenEnd({
-  title = '10판 완료!',
   cells,
   onNext,
 }: {
-  title?: string;
   cells: Cell[];
   onNext: () => void;
 }) {
@@ -57,7 +55,7 @@ export function TenEnd({
   return (
     <div className="wcw-main">
       <SetArt pieces={TEN_CONFETTI} />
-      <EndTitle>{title}</EndTitle>
+      <EndTitle>10판 완료!</EndTitle>
       {text && (
         <p className="wcw-end-text">
           {text.sum}

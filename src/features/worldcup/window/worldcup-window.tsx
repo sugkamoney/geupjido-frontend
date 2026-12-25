@@ -1,9 +1,12 @@
 import { useRef, type ReactNode } from 'react';
 import { Button, useDelayedFlag } from '../../../components/ui';
 import type { Zone } from '../../map-exploration/types';
+import { ThirtyEnd } from '../results/thirty-result';
+import type { WorldcupSource } from '../source';
 import { railCells } from '../flow';
 import { objectParticle } from '../model';
 import {
+  DAILY_LIMIT,
   DAILY_LIMIT_MESSAGE,
   type WorldcupPlay,
   type WorldcupState,
@@ -20,10 +23,12 @@ import { WindowFrame } from './window-frame';
 /** The play window from 1101px. It only draws `play`; the dialog owns it. */
 export function WorldcupWindow({
   play,
+  source,
   zone,
   onClose,
 }: {
   play: WorldcupPlay;
+  source: WorldcupSource;
   /** Set for a zone comparison. */
   zone?: Zone;
   onClose: () => void;
@@ -79,12 +84,15 @@ export function WorldcupWindow({
       />
       {phase === 'end' && end === 'zone' ? (
         <ZoneEnd onClose={onClose} />
-      ) : phase === 'end' && end !== 'sixty' ? (
-        <TenEnd
-          key={end}
-          title={end === 'thirty' ? '30판 완료!' : undefined}
-          cells={cells}
-          onNext={play.proceed}
+      ) : phase === 'end' && end === 'ten' ? (
+        <TenEnd cells={cells} onNext={play.proceed} />
+      ) : phase === 'end' && end === 'thirty' ? (
+        <ThirtyEnd
+          key={view.date}
+          api={source.api}
+          seen={source.seen}
+          remaining={DAILY_LIMIT - view.done!}
+          play={play}
         />
       ) : (
         <div className="wcw-main">

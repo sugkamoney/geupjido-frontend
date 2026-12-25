@@ -74,8 +74,8 @@ it('leaves no timer behind when the window closes', () => {
   expect(onNext).not.toHaveBeenCalled();
 });
 it('leaves the sum out when the finished set is unknown', () => {
-  render(<TenEnd title="30판 완료!" cells={[]} onNext={vi.fn()} />);
-  expect(screen.getByRole('heading', { name: '30판 완료!' })).toBeVisible();
+  render(<TenEnd cells={[]} onNext={vi.fn()} />);
+  expect(screen.getByRole('heading', { name: '10판 완료!' })).toBeVisible();
   expect(screen.queryByText(/넘겼어요|골랐어요/)).toBeNull();
 });
 it.each([

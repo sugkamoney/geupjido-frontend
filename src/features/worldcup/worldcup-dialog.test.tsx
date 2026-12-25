@@ -131,17 +131,123 @@ it('only notes twenty rounds, once, also across a width change', async () => {
   await resize(true);
   expect(screen.queryByText('20판 완료!')).toBeNull();
 });
-it('shows thirty rounds as finished again after closing on it', async () => {
+const thirty = '급지 순서와 같은 쪽을 주로 골랐어요';
+/** A title breaks its lines where the design does. */
+const title = (text: string) =>
+  screen.queryByRole('heading', {
+    name: (name) => name.replace('\n', ' ') === text,
+  });
+const go = () => screen.getByRole('button', { name: '10판 더 비교하기' });
+it('shows the thirty-round result once and goes on when told to', async () => {
   const { source } = await open('end30');
   await pick();
-  expect(screen.getByRole('heading', { name: '30판 완료!' })).toBeVisible();
-  cleanup();
-  await open(source);
-  expect(screen.getByRole('heading', { name: '30판 완료!' })).toBeVisible();
-  await pass(3000);
+  expect(title('30판 결과')).toBeVisible();
+  expect(title(thirty)).toBeVisible();
+  expect(screen.getByText('60판 결과까지')).toBeVisible();
+  // It waits for the visitor.
+  await pass(10_000);
+  expect(title(thirty)).toBeVisible();
+  fireEvent.click(go());
   await pass(300);
   expect(cards()).toHaveLength(2);
-  expect(screen.getByText('60판 결과까지')).toBeVisible();
+  cleanup();
+  await open(source);
+  expect(title('30판 결과')).toBeNull();
+  expect(cards()).toHaveLength(2);
+});
+it('counts the thirty-round result as seen only once it is on screen', async () => {
+  const source = createFixtureWorldcupSource('r30');
+  const { result30 } = source.api;
+  source.api.result30 = () => Promise.reject(new WorldcupApiError(503));
+  await open(source);
+  expect(screen.getByText('결과를 불러오지 못했어요.')).toBeVisible();
+  // The visitor can go on without the result.
+  expect(go()).toBeEnabled();
+  cleanup();
+  await open(source);
+  source.api.result30 = result30;
+  expect(screen.getByText('결과를 불러오지 못했어요.')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  await pass(100);
+  expect(title(thirty)).toBeVisible();
+  expect(title('30판 결과')).toHaveFocus();
+  cleanup();
+  await open(source);
+  expect(title('30판 결과')).toBeNull();
+  expect(cards()).toHaveLength(2);
+});
+it('goes on from a thirty-round result that failed', async () => {
+  const source = createFixtureWorldcupSource('r30');
+  source.api.result30 = () => Promise.reject(new WorldcupApiError(503));
+  await open(source);
+  fireEvent.click(go());
+  await pass(300);
+  expect(cards()).toHaveLength(2);
+});
+it('says so when the thirty-round result is slow', async () => {
+  const source = createFixtureWorldcupSource('r30');
+  source.api.result30 = () => new Promise(() => {});
+  await open(source);
+  expect(title('30판 결과')).toBeVisible();
+  await pass(1000);
+  expect(screen.getByText('결과를 불러오고 있어요.')).toBeVisible();
+  expect(go()).toBeEnabled();
+});
+const turned = '한국 날짜가 바뀌어 오늘 대진을 다시 불러왔어요.';
+/** The same browser on the next Korean day: nothing played, no result. */
+function nextDay(source: WorldcupSource, code: string, status: number) {
+  const today = createFixtureWorldcupSource('mixed').api;
+  Object.assign(source.api, today, {
+    progress: async (signal: AbortSignal) => ({
+      ...(await today.progress(signal)),
+      date: '2026-11-21',
+    }),
+    result30: () => Promise.reject(new WorldcupApiError(status, code)),
+    result60: () => Promise.reject(new WorldcupApiError(status, code)),
+  });
+}
+it('opens the match of today when the thirty-round result ended with its day', async () => {
+  const source = createFixtureWorldcupSource('r30');
+  source.api.result30 = async () => {
+    nextDay(source, 'RESULT_NOT_FOUND', 404);
+    throw new WorldcupApiError(404, 'RESULT_NOT_FOUND');
+  };
+  await open(source);
+  await pass(300);
+  expect(cards()).toHaveLength(2);
+  expect(screen.getByText(turned)).toBeVisible();
+  expect(screen.getByText('30판 결과까지')).toBeVisible();
+});
+it('does not run in circles when the server denies a result it counts', async () => {
+  const source = createFixtureWorldcupSource('r30');
+  const result30 = vi.fn(() =>
+    Promise.reject(new WorldcupApiError(409, 'RESULT_NOT_READY')),
+  );
+  source.api.result30 = result30;
+  await open(source);
+  await pass(3000);
+  expect(screen.getByText('결과를 불러오지 못했어요.')).toBeVisible();
+  expect(screen.queryByText(turned)).toBeNull();
+  // Once per mount; StrictMode mounts twice.
+  expect(result30).toHaveBeenCalledTimes(2);
+});
+it.each(['ready', 'loading', 'failed'])(
+  'goes on when the window gets narrow on a %s thirty-round result',
+  async (kind) => {
+    const source = createFixtureWorldcupSource('r30');
+    if (kind === 'loading') source.api.result30 = () => new Promise(() => {});
+    if (kind === 'failed')
+      source.api.result30 = () => Promise.reject(new WorldcupApiError(503));
+    await open(source);
+    expect(title('30판 결과')).toBeVisible();
+    await resize(false);
+    await pass(300);
+    expect(document.querySelectorAll('.worldcup-card')).toHaveLength(2);
+  },
+);
+it('ignores a held Enter on the thirty-round result', async () => {
+  await open('r30');
+  expect(fireEvent.keyDown(go(), { key: 'Enter', repeat: true })).toBe(false);
 });
 it('ends the day with the daily limit until the result screen exists', async () => {
   await open('end60');
@@ -165,7 +271,7 @@ it('finishes a zone comparison with the way back to the map', async () => {
 });
 it.each([
   ['end10', '10판 완료!'],
-  ['end30', '30판 완료!'],
+  ['end30', '30판 결과'],
 ] as const)(
   'goes on to the next match when %s ends and the window gets narrow',
   async (scenario, title) => {

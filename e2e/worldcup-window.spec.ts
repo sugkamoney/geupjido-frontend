@@ -247,8 +247,23 @@ test('twenty rounds only pass by with a notice', async ({ page }) => {
 test('thirty rounds are marked and sixty end the day', async ({ page }) => {
   await open(page, 'end30');
   await cards(page).first().click();
-  await expect(page.getByRole('heading', { name: '30판 완료!' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '30판 결과' })).toBeVisible();
+  await expect(page.locator('#worldcup-title')).toBeFocused();
+  await expect(
+    page.getByRole('heading', { name: '급지 순서와 같은 쪽을 주로 골랐어요' }),
+  ).toBeVisible();
   await expect(page.getByText('60판 결과까지')).toBeVisible();
+  await expectPlace(page, page.locator('.wcr-card')).toEqual([
+    312, 170, 688, 320,
+  ]);
+  await expectPlace(page, page.locator('.wcr-house')).toEqual([
+    800, 210, 176, 206,
+  ]);
+  await expectPlace(page, page.locator('.wcr-stats')).toEqual([
+    324, 404, 664, 74,
+  ]);
+  await page.getByRole('button', { name: '10판 더 비교하기' }).click();
+  await expect(cards(page)).toHaveCount(2);
   await page.goto('about:blank');
   await open(page, 'end60');
   await cards(page).first().click();
@@ -260,7 +275,7 @@ test('thirty rounds are marked and sixty end the day', async ({ page }) => {
 
 for (const [scenario, title] of [
   ['end10', '10판 완료!'],
-  ['end30', '30판 완료!'],
+  ['end30', '30판 결과'],
 ] as const)
   test(`the narrow play goes on when ${scenario} is on screen`, async ({
     page,

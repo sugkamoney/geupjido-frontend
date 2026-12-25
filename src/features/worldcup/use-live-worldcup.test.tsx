@@ -776,3 +776,38 @@ it('tells a changed match apart from the note of a pick', async () => {
   expect(result.current.feedback).toContain('담았어요');
   expect(result.current.notice).toBeUndefined();
 });
+it('leaves an ended result for the match of the new day only once the day turned', async () => {
+  const day = today(30, '2026-11-25');
+  const { result, until } = play();
+  await until('end');
+  expect(result.current.state.date).toBe('2026-11-25');
+  let left: boolean | undefined;
+  await act(async () => {
+    left = await result.current.expire();
+  });
+  expect(left).toBe(false);
+  expect(result.current.state.phase).toBe('end');
+  expect(result.current.notice).toBeUndefined();
+  Object.assign(day, today(0, '2026-11-26'));
+  await act(async () => {
+    left = await result.current.expire();
+  });
+  expect(left).toBe(true);
+  await until('ready');
+  expect(result.current.state.done).toBe(0);
+  expect(result.current.notice?.text).toBe(
+    '한국 날짜가 바뀌어 오늘 대진을 다시 불러왔어요.',
+  );
+});
+it('keeps the end screen when the day cannot be checked', async () => {
+  const day = today(30, '2026-11-27');
+  const { result, until } = play();
+  await until('end');
+  day.progress = () => new Response(null, { status: 503 });
+  let left: boolean | undefined;
+  await act(async () => {
+    left = await result.current.expire();
+  });
+  expect(left).toBe(false);
+  expect(result.current.state.phase).toBe('end');
+});

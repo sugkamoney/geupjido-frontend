@@ -159,7 +159,7 @@ function Play({
     source.api,
     zone?.id,
     onSuccess,
-    { reduced, stops: wide },
+    { reduced, stops: wide, seen: source.seen },
     onRefresh,
   );
   const { state, proceed } = play;
@@ -171,7 +171,12 @@ function Play({
     <div className="wcw-stage" data-window={wide}>
       {wide ? (
         <>
-          <WorldcupWindow play={play} zone={zone} onClose={onClose} />
+          <WorldcupWindow
+            play={play}
+            source={source}
+            zone={zone}
+            onClose={onClose}
+          />
           <small className="worldcup-fixture-note">{source.label}</small>
         </>
       ) : (
