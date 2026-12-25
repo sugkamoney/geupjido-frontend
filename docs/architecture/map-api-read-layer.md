@@ -9,7 +9,7 @@
 미결 제품 정책을 확정하지 않고, [BE 보완 요청서](map-api-backend-request.md)는 미발송 초안으로 남긴다.
 
 최초 읽기 계층 구현 뒤 사용자 요청으로 기존 화면에도 연결했다. 현재 `/`와
-`/map-exploration`은 실제 API를 사용한다. 2026-11-20 배포 명세를 고정하고 `openapi-typescript` 7.13.0을 개발 의존성으로 추가했다.
+`/map-exploration`은 실제 API를 사용한다. 2026-12-24 배포 명세를 고정하고 `openapi-typescript` 7.13.0을 개발 의존성으로 추가했다.
 화면·선택·viewport·임시 동작은 [기존 화면 연결 구조](map-api-ui-integration.md)를 따른다.
 
 ## 파일 경계와 사용 계약
