@@ -309,10 +309,6 @@ it.each([
   ['a low sample after five rounds', zoneCounts(5, 5, 100, 'LOW_SAMPLE')],
   ['more picks than comparisons', zoneCounts(5, 6, 100, 'AT_LEAST_70')],
   ['an unknown band', zoneCounts(5, 5, 100, 'HIGH')],
-  [
-    'a pick that hasSelection denies',
-    { ...zoneCounts(5, 5, 100, 'AT_LEAST_70'), hasSelection: false },
-  ],
 ])('rejects a selection map with %s', (_name, zone) => {
   expect(() => parseSelectionMap({ zones: [zone] })).toThrow(
     WorldcupContractError,

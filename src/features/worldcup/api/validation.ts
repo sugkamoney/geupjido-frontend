@@ -350,7 +350,6 @@ function zoneSelection(v: unknown): ZoneSelection {
   const compared = z.comparisonCount;
   requireValue(
     z.selectionCount <= compared &&
-      z.hasSelection === z.selectionCount > 0 &&
       (z.selectionRatePercent === null) === (compared === 0) &&
       (z.band === 'NO_COMPARISON') === (compared === 0) &&
       (z.band === 'LOW_SAMPLE') === (compared >= 1 && compared <= 4),
