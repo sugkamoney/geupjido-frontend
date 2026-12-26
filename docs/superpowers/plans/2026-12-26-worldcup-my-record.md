@@ -130,17 +130,17 @@ RecordDialog({ view, source, origin, onClose, onGone }: { view: 'result'; source
 
 **Interfaces:** Consumes `SelectionMap({ source, onContinue?, canContinue })`. `RecordDialog`의 `view`에 `'map'`을 더한다.
 
-- [ ] 창 1048×576에 `SelectionMap`을 `onContinue` 없이 그린다. [비교 계속하기]가 없다. 지도 화면 코드는 고치지 않고, 높이는 창에서 정한다.
-- [ ] 테스트: 0판이어도 [내 선택 지도]가 열리고 빈 글이 보임 / 닫으면 패널의 칸으로 포커스 / 패널에서 연 월드컵을 닫으면 패널이 열린 채 새 판 수가 보임 / 권역 상세가 열린 상태에서도 두 창이 위에 뜸
-- [ ] 실제 지도에 `record`를 넘긴다. `/app-shell` 검토 화면의 미정 메뉴 규칙은 그대로 둔다. 커밋한다.
+- [x] 창 1048×576에 `SelectionMap`을 `onContinue` 없이 그린다. [비교 계속하기]가 없다. 지도 화면 코드는 고치지 않고, 높이는 창에서 정한다.
+- [x] 테스트: 0판이어도 [내 선택 지도]가 열리고 빈 글이 보임 / 닫으면 패널의 칸으로 포커스 / 패널에서 연 월드컵을 닫으면 패널이 열린 채 새 판 수가 보임 / 권역 상세가 열린 상태에서도 두 창이 위에 뜸
+- [x] 실제 지도에 `record`를 넘긴다. `/app-shell` 검토 화면의 미정 메뉴 규칙은 그대로 둔다. 커밋한다.
 
 ### Task 5: 실제 백엔드 확인과 문서
 
 **Files:** Create `e2e/usecases/worldcup/my-record.spec.ts` · Modify `qa/catalog/worldcup.yaml`, `docs/product/specs/{worldcup,app-shell}/*`, `docs/product/specs/INDEX.md`, `docs/architecture/{worldcup,auto-qa}.md`
 
-- [ ] UC-WC-018(내 기록)을 `draft`로 쓰고 사용자 승인을 받는다: 첫 방문자 / 고르기와 넘기기가 누적에 들어가고 단지 비교는 빠짐 / 60판 뒤 `열기` / 다음 날 `어제 결과 열기`와 어제 날짜 / 다음 60판 뒤 새 결과로 바뀜
-- [ ] 격리 백엔드의 `pnpm qa:e2e`는 매니저가 단독으로 돌린다.
-- [ ] 월드컵과 앱 셸 문서를 고친다. `이름이 없을 때의 글`, `동그라미 글자`, `반영 시각이 없을 때의 –`, 1101~1919의 패널 폭은 시안에 없어 정한 것으로 `decisions.md` 남은 검토에 적는다. 커밋한다.
+- [x] UC-WC-018(내 기록)을 `draft`로 쓰고 사용자 승인을 받는다: 첫 방문자 / 고르기와 넘기기가 누적에 들어가고 단지 비교는 빠짐 / 60판 뒤 `열기` / 다음 날 `어제 결과 열기`와 어제 날짜 / 다음 60판 뒤 새 결과로 바뀜
+- [x] 격리 백엔드의 `pnpm qa:e2e`는 매니저가 단독으로 돌린다.
+- [x] 월드컵과 앱 셸 문서를 고친다. `이름이 없을 때의 글`, `동그라미 글자`, `반영 시각이 없을 때의 –`, 1101~1919의 패널 폭은 시안에 없어 정한 것으로 `decisions.md` 남은 검토에 적는다. 커밋한다.
 
 ## 이번에 하지 않는 것
 

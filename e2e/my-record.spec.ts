@@ -1,4 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { detailRecord } from '../src/features/map-exploration/api/test-data';
+import { report, routes } from './helpers/live-map';
 
 test.skip(({ isMobile }) => isMobile, '1101px 이상에서만 쓰는 메뉴');
 
@@ -13,6 +15,8 @@ const menu = (page: Page) =>
   page.getByRole('button', { name: '내 기록', exact: true });
 const panel = (page: Page) => page.locator('#shell-record');
 const tile = (page: Page) => page.getByRole('button', { name: /^60판 결과/ });
+const mapTile = (page: Page) =>
+  page.getByRole('button', { name: '내 선택 지도 열기' });
 const go = (page: Page) => page.locator('.record-continue');
 /** Position inside `frame`: left, top, width and height. */
 async function place(frame: Locator, target: Locator) {
@@ -99,6 +103,45 @@ for (const [width, height, rail] of [
     }
   });
 
+test('the selection map opens at its size and gives the focus back', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  // Before the first round, and with a hundred of them.
+  for (const [scenario, records] of [
+    ['mixed', 0],
+    ['map-full', 4],
+  ] as const) {
+    await open(page, scenario);
+    await mapTile(page).click();
+    await expect(page.locator('#worldcup-title')).toHaveText('내 선택 지도');
+    await expect(page.locator('#worldcup-title')).toBeFocused();
+    await expect(page.locator('.wcs-map')).toBeVisible();
+    await expect(page.locator('.wcs-record')).toHaveCount(records);
+    expect(await page.locator('.wcw').boundingBox()).toEqual({
+      x: 116,
+      y: 112,
+      width: 1048,
+      height: 576,
+    });
+    const frame = page.locator('.wcw');
+    await expectPlace(frame, page.locator('.wcw-close'), [996, 20, 32, 32]);
+    // Nothing reaches past the lower edge, which the design moved up.
+    for (const part of await page
+      .locator('.wcs-record, .wcs-legend, .wcs-bubble, .wcs-empty')
+      .all()) {
+      const [, top, , height] = await place(frame, part);
+      expect(top! + height!).toBeLessThanOrEqual(576 - 16);
+    }
+    await expect(
+      page.getByRole('dialog').getByRole('button', { name: '비교 계속하기' }),
+    ).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(mapTile(page)).toBeFocused();
+  }
+});
+
 test('a result opens from its tile and gives the focus back', async ({
   page,
 }) => {
@@ -143,6 +186,7 @@ test('every button is in reach on a low screen', async ({ page }) => {
     page.getByRole('button', { name: '내 기록 닫기' }),
     go(page),
     tile(page),
+    mapTile(page),
   ]) {
     await target.scrollIntoViewIfNeeded();
     await expect(target).toBeInViewport({ ratio: 1 });
@@ -176,4 +220,120 @@ test('a narrower browser takes the window, the panel and the menu away', async (
   await expect(menu(page)).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(panel(page)).toHaveCount(0);
+});
+
+test.describe('on the real map', () => {
+  const rail = (page: Page) =>
+    page.getByRole('navigation', { name: '주 메뉴' });
+  const reportPanel = (page: Page) =>
+    page.getByRole('region', { name: '리포트 패널' });
+
+  test('one panel at a time opens from the rail', async ({ page }) => {
+    const requests = await routes(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    const button = (name: string) =>
+      rail(page).getByRole('button', { name, exact: true });
+    await expect(rail(page).getByRole('button')).toHaveText([
+      '지도',
+      '월드컵',
+      '랭킹',
+      '리포트',
+      '내 기록',
+    ]);
+    await expect(page.locator('.shell-avatar')).toHaveCount(0);
+    const panels = {
+      랭킹: page.locator('#shell-ranking'),
+      리포트: reportPanel(page),
+      '내 기록': panel(page),
+    };
+    // Every way from one panel to another.
+    for (const name of [
+      '내 기록',
+      '랭킹',
+      '내 기록',
+      '리포트',
+      '랭킹',
+      '리포트',
+      '내 기록',
+    ] as const) {
+      await button(name).click();
+      for (const [other, target] of Object.entries(panels)) {
+        await expect(target).toHaveCount(other === name ? 1 : 0);
+        await expect(button(other)).toHaveAttribute(
+          'aria-pressed',
+          String(other === name),
+        );
+      }
+    }
+    await expect(page.getByText('19 / 60판')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panel(page)).toHaveCount(0);
+    await expect(button('내 기록')).toBeFocused();
+    expect(requests).toContain('/api/v1/worldcup/me');
+  });
+
+  for (const [width, height, x] of [
+    [1920, 1080, 470],
+    [1440, 900, 420],
+    [1280, 800, 400],
+  ] as const)
+    test(`the windows open over a zone detail at ${width}`, async ({
+      page,
+    }) => {
+      await routes(page);
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      await page.getByRole('button', { name: '리포트', exact: true }).click();
+      await reportPanel(page)
+        .getByRole('region', { name: '많이 올라간 권역' })
+        .getByRole('button', {
+          name: new RegExp(report.risenZones[0]!.zoneName),
+        })
+        .click();
+      const detail = page.locator('.shell-detail');
+      await expect(
+        detail.getByRole('heading', { name: detailRecord.zone.name }),
+      ).toBeVisible();
+      await menu(page).click();
+      await expect(panel(page)).toBeVisible();
+      await expect(detail).toBeVisible();
+      expect((await detail.boundingBox())!.x).toBe(x);
+      expect(await overflowing(panel(page))).toEqual([]);
+      for (const [target, title] of [
+        [tile(page), '내 급지 감각'],
+        [mapTile(page), '내 선택 지도'],
+      ] as const) {
+        await target.click();
+        await expect(page.locator('#worldcup-title')).toHaveText(title);
+        // The window is what the pointer meets above both panels.
+        const box = (await page.locator('.wcw').boundingBox())!;
+        expect(
+          await page.evaluate(
+            ([left, top]) =>
+              !!document.elementFromPoint(left!, top!)?.closest('.wcw'),
+            [box.x + 4, box.y + box.height / 2],
+          ),
+        ).toBe(true);
+        await expect(page.getByText(/이어하기/)).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(target).toBeFocused();
+        await expect(detail).toBeVisible();
+      }
+    });
+
+  test('has no menu for it up to 1100px', async ({ page }) => {
+    await routes(page);
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await page.goto('/map-exploration');
+    await expect(
+      rail(page).getByRole('button', { name: '리포트', exact: true }),
+    ).toBeVisible();
+    await expect(menu(page)).toHaveCount(0);
+    await expect(page.locator('.shell-avatar')).toBeVisible();
+    await page.setViewportSize({ width: 1101, height: 800 });
+    await expect(menu(page)).toBeVisible();
+    await expect(page.locator('.shell-avatar')).toHaveCount(0);
+  });
 });

@@ -9,6 +9,7 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { WorldcupApiError } from '../worldcup/api/client';
+import { myRecordRecord, sixtyRecord } from '../worldcup/api/test-data';
 import { createFixtureWorldcupSource } from '../worldcup/source';
 import { ExplorationPage } from './exploration-page';
 import { FixtureMapAdapter } from './fixture-adapter';
@@ -138,13 +139,52 @@ it('reads the panel again when the result is gone', async () => {
   await waitFor(() => expect(myRecord.mock.calls.length).toBe(reads + 1));
   expect(panel()).toBeVisible();
 });
-it('keeps my record off the real map for now', () => {
-  vi.stubGlobal('fetch', () => new Promise(() => {}));
+it('opens the selection map before the first round', async () => {
+  render(<ExplorationPage adapter={new FixtureMapAdapter()} />);
+  fireEvent.click(menu()!);
+  fireEvent.click(
+    await screen.findByRole('button', { name: '내 선택 지도 열기' }),
+  );
+  expect(
+    await screen.findByText('월드컵에서 단지를 고르면 여기에 쌓여요'),
+  ).toBeVisible();
+  expect(screen.getByRole('dialog', { name: '내 선택 지도' })).toBeVisible();
+  expect(screen.getByText(/^검토용 예시 · 실제 투표/)).toBeVisible();
+  await resize(false);
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+const live = () => {
+  const paths: string[] = [];
+  vi.stubGlobal('fetch', (url: string) => {
+    paths.push(url);
+    return url === '/api/v1/worldcup/me'
+      ? Promise.resolve(Response.json(myRecordRecord))
+      : url === '/api/v1/worldcup/results/60/latest'
+        ? Promise.resolve(Response.json(sixtyRecord()))
+        : new Promise(() => {});
+  });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <ExplorationPage live adapter={new FixtureMapAdapter()} />
     </QueryClientProvider>,
   );
+  return paths;
+};
+it('opens my record of the visitor on the real map', async () => {
+  const paths = live();
+  expect(paths).not.toContain('/api/v1/worldcup/me');
+  fireEvent.click(menu()!);
+  expect(await screen.findByText('익명의 벚나무')).toBeVisible();
+  expect(screen.getByRole('button', { name: /^내 선택 지도/ })).toBeVisible();
+  fireEvent.click(await tile());
+  expect(await screen.findByText(/^11월 20일 1~60판/)).toBeVisible();
+  // The note of the worldcup window is about going on with the play.
+  expect(screen.queryByText(/이어하기/)).toBeNull();
+});
+it('has no menu for it on the real map up to 1100px', () => {
+  wide = false;
+  live();
   expect(screen.getByRole('button', { name: '리포트' })).toBeVisible();
   expect(menu()).toBeNull();
+  expect(screen.getByLabelText('익명 사용자')).toBeVisible();
 });
