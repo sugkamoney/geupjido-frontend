@@ -6,6 +6,7 @@ import type {
   GameCard,
   GameRound,
   HistoryItem,
+  SixtyResult,
   WorldcupZone,
 } from './api/contracts';
 import { countSelections, historyPage, toPick } from './fixture-picks';
@@ -35,6 +36,8 @@ export const FIXTURE_SCENARIOS = [
   // the last round of the day.
   'map',
   'map-full',
+  // Twelve rounds into the day after a finished one.
+  'me',
   // Right at a result: every shape after 30 rounds and every type after 60.
   ...THIRTY_SCENARIOS,
   ...SIXTY_SCENARIOS,
@@ -47,6 +50,13 @@ const STARTING_ROUNDS: Partial<Record<FixtureScenario, number>> = {
   end60: 59,
   map: 59,
   'map-full': 60,
+  me: 12,
+};
+/** Finished days of sixty rounds before today. */
+const EARLIER_DAYS: Partial<Record<FixtureScenario, number>> = {
+  map: 4,
+  'map-full': 4,
+  me: 1,
 };
 const startingRounds = (scenario: FixtureScenario) =>
   STARTING_ROUNDS[scenario] ??
@@ -123,7 +133,7 @@ const playedAt = (index: number, daysAgo = 0) =>
     Date.parse(`${FIXTURE_DATE}T01:00:00Z`) - daysAgo * DAY + index * 60_000,
   ).toISOString();
 /**
- * Four earlier days for the `map` scenarios. The first 24 zones meet each other
+ * Four earlier days for the `map` scenarios, the last of them for `me`. The first 24 zones meet each other
  * and the one listed first mostly wins, so their ratios cover every band; the
  * next 8 zones are compared only once.
  */
@@ -221,7 +231,8 @@ export function createFixtureWorldcupApi(
     scopes.set(undefined, { before, game });
   }
   /** Picks of the general worldcup, oldest first. Skips leave nothing here. */
-  const picks = scenario.startsWith('map') ? earlierPicks() : [];
+  const earlier = (EARLIER_DAYS[scenario] ?? 0) * DAILY_LIMIT;
+  const picks = earlier ? earlierPicks().slice(-earlier) : [];
   if (!ALL_SKIPPED.has(scenario))
     for (let index = 0; index < starting; index++) {
       const round = fixtureRound(index, undefined, scenario === 'long');
@@ -242,6 +253,15 @@ export function createFixtureWorldcupApi(
     if (done() < rounds) throw new WorldcupApiError(409, 'RESULT_NOT_READY');
     return value;
   };
+  const sixty: SixtyResult =
+    SIXTY_RESULTS[scenario as keyof typeof SIXTY_RESULTS] ?? SIXTY_RESULTS.r60;
+  /** The day of the last finished sixty rounds. */
+  const latestDate = () =>
+    done() >= DAILY_LIMIT
+      ? FIXTURE_DATE
+      : earlier
+        ? playedAt(0, 1).slice(0, 10)
+        : null;
   return {
     async start(zoneId, signal) {
       await pause(60, signal);
@@ -327,11 +347,27 @@ export function createFixtureWorldcupApi(
     },
     async result60(signal) {
       signal.throwIfAborted();
-      return result(
-        60,
-        SIXTY_RESULTS[scenario as keyof typeof SIXTY_RESULTS] ??
-          SIXTY_RESULTS.r60,
-      );
+      return result(60, sixty);
+    },
+    async latestResult60(signal) {
+      signal.throwIfAborted();
+      const date = latestDate();
+      if (!date) throw new WorldcupApiError(404, 'RESULT_NOT_FOUND');
+      return { ...sixty, date };
+    },
+    async myRecord(signal) {
+      signal.throwIfAborted();
+      // The first start gives the visitor a name, as the cookie does.
+      const named = earlier > 0 || scopes.size > 0;
+      return {
+        displayName: named ? '익명의 벚나무' : null,
+        displayNumber: named ? '0234' : null,
+        totalCompletedRounds: earlier + done(),
+        todayCompletedRounds: done(),
+        todayRemainingRounds: DAILY_LIMIT - done(),
+        nextScheduledAt: `${FIXTURE_DATE}T18:00:00Z`,
+        latestSixtyRoundResultDate: latestDate(),
+      };
     },
     /** Example rows come from the source, never from here. */
     async timeline(_zoneId, signal) {

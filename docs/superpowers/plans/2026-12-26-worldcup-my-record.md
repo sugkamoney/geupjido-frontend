@@ -79,9 +79,9 @@ WorldcupApi.myRecord(signal): Promise<MyRecord>
 WorldcupApi.latestResult60(signal): Promise<SixtyResult>
 ```
 
-- [ ] 실패하는 테스트: 문서의 예시와 쿠키 없는 실제 응답이 그대로 읽힘 / `displayNumber`는 `"0234"`처럼 네 자리 글자이고 앞의 0이 남음 / 이름과 번호 중 하나만 `null`, 오늘 완료+남은 판이 60이 아님, 누적이 오늘보다 작음은 `WorldcupContractError` / `latest`의 404는 `RESULT_NOT_FOUND`
-- [ ] 구현한다. 예시 API의 누적과 오늘 판 수는 예시에서 실제로 한 판을 따라 늘어난다. 시나리오 `me`(어제 60판 결과, 오늘 12판)를 더하고, 기존 `mixed`는 0판, `r60`은 오늘 결과, `none`은 유형 없음으로 쓴다. 단지 비교는 세지 않는다.
-- [ ] `pnpm test src/features/worldcup` 통과 뒤 커밋한다.
+- [x] 실패하는 테스트: 문서의 예시와 쿠키 없는 실제 응답이 그대로 읽힘 / `displayNumber`는 `"0234"`처럼 네 자리 글자이고 앞의 0이 남음 / 이름과 번호 중 하나만 `null`, 오늘 완료+남은 판이 60이 아님, 누적이 오늘보다 작음은 `WorldcupContractError` / `latest`의 404는 `RESULT_NOT_FOUND`
+- [x] 구현한다. 예시 API의 누적과 오늘 판 수는 예시에서 실제로 한 판을 따라 늘어난다. 시나리오 `me`(어제 60판 결과, 오늘 12판)를 더하고, 기존 `mixed`는 0판, `r60`은 오늘 결과, `none`은 유형 없음으로 쓴다. 단지 비교는 세지 않는다.
+- [x] `pnpm test src/features/worldcup` 통과 뒤 커밋한다.
 
 ### Task 2: 레일 메뉴와 패널
 

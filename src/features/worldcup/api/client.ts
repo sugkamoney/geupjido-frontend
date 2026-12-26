@@ -1,6 +1,7 @@
 import {
   parseGame,
   parseHistory,
+  parseMyRecord,
   parseProgress,
   parseSelectionMap,
   parseSixtyResult,
@@ -91,6 +92,11 @@ export function createWorldcupApi() {
       request('/results/30', 'GET', signal, parseThirtyResult),
     result60: (signal: AbortSignal) =>
       request('/results/60', 'GET', signal, parseSixtyResult),
+    /** The last finished sixty rounds, whichever day that was. */
+    latestResult60: (signal: AbortSignal) =>
+      request('/results/60/latest', 'GET', signal, parseSixtyResult),
+    myRecord: (signal: AbortSignal) =>
+      request('/me', 'GET', signal, parseMyRecord),
     timeline: (zoneId: string | undefined, signal: AbortSignal) =>
       request(
         '/timeline' +
