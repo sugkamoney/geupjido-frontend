@@ -40,3 +40,9 @@ it('keeps the example results apart from those of the visitor', () => {
   expect(localStorage.length).toBe(0);
   expect(store.createPageSeen().has('sixty', '2026-11-20')).toBe(false);
 });
+it('keeps the days of the example results apart', () => {
+  const page = store.createPageSeen();
+  page.mark('sixty', '2026-11-19');
+  expect(page.has('sixty', '2026-11-19')).toBe(true);
+  expect(page.has('sixty', '2026-11-20')).toBe(false);
+});

@@ -510,6 +510,141 @@ describe('report shell', () => {
   );
 });
 
+describe('record shell', () => {
+  const menu = () => screen.getByRole('button', { name: '내 기록' });
+  const panel = () => screen.queryByRole('region', { name: '내 기록 패널' });
+
+  it('adds the record menu under the report and drops the avatar', async () => {
+    const view = render(<RecordHarness />);
+    expect(
+      within(screen.getByRole('navigation', { name: '주 메뉴' }))
+        .getAllByRole('button')
+        .map((item) => item.textContent),
+    ).toEqual(['지도', '월드컵', '랭킹', '리포트', '내 기록']);
+    expect(screen.queryByLabelText('익명 사용자')).toBeNull();
+    view.rerender(<RecordHarness wide={false} />);
+    expect(screen.queryByRole('button', { name: '내 기록' })).toBeNull();
+    expect(screen.getByLabelText('익명 사용자')).toBeVisible();
+  });
+
+  it('returns focus to its menu after the close button and Escape', async () => {
+    const user = userEvent.setup();
+    render(<RecordHarness />);
+    await user.click(menu());
+    expect(menu()).toHaveAttribute('aria-pressed', 'true');
+    expect(panel()).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: '내 기록 닫기' }));
+    expect(panel()).toBeNull();
+    expect(menu()).toHaveFocus();
+    await user.click(menu());
+    await user.keyboard('{Escape}');
+    expect(panel()).toBeNull();
+    expect(menu()).toHaveFocus();
+  });
+
+  it('switches with the other panels and comes back with the handle', async () => {
+    const user = userEvent.setup();
+    render(<RecordHarness />);
+    await user.click(screen.getByRole('button', { name: '리포트' }));
+    await user.click(menu());
+    expect(screen.queryByText('검토 리포트')).toBeNull();
+    expect(panel()).toBeVisible();
+    const handle = screen.getByRole('button', { name: '패널 접기' });
+    expect(handle).toHaveAttribute('aria-controls', 'shell-record');
+    await user.click(handle);
+    expect(panel()).toBeNull();
+    expect(menu()).toHaveFocus();
+    const reopen = screen.getByRole('button', { name: '패널 펼치기' });
+    expect(reopen).toHaveAttribute('aria-controls', 'shell-record');
+    await user.click(reopen);
+    expect(panel()).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '랭킹' }));
+    expect(panel()).toBeNull();
+    expect(screen.getByText('검토 랭킹')).toBeVisible();
+  });
+
+  it.each([
+    ['inside the panel', '내 기록 닫기', true],
+    ['on its menu', '내 기록', true],
+    ['on its menu with the panel closed', '내 기록', false],
+  ])(
+    'moves focus from %s to the map when the menu goes away',
+    async (_name, target, open) => {
+      const user = userEvent.setup();
+      const view = render(<RecordHarness />);
+      await user.click(menu());
+      if (!open) await user.keyboard('{Escape}');
+      screen.getByRole('button', { name: target }).focus();
+      view.rerender(<RecordHarness wide={false} />);
+      expect(panel()).toBeNull();
+      expect(screen.getByRole('button', { name: '지도' })).toHaveFocus();
+      expect(
+        screen.getByRole('button', { name: '패널 펼치기' }),
+      ).toHaveAttribute('aria-controls', 'shell-timeline');
+      // Growing back shows the menu, not the panel that closed.
+      view.rerender(<RecordHarness />);
+      expect(panel()).toBeNull();
+      expect(menu()).toHaveAttribute('aria-pressed', 'false');
+    },
+  );
+
+  it('leaves focus elsewhere alone when the menu goes away', async () => {
+    const user = userEvent.setup();
+    const view = render(<RecordHarness />);
+    await user.click(menu());
+    screen.getByRole('searchbox').focus();
+    view.rerender(<RecordHarness wide={false} />);
+    expect(screen.getByRole('searchbox')).toHaveFocus();
+  });
+
+  it.each(['내 기록 닫기', '패널 접기'])(
+    'moves focus from %s to the map in the compact shell',
+    async (target) => {
+      const user = userEvent.setup();
+      let change: (() => void) | undefined;
+      const media = {
+        matches: false,
+        addEventListener: (_type: string, callback: () => void) => {
+          change = callback;
+        },
+        removeEventListener: vi.fn(),
+      };
+      vi.stubGlobal('matchMedia', () => media);
+      try {
+        render(<RecordHarness />);
+        await user.click(menu());
+        screen.getByRole('button', { name: target }).focus();
+        act(() => {
+          media.matches = true;
+          change?.();
+        });
+        expect(panel()).toBeNull();
+        expect(screen.queryByRole('button', { name: '내 기록' })).toBeNull();
+        expect(screen.getByRole('button', { name: '지도' })).toHaveFocus();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
+});
+
+/** `wide`: the host passes the record only where its window fits. */
+function RecordHarness({ wide = true }: { wide?: boolean }) {
+  return (
+    <AppShell
+      map={() => null}
+      ranking={() => <p>검토 랭킹</p>}
+      report={() => <p>검토 리포트</p>}
+      record={
+        wide
+          ? ({ onClose }) => <button onClick={onClose}>내 기록 닫기</button>
+          : undefined
+      }
+      search={{ value: '', onValueChange: vi.fn() }}
+    />
+  );
+}
+
 function ReportHarness({
   signals,
 }: {

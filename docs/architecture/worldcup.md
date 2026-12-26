@@ -1,6 +1,6 @@
 # 월드컵 실제 API 구조와 검증
 
-> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.12 · 갱신: 2026-12-26
+> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.13 · 갱신: 2026-12-26
 
 제품 기준은 [월드컵 SDD](../product/specs/worldcup/README.md), 구현 선택의 근거는 [ADR-009](../history/ADR-009-worldcup-server-game-state.md)다. develop `0b545035` 기반의 지정 Orca worktree에서 FE만 변경했다. 코드 작성·수정은 100% AI다. 최초 인계는 구현·검증까지였고, 후속 사용자 요청으로 커밋·push·develop 대상 PR 생성까지 승인됐다. merge는 포함하지 않는다.
 
@@ -10,23 +10,28 @@
 - `api/validation.ts`: 모든 네트워크 JSON을 unknown으로 받아 카드(급지1.0~5.9)·고정10판·연속 확정 기록·다음 판·완료·좌우 합100 또는 비공개 null·진행 수·목록을 검증한다. 계약 오류는 예시값으로 복구하지 않는다. 카드의 `zoneId`·`regionCode`·`initialTier`는 서버가 이 값을 저장하기 전에 만든 게임에서 `null`이다. `initialTier`가 `null`이면 `zoneTier`로 대신하지 않는다. 60판을 마친 날의 진행은 `nextMilestone`과 `roundsUntilNextMilestone`이 모두 `null`이다.
 - `api/client.ts`: 상대 `/api/v1/worldcup`와 `credentials: 'include'`, `cache: 'no-store'`, AbortSignal을 사용한다. 서버 오류 메시지를 그대로 UI에 노출하지 않고 status/code를 구분한다. 요청 전·응답·JSON 해석 후 취소를 확인한다.
 - 30판·60판 결과(`GET /results/30`, `/results/60`)는 `api.result30`·`api.result60`으로 읽는다. 계산은 서버가 하고 프런트는 값끼리 맞는지만 확인한다. 30판은 `state`가 `READY`일 때만 `tendency`와 `alignedPercent`가 있다. 60판은 대표 유형이 있을 때만 이름·강도가 있고 이미지를 저장할 수 있으며, 지표는 입지·신축·대단지·가치 순서의 4개다. 화면에 쓰지 않는 유형별 점수(`types`)는 읽지 않는다. 아직 판이 모자라면 409 `RESULT_NOT_READY`, 오늘 기록이 없으면 404 `RESULT_NOT_FOUND`다. 화면은 `results/`가 그린다.
+- 내 기록 요약(`GET /me`)은 `api.myRecord`, 마지막으로 60판을 마친 날의 결과(`GET /results/60/latest`)는 `api.latestResult60`으로 읽는다. 둘 다 GET이고 쿠키를 새로 만들지 않는다.
+  - 처음 온 방문자도 `/me`는 200이다. 이름과 번호는 둘 다 `null`이거나 둘 다 있다. 오늘 마친 판과 남은 판은 더해서 60이고, 누적은 오늘보다 적을 수 없다. 어긋나면 계약 오류로 다룬다.
+  - `/results/60/latest`는 오늘이 아닐 수도 있는 `/results/60`과 같은 모양이라 같은 검증(`parseSixtyResult`)을 쓴다. 60판을 마친 날이 없으면 404 `RESULT_NOT_FOUND`다.
 - 내 선택 지도(`GET /selections/map`)와 비교 기록(`GET /selections/history?page=&zoneId=`)은 `api.selectionMap`·`api.history`로 읽는다. 화면은 [내 선택 지도](#내-선택-지도)다.
   - 둘 다 이 방문자의 모든 날짜를 세고, 쿠키가 없으면 200과 빈 값이 온다. 오류로 다루지 않는다.
   - 지도의 색은 서버 `band`로만 정한다. 서버는 비율을 반올림하기 전에 `band`를 나누므로 13/44판은 30%로 보이면서 `BELOW_30`이다. 비율과 `band`가 어긋나 보여도 오류가 아니다. 판 수와 맞는지(0판 `NO_COMPARISON`, 1~4판 `LOW_SAMPLE`)만 확인한다. `hasSelection`은 화면에 쓰지 않으므로 다른 값과 맞는지 보지 않는다.
   - 기록은 한 쪽이 4개이고 최근 100판까지다. 범위를 벗어난 쪽은 `items`만 비고 전체 수는 그대로 온다. 권역을 주면 그 권역이 다른 권역과 붙은 판만 온다. 같은 선택 비율(`consensus`)은 화면에 쓰지 않아 읽지 않는다.
   - 권역 비교 게임과 넘긴 판은 지도와 기록 어디에도 없다. 일반 월드컵의 같은 권역 판은 기록에만 있다.
 - `live-source.ts`: 실제 서버를 부르는 `WorldcupApi`를 화면에 넘긴다. 예시 데이터로 대신하지 않는다.
-- `fixture-api.ts`: 예시 경로(`/worldcup?scenario=`, `/map-exploration/fixtures`)가 쓰는 `WorldcupApi`다. 서버 계약과 같은 모양의 게임·진행·결과를 페이지 메모리에만 두고 서버를 부르지 않는다. 그래서 예시 경로도 실제와 같은 hook으로 움직이고, 권역 비교 시작 조건(단지 5곳)과 하루 60판 한도도 같다. 새로고침하면 처음으로 돌아간다. `scenario` 값은 `mixed`(기본)·`hidden`·`unavailable`·`failure`·`pending`·`sparse`·`long`과, 각 판을 고르기 직전에서 시작하는 `end10`·`end20`·`end30`·`end60`, 30판·60판 결과에서 시작하는 [결과 시나리오](#결과-예시-시나리오), 선택 지도를 보는 `map`(오늘 59판)과 `map-full`(오늘 60판)이다. 두 지도 시나리오는 다섯 색이 모두 있고 기록이 100판까지 차 있다. 고른 판은 `fixture-picks.ts`가 서버와 같은 규칙으로 지도와 기록에 센다. 서버 계약에는 비율을 숨기는 이유가 하나뿐이라 `unavailable`은 `hidden`과 같게 보인다.
+- `fixture-api.ts`: 예시 경로(`/worldcup?scenario=`, `/map-exploration/fixtures`)가 쓰는 `WorldcupApi`다. 서버 계약과 같은 모양의 게임·진행·결과를 페이지 메모리에만 두고 서버를 부르지 않는다. 그래서 예시 경로도 실제와 같은 hook으로 움직이고, 권역 비교 시작 조건(단지 5곳)과 하루 60판 한도도 같다. 새로고침하면 처음으로 돌아간다. `scenario` 값은 `mixed`(기본)·`hidden`·`unavailable`·`failure`·`pending`·`sparse`·`long`과, 각 판을 고르기 직전에서 시작하는 `end10`·`end20`·`end30`·`end60`, 30판·60판 결과에서 시작하는 [결과 시나리오](#결과-예시-시나리오), 선택 지도를 보는 `map`(오늘 59판)과 `map-full`(오늘 60판), 내 기록을 보는 `me`(어제 60판, 오늘 12판)다. 내 기록의 이름은 서버처럼 첫 게임을 시작한 뒤에 생긴다. 두 지도 시나리오는 다섯 색이 모두 있고 기록이 100판까지 차 있다. 고른 판은 `fixture-picks.ts`가 서버와 같은 규칙으로 지도와 기록에 센다. 서버 계약에는 비율을 숨기는 이유가 하나뿐이라 `unavailable`은 `hidden`과 같게 보인다.
 - `source.ts`: 화면이 받는 `WorldcupSource`(`api`, 안내 문구, 예시 타임라인, 결과를 본 기록 `seen`, 권역 경계 `outlines`)를 정한다. `api`는 늘 있으므로 실제 경로인지는 `ExplorationPage`의 `live`로 구분한다. 예시 경로는 서버 타임라인을 읽지 않는다.
 - `use-live-worldcup.ts`: 세션별 게임 snapshot, 일반/권역 scope, 제출 잠금, 불확실한 응답 복구, 피드백/다음 판 타이머, 날짜 경계를 소유한다. 실제 경로와 예시 경로가 함께 쓰는 하나뿐인 진행 hook이다.
 - `flow.ts`: 오늘 판 수로 다음 화면(`endAfter`), 지나가는 알림(`toastAfter`), 진행판의 목표와 10칸(`railGoal`, `railCells`)을 정하는 순수 함수다.
-- `seen-results.ts`: 오늘 30판·60판 결과를 보았는지 `localStorage`에 한국 날짜로 남긴다. 저장이 막히면 페이지 메모리에만 남긴다. 날짜는 서버가 준 값을 쓴다. 실제 경로는 `browserSeen`을, 예시 경로는 페이지 메모리만 쓰는 `createPageSeen`을 `WorldcupSource.seen`으로 넘긴다. 그래서 예시 주소는 새로고침할 때마다 같은 화면에서 시작하고 실제 기록을 건드리지 않는다.
+- `seen-results.ts`: 오늘 30판·60판 결과를 보았는지 `localStorage`에 한국 날짜로 남긴다. 저장이 막히면 페이지 메모리에만 남긴다. 날짜는 서버가 준 값을 쓴다. 실제 경로는 `browserSeen`을, 예시 경로는 페이지 메모리만 쓰는 `createPageSeen`을 `WorldcupSource.seen`으로 넘긴다. `createPageSeen`도 날짜별로 기억하므로 어제 결과를 본 것이 오늘 `60판 완료!`를 건너뛰게 하지 않는다. 그래서 예시 주소는 새로고침할 때마다 같은 화면에서 시작하고 실제 기록을 건드리지 않는다.
 - `results/`: 30판·60판 결과다. `use-result.ts`가 결과를 읽고 다시 시도하며, `result-frame.tsx`가 제목과 불러오는 중·실패를, `thirty-result.tsx`와 `sixty-result.tsx`가 카드를 그린다. 카드는 응답만 받고 아무것도 계산하지 않는다(정수 반올림만 한다). 유형의 이름·설명·그림은 `personality.ts`에 있다.
 - `results/share-actions.tsx`, `results/share-image.ts`: [이미지 저장]과 [링크 복사]다. 이미지는 Canvas 2D로 1080×1920을 그린다. 글꼴(800 포함)과 그림을 먼저 불러온 뒤 그리므로 글꼴이 늦어도 다른 글꼴로 저장되지 않는다.
 - `selection-map/`: [내 선택 지도](#내-선택-지도)와 거기에 그릴 [권역 경계](#권역-경계-파일)다. `outlines.ts`가 경계 타입, 파일 불러오기, 누른 자리에서 가까운 권역 찾기(`nearestZone`)를, `build-outlines.ts`가 투영과 단순화를 맡는다.
+- `my-record/`: [내 기록](#내-기록) 패널과 거기서 여는 창이다. `record-panel.tsx`가 패널을, `labels.ts`가 날짜와 시각 문구를, `record-dialog.tsx`가 784×502 창을 맡는다.
 - `start-link.ts`: 시작 링크 `/?worldcup=start`를 만들고 읽고 지운다. `LiveMapPage`가 `/`와 `/map-exploration`에서 읽어 `ExplorationPage`에 넘기고, 월드컵이 실제로 열린 뒤 `replace`로 이 값만 지운다. 다른 쿼리와 hash는 적힌 그대로 둔다.
 - `use-live-data.ts`, `live-data.tsx`: 진행·타임라인 읽기, scope별 취소, 오류·빈 목록·재시도, 타임라인 이동의 로컬 취소·오류 UI를 담당한다. 실제 상세 조회·이동의 권위와 최신 탐색 취소는 ExplorationPage가 소유한다. 페이지 성공 revision·재진입·1분 주기·window focus에서 재조회한다. 전체 선택5건 미만이면 타임라인 영역을 숨긴다.
-- `worldcup-dialog.tsx`: native dialog(열기·닫기·focus·Tab 순환·Escape)와 처음 설명을 맡고, 설명 뒤에는 진행 hook을 한 번만 만든다. 1101px 이상이면 `WorldcupWindow`, 아니면 `CompactPlay`를 그리므로 폭이 바뀌어도 게임을 다시 읽지 않는다.
+- `window/window-dialog.tsx`: 월드컵 창과 내 기록 창이 함께 쓰는 native dialog다. 열기·닫기, 화면 잠금, Tab 순환, 한글 조합 중 Escape, 닫은 뒤 포커스 복귀를 맡는다. 창에는 제목 `#worldcup-title`이 있어야 한다.
+- `worldcup-dialog.tsx`: `WindowDialog` 안에서 처음 설명을 맡고, 설명 뒤에는 진행 hook을 한 번만 만든다. 1101px 이상이면 `WorldcupWindow`, 아니면 `CompactPlay`를 그리므로 폭이 바뀌어도 게임을 다시 읽지 않는다.
 - `use-media.ts`: 새 창을 쓰는 폭(`min-width: 1101px`)과 reduced motion을 읽는다. 폭 기준은 이 파일 한 곳에만 둔다(CSS는 dialog가 붙인 `data-window`를 본다).
 - `compact-play.tsx`: 1100px 이하의 기존 설명·대진·My Picks다. 실제 카드에 대표 거래·계약일을 표시하고 예시 역·소개는 표시하지 않는다.
 - `window/`: 새 창이다. `worldcup-window.tsx`가 hook의 상태를 화면으로 옮기고, `progress-rail`·`match-cards`·`house`·`window-button`·`intro-steps`·`end-screens`가 부분을 그린다. 그림 자료는 `art-data.ts`(움직이는 조각의 좌표·색)와 `public/assets/worldcup/`에 있다.
@@ -113,6 +118,19 @@ hook은 `{ reduced, stops }`를 받는다. `stops: false`면 위 6번처럼 10�
 
 2026-12-26에 실제 경계 파일의 권역 282곳을 1280×800에서 확인했다. 서버 응답은 모두 모의 값이고 개발 서버에는 쓰지 않았다. 권역 ID가 개발 서버와 같은지는 `pnpm outlines:check`로 따로 보았다. 모두 화면에 누를 자리가 있었다. 비교한 212곳의 안쪽을 눌렀을 때 210곳이 그 권역을 열었고, 나머지 2곳(목동)은 원래 경계가 이웃과 겹쳐 위에 보이는 권역이 열렸다.
 
+### 내 기록
+
+PC 레일의 [내 기록] 패널이다. 지금은 예시 경로(`live`가 아닌 `ExplorationPage`)의 1101px 이상에서만 메뉴가 있다. 실제 지도에는 내 선택 지도를 이을 때 넣는다. 1100px 이하와 모바일은 지원을 미뤘다.
+
+- `ExplorationPage`가 폭(`useWorldcupWindow`)을 보고 앱 화면 틀의 `record` 슬롯을 넘기거나 뺀다. 결과 창을 연 상태도 여기에 있고, 폭이 줄면 지운다. 다시 넓혀도 창과 패널은 저절로 열리지 않는다.
+- 패널의 값은 모두 `api.myRecord` 하나에서 온다. 월드컵을 닫을 때(`revision`), 1분마다, 창으로 돌아올 때 다시 읽는다. 다시 읽는 동안과 다시 읽기에 실패했을 때는 앞의 값을 그대로 둔다.
+- `어제 결과 열기`의 어제는 응답을 받은 때의 한국 날짜로 정한다. 렌더할 때마다 시각을 읽지 않는다. 오늘 판이 남았으면 결과는 오늘 것이 아니므로, 방문자 시계가 조금 늦어 같은 날로 보여도 `어제`로 적는다.
+- 누를 수 없는 칸과 버튼은 `disabled` 대신 `aria-disabled`를 쓴다. 60번째 판을 마치고 월드컵을 닫으면 포커스가 [내일 다시 할 수 있어요]로 돌아와야 하기 때문이다.
+- `onMap`을 넘기면 내 선택 지도 칸이 생긴다. 지금은 넘기지 않는다.
+- 결과 창은 60판 결과의 카드(`SixtyResultCard`)와 [이미지 저장]·[링크 복사]를 그대로 쓴다. 지난 날의 결과일 수 있어 설명에 날짜를 적고, 유형이 없을 때의 문구도 `past`로 바꾼다. 결과가 404면 창을 닫고 패널을 다시 읽는다. 다른 실패는 [다시 시도]를 보인다.
+
+예시는 `/worldcup?scenario=me`(어제 결과 있음), `mixed`(처음 온 방문자), `r60`·`none`(오늘 60판)이다. 예시의 오늘은 2026-11-20로 고정돼 있어, 실제 시계로 열면 `me`의 칸은 `11월 19일 결과 열기`다. E2E(`e2e/my-record.spec.ts`)는 시계를 그날로 맞춘다.
+
 ### 권역 경계 파일
 
 `selection-map/zone-outlines.json`은 권역 282곳의 이름·경로·중심을 484×340에 맞춰 단순화한 생성 파일이다(gzip 약 41KB). 손으로 고치지 않는다. 고른 이유와 다시 만들 때는 [ADR-016](../history/ADR-016-static-zone-outlines.md)에 있다.
@@ -187,7 +205,8 @@ PR10은 최종 재확인(2026-11-20)에도 OPEN이다. 부모의 ResizeObserver 
 | 1.9 | 2026-12-26 | 60판을 마친 날의 `roundsUntilNextMilestone`을 백엔드 계약대로 `null`로 검증 |
 | 1.10 | 2026-12-26 | 내 선택 지도와 비교 기록 읽기, 예시 시나리오 `map`·`map-full` 추가 |
 | 1.11 | 2026-12-26 | 내 선택 지도의 권역 경계 파일(`selection-map/`)과 만드는 명령 추가 |
-| 1.12 | 2026-12-26 | 내 선택 지도 화면의 구조, 작은 권역 누르기, 경계 파일 재시도 추가 |
+| 1.12 | 2026-12-26 | 내 기록(`my-record/`)과 요약·마지막 60판 결과 읽기, 함께 쓰는 `WindowDialog`, 예시 시나리오 `me` 추가 |
+| 1.13 | 2026-12-26 | 내 선택 지도 화면의 구조, 작은 권역 누르기, 경계 파일 재시도 추가 |
 
 ## PR 제출
 

@@ -8,7 +8,9 @@ import { WeeklyReportPanel } from '../weekly-report/panel';
 import { liveWorldcupSource } from '../worldcup/live-source';
 import { LiveTimeline } from '../worldcup/live-data';
 import { useLiveTimeline } from '../worldcup/use-live-data';
-import { hasWorldcupWindow } from '../worldcup/use-media';
+import { RecordDialog } from '../worldcup/my-record/record-dialog';
+import { RecordPanel } from '../worldcup/my-record/record-panel';
+import { hasWorldcupWindow, useWorldcupWindow } from '../worldcup/use-media';
 import { WorldcupDialog } from '../worldcup/worldcup-dialog';
 import { Timeline, TimelineFilters } from '../worldcup/timeline';
 import {
@@ -358,6 +360,25 @@ export function ExplorationPage({
       </>
     ),
   };
+  // The windows of my record need the desktop width. On the real map it waits
+  // for the selection map.
+  const hasRecord = useWorldcupWindow() && !live;
+  const [recordResult, setRecordResult] = useState<{
+    origin: HTMLElement;
+  } | null>(null);
+  // Growing the browser again must not bring the window back.
+  if (recordResult && !hasRecord) setRecordResult(null);
+  const recordSlot = {
+    record: ({ onClose }: { onClose: () => void }) => (
+      <RecordPanel
+        api={worldcupSource.api}
+        revision={revision}
+        onClose={onClose}
+        onContinue={(origin) => openWorldcup(origin)}
+        onResult={(origin) => setRecordResult({ origin })}
+      />
+    ),
+  };
   const search = useSearch(
     searchSource,
     (target) => {
@@ -392,6 +413,7 @@ export function ExplorationPage({
     <>
       <AppShell
         {...(live ? { ...rankingSlot, ...reportSlot } : {})}
+        {...(hasRecord ? recordSlot : {})}
         onWorldcupStart={(origin) => openWorldcup(origin)}
         timelineVisible={
           live ? liveTimeline.visible : worldcupSource.timeline.visible
@@ -521,6 +543,18 @@ export function ExplorationPage({
             setRevision((n) => n + 1);
           }}
           onSuccess={recordChoice}
+        />
+      )}
+      {recordResult && (
+        <RecordDialog
+          view="result"
+          source={worldcupSource}
+          origin={recordResult.origin}
+          onClose={() => setRecordResult(null)}
+          onGone={() => {
+            setRecordResult(null);
+            setRevision((n) => n + 1);
+          }}
         />
       )}
     </>

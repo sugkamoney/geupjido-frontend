@@ -9,7 +9,14 @@ import { ResultFrame } from './result-frame';
 import { ShareActions } from './share-actions';
 import { useResult } from './use-result';
 
-export function SixtyResultCard({ result }: { result: SixtyResult }) {
+export function SixtyResultCard({
+  result,
+  past = false,
+}: {
+  result: SixtyResult;
+  /** From my record: the result may be from an earlier day. */
+  past?: boolean;
+}) {
   const type =
     result.representativeType && PERSONALITY[result.representativeType];
   return (
@@ -31,8 +38,14 @@ export function SixtyResultCard({ result }: { result: SixtyResult }) {
         </>
       ) : (
         <>
-          <h3>{'오늘은 유형을 계산할 만한\n선택이 없어요'}</h3>
-          <p>유형을 가를 판이 모자랐어요. 내일 다시 할 수 있어요.</p>
+          <h3>
+            {past
+              ? '유형을 계산할 만한\n선택이 없었어요'
+              : '오늘은 유형을 계산할 만한\n선택이 없어요'}
+          </h3>
+          <p>
+            유형을 가를 판이 모자랐어요.{!past && ' 내일 다시 할 수 있어요.'}
+          </p>
           <div className="wcr-house" aria-hidden="true">
             <img
               src="/assets/worldcup/result-none.svg"

@@ -6,7 +6,11 @@ import {
   type ReactNode,
 } from 'react';
 import { Button, CloseButton } from '../ui';
-import type { AppShellProps, ShellDetail } from './types';
+import type {
+  RailPanelContext,
+  RecordPanelContext,
+  ShellDetail,
+} from './types';
 
 export function TimelinePanel({
   content,
@@ -201,7 +205,7 @@ export function RailPanel({
   id: string;
   label: string;
   className: string;
-  content: NonNullable<AppShellProps['ranking'] | AppShellProps['report']>;
+  content: (context: RailPanelContext & RecordPanelContext) => ReactNode;
   signal: AbortSignal;
   onZoneSelected: () => void;
   compact: boolean;
@@ -276,7 +280,7 @@ export function RailPanel({
           />
         </div>
       )}
-      {content({ signal, onZoneSelected })}
+      {content({ signal, onZoneSelected, onClose })}
     </section>
   );
 }

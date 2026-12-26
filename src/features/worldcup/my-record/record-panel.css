@@ -1,0 +1,197 @@
+/* My record in the rail. Lengths are the Figma panel (1352:12404); the rail
+   gives it 390, 340 or 320. */
+.record-panel {
+  padding: 24px 20px;
+  color: var(--text-primary);
+  word-break: keep-all;
+}
+.record-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+}
+.record-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--action-primary-subtle);
+  color: var(--action-primary-hover);
+  font: var(--type-body-17-bold);
+}
+.record-header > div {
+  flex: 1;
+  min-width: 0;
+}
+.record-header h2 {
+  overflow: hidden;
+  font: var(--type-title-20-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-shell .record-header h2:focus-visible {
+  outline: none;
+}
+.record-header p {
+  color: var(--text-secondary);
+  font: var(--type-caption-12-medium);
+}
+.record-header .ui-close-default {
+  display: none;
+}
+.record-header .ui-close-active {
+  display: flex;
+}
+.record-stats {
+  display: flex;
+  align-items: center;
+  height: 74px;
+  margin: 24px 0 0;
+  border-radius: var(--radius-12);
+  background: var(--bg-subtle);
+}
+.record-stats > div {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+.record-stats > div + div {
+  border-left: var(--stroke-1) solid var(--border-default);
+}
+.record-stats dt {
+  color: var(--text-secondary);
+  font: var(--type-caption-12-medium);
+}
+.record-stats dd {
+  margin: 2px 0 0;
+  font: var(--type-body-17-bold);
+  white-space: nowrap;
+}
+.app-shell .record-panel > h3 {
+  margin-top: 24px;
+  font: var(--type-body-17-bold);
+}
+.record-today {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: var(--radius-12);
+  background: var(--bg-subtle);
+}
+.record-today > p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text-primary);
+  font: var(--type-body-14-semibold);
+}
+.record-today strong {
+  font: var(--type-body-17-bold);
+}
+.record-today strong[data-empty='true'] {
+  color: var(--text-secondary);
+}
+.record-bar {
+  display: block;
+  height: 8px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-4);
+  background: var(--border-default);
+}
+.record-bar > b {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-4);
+  background: var(--action-primary);
+}
+.record-tiles {
+  display: flex;
+  align-items: center;
+  height: 116px;
+  margin-top: 12px;
+  padding: 8px 4px;
+  border-radius: var(--radius-8);
+  background: var(--bg-surface);
+}
+.record-tiles > button {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  height: 100px;
+  border-radius: var(--radius-8);
+}
+/* The line between two tiles, clear of the colour of a hovered one. */
+.record-tiles > button + button {
+  margin-left: 1px;
+}
+.record-tiles > button + button::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: -1px;
+  width: 1px;
+  height: 84px;
+  background: var(--border-default);
+}
+.record-tiles span {
+  font: var(--type-body-13-semibold);
+}
+.record-tiles small {
+  color: var(--action-primary-hover);
+  font: var(--type-caption-12-semibold);
+}
+.record-tiles > [aria-disabled='true'] {
+  cursor: default;
+}
+.record-tiles > [aria-disabled='true'] small {
+  color: var(--text-secondary);
+}
+.record-panel .record-continue {
+  width: 100%;
+  height: 48px;
+  margin-top: 12px;
+}
+.record-panel .record-continue[aria-disabled='true'] {
+  background: var(--bg-pressed);
+  color: var(--text-secondary);
+  cursor: default;
+}
+.record-note {
+  color: var(--text-tertiary);
+  font: var(--type-caption-12-medium);
+  text-align: center;
+}
+.app-shell .record-note {
+  margin-top: 24px;
+}
+.record-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-primary);
+  font: var(--type-body-15-medium);
+}
+.record-panel > .record-message {
+  margin: 48px 0 36px;
+}
+.record-message p {
+  color: inherit;
+  font: inherit;
+}
+@media (hover: hover) {
+  .record-tiles > [aria-disabled='false']:hover {
+    background: var(--bg-hover);
+  }
+  .record-panel .record-continue[aria-disabled='true']:hover {
+    background: var(--bg-pressed);
+  }
+}

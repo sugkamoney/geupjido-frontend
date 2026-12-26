@@ -209,3 +209,24 @@ export const historyRecord = {
     },
   ],
 };
+
+/** Copied from the example in the backend's worldcup-my-record-api.md. */
+export const myRecordRecord = {
+  displayName: '익명의 벚나무',
+  displayNumber: '0234',
+  totalCompletedRounds: 139,
+  todayCompletedRounds: 19,
+  todayRemainingRounds: 41,
+  nextScheduledAt: '2026-12-26T09:00:00Z',
+  latestSixtyRoundResultDate: '2026-12-25',
+};
+/** What the development server answered without a cookie on 2026-12-26. */
+export const firstVisitRecord = {
+  displayName: null,
+  displayNumber: null,
+  totalCompletedRounds: 0,
+  todayCompletedRounds: 0,
+  todayRemainingRounds: 60,
+  nextScheduledAt: '2026-12-26T15:00:00Z',
+  latestSixtyRoundResultDate: null,
+};

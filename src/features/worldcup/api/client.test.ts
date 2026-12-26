@@ -3,6 +3,7 @@ import { createWorldcupApi, WorldcupApiError } from './client';
 import {
   parseGame,
   parseHistory,
+  parseMyRecord,
   parseProgress,
   parseSelectionMap,
   parseSixtyResult,
@@ -12,8 +13,10 @@ import {
   WorldcupContractError,
 } from './validation';
 import {
+  firstVisitRecord,
   gameRecord,
   historyRecord,
+  myRecordRecord,
   progressRecord,
   selectionMapRecord,
   sixtyRecord,
@@ -395,4 +398,55 @@ it('requests a history page of all zones or of one', async () => {
     '/api/v1/worldcup/selections/history?page=1',
     '/api/v1/worldcup/selections/history?page=2&zoneId=zone-a',
   ]);
+});
+
+it.each([
+  ['the documented example', myRecordRecord],
+  ['a visitor without a cookie', firstVisitRecord],
+  ['a paused schedule', { ...myRecordRecord, nextScheduledAt: null }],
+  [
+    'a number with zeros in front',
+    { ...myRecordRecord, displayNumber: '0007' },
+  ],
+])('reads the summary of %s as the server sent it', (_name, record) => {
+  expect(parseMyRecord(record)).toEqual(record);
+});
+it.each([
+  ['a name without a number', { displayNumber: null }],
+  ['a number without a name', { displayName: null }],
+  ['a number that lost its zeros', { displayNumber: '234' }],
+  ['a number that is not text', { displayNumber: 234 }],
+  ['a day that is not 60 rounds', { todayRemainingRounds: 40 }],
+  ['fewer rounds in all than today', { totalCompletedRounds: 18 }],
+  ['a next time without a zone', { nextScheduledAt: '2026-12-26T09:00:00' }],
+  ['a date that does not exist', { latestSixtyRoundResultDate: '2026-02-30' }],
+])('rejects a summary with %s', (_name, overrides) => {
+  expect(() => parseMyRecord({ ...myRecordRecord, ...overrides })).toThrow(
+    WorldcupContractError,
+  );
+});
+it('requests the summary and the latest result, also when there is none', async () => {
+  const fetcher = vi.fn(async (url: string) =>
+    url.endsWith('/me')
+      ? new Response(JSON.stringify(myRecordRecord))
+      : new Response('{"code":"RESULT_NOT_FOUND"}', { status: 404 }),
+  );
+  vi.stubGlobal('fetch', fetcher);
+  const api = createWorldcupApi(),
+    signal = new AbortController().signal;
+  expect((await api.myRecord(signal)).displayNumber).toBe('0234');
+  await expect(api.latestResult60(signal)).rejects.toEqual(
+    new WorldcupApiError(404, 'RESULT_NOT_FOUND'),
+  );
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+    '/api/v1/worldcup/me',
+    '/api/v1/worldcup/results/60/latest',
+  ]);
+});
+it('reads the latest result in the shape of the result of today', async () => {
+  const past = sixtyRecord({ date: '2026-11-19' });
+  vi.stubGlobal('fetch', async () => new Response(JSON.stringify(past)));
+  expect(
+    await createWorldcupApi().latestResult60(new AbortController().signal),
+  ).toEqual(past);
 });

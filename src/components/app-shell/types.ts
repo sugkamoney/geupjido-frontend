@@ -42,7 +42,9 @@ export type RailPanelContext = {
   signal: AbortSignal;
   onZoneSelected: () => void;
 };
-export type RailPanelName = 'ranking' | 'report';
+/** My record draws its own close button and opens no zone. */
+export type RecordPanelContext = { onClose: () => void };
+export type RailPanelName = 'ranking' | 'report' | 'record';
 export type ShellPanelName = 'timeline' | RailPanelName;
 export type AppShellProps = {
   desktopMapOverlay?: ReactNode;
@@ -50,6 +52,8 @@ export type AppShellProps = {
   ranking?: (context: RailPanelContext) => ReactNode;
   /** Desktop-only rail panel; the menu is hidden in the compact shell. */
   report?: (context: RailPanelContext) => ReactNode;
+  /** Pass it only where its windows fit; its menu comes and goes with it. */
+  record?: (context: RecordPanelContext) => ReactNode;
   timeline?: ReactNode;
   timelineHeader?: ReactNode;
   timelineVisible?: boolean;
