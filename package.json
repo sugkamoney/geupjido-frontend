@@ -22,6 +22,8 @@
     "check": "pnpm tokens:check && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build",
     "tokens:generate": "node scripts/generate-design-tokens.mjs",
     "tokens:check": "node scripts/generate-design-tokens.mjs --check",
+    "outlines:generate": "node scripts/generate-zone-outlines.mjs",
+    "outlines:check": "node scripts/generate-zone-outlines.mjs --check",
     "api:generate": "openapi-typescript docs/architecture/api/openapi-2026-12-26.json -o src/features/map-exploration/api/generated.ts && prettier --write src/features/map-exploration/api/generated.ts",
     "qa:validate": "node qa/scripts/validate.mjs",
     "qa:report": "node qa/scripts/report.mjs",

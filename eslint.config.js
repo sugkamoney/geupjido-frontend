@@ -26,7 +26,12 @@ export default tseslint.config(
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
   },
   {
-    files: ['*.config.{js,ts}', 'e2e/**/*.ts', 'qa/**/*.mjs'],
+    files: [
+      '*.config.{js,ts}',
+      'e2e/**/*.ts',
+      'qa/**/*.mjs',
+      'scripts/**/*.mjs',
+    ],
     languageOptions: { globals: globals.node },
   },
   prettier,

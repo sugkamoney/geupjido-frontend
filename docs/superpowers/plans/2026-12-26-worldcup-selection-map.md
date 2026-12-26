@@ -44,6 +44,7 @@
 | --- | --- |
 | `scripts/generate-zone-outlines.mjs` (신규) | 개발 서버에서 경계를 읽어 단순화하고 파일로 쓴다. `--check`는 권역 ID가 맞는지만 본다 |
 | `src/features/worldcup/selection-map/zone-outlines.json` (신규, 생성) | 권역별 이름·경로·중심 |
+| `selection-map/build-outlines.ts` (신규) | 투영·단순화 계산. 스크립트와 예시 경로가 함께 쓴다 |
 | `selection-map/outlines.ts` (신규) | 경계 타입, 필요할 때만 불러오기, 가까운 권역 찾기 |
 | `selection-map/records.ts` (신규) | 날짜 글 |
 | `selection-map/{zone-map,record-list,selection-map}.tsx`, `selection-map.css` (신규) | 오른쪽 지도, 왼쪽 기록, 둘을 잇는 화면 |
@@ -80,7 +81,7 @@ WorldcupApi.history(page: number, zoneId: string | undefined, signal): Promise<H
 
 ### Task 2: 권역 경계 파일
 
-**Files:** Create `scripts/generate-zone-outlines.mjs`, `scripts/generate-zone-outlines.test.mjs`, `selection-map/{outlines.ts,outlines.test.ts,zone-outlines.json}`, `docs/history/ADR-016-static-zone-outlines.md` · Modify `package.json`(`outlines:generate`, `outlines:check`), `.prettierignore`, `source.ts`, `live-source.ts`, `docs/history/INDEX.md`
+**Files:** Create `scripts/generate-zone-outlines.mjs`, `scripts/generate-zone-outlines.test.mjs`, `selection-map/{build-outlines.ts,build-outlines.test.ts,outlines.ts,outlines.test.ts,zone-outlines.json}`, `docs/history/ADR-016-static-zone-outlines.md` · Modify `package.json`(`outlines:generate`, `outlines:check`), `.prettierignore`, `source.ts`, `live-source.ts`, `docs/history/INDEX.md`
 
 **Interfaces:** Produces
 ```ts
@@ -90,11 +91,11 @@ WorldcupSource.outlines: () => Promise<ZoneOutlines>
 nearestZone(outlines, ids: string[], point: [number, number], reach: number): string | undefined
 ```
 
-- [ ] 스크립트 순수 함수 테스트: Web Mercator로 옮겨 484×340에 비율대로 맞춤 / 네모의 불필요한 점이 빠짐 / 구멍 있는 도형과 여러 조각 유지 / 아주 작은 권역도 가장 큰 조각은 남아 경로가 비지 않음
-- [ ] 스크립트를 쓴다. 동시 연결은 4개, 단순화는 Douglas–Peucker 0.15px, 결과는 권역 ID 순서로 정렬해 다시 만들어도 차이가 없게 한다. 한 곳이라도 실패하면 파일을 바꾸지 않고 멈춘다.
-- [ ] 파일을 만들고 확인한다: 282곳, gzip 45KB 이하, 빈 경로 없음. 그린 그림을 실제 지도와 눈으로 비교한다.
-- [ ] `outlines.ts` 테스트: `nearestZone`은 `ids` 안에서만 고르고 `reach` 밖이면 `undefined` / 실제 경로는 `import('./zone-outlines.json')`으로 창을 열 때만 받음 / 예시 경로는 `fixtures.zones`의 `polygon`으로 같은 모양을 만듦. 빌드 결과에서 첫 화면 묶음에 이 파일이 없는지 확인한다.
-- [ ] ADR에 고른 이유(한 번에 주는 API 없음, 282번 요청은 불가)와 다시 만들 때(권역이 바뀌거나 백엔드 #253의 적용 권역이 늘 때)를 적고 커밋한다.
+- [x] 스크립트 순수 함수 테스트: Web Mercator로 옮겨 484×340에 비율대로 맞춤 / 네모의 불필요한 점이 빠짐 / 구멍 있는 도형과 여러 조각 유지 / 아주 작은 권역도 가장 큰 조각은 남아 경로가 비지 않음
+- [x] 스크립트를 쓴다. 동시 연결은 4개, 단순화는 Douglas–Peucker 0.15px, 결과는 권역 ID 순서로 정렬해 다시 만들어도 차이가 없게 한다. 한 곳이라도 실패하면 파일을 바꾸지 않고 멈춘다.
+- [x] 파일을 만들고 확인한다: 282곳, gzip 45KB 이하, 빈 경로 없음. 그린 그림을 실제 지도와 눈으로 비교한다.
+- [x] `outlines.ts` 테스트: `nearestZone`은 `ids` 안에서만 고르고 `reach` 밖이면 `undefined` / 실제 경로는 `import('./zone-outlines.json')`으로 창을 열 때만 받음 / 예시 경로는 `fixtures.zones`의 `polygon`으로 같은 모양을 만듦. 빌드 결과에서 첫 화면 묶음에 이 파일이 없는지 확인한다.
+- [x] ADR에 고른 이유(한 번에 주는 API 없음, 282번 요청은 불가)와 다시 만들 때(권역이 바뀌거나 백엔드 #253의 적용 권역이 늘 때)를 적고 커밋한다.
 
 ---
 

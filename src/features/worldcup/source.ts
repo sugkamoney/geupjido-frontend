@@ -8,6 +8,8 @@ import {
 } from './fixture-api';
 import { createPageSeen, type SeenResults } from './seen-results';
 import { SIXTY_RESULTS } from './fixture-results';
+import { buildOutlines } from './selection-map/build-outlines';
+import type { ZoneOutlines } from './selection-map/outlines';
 import { gameMatch } from './use-live-worldcup';
 export type MatchCard = {
   zone: Pick<Zone, 'id' | 'name' | 'district' | 'value' | 'grade'>;
@@ -37,6 +39,8 @@ export type WorldcupSource = {
   label: string;
   /** Which results this visitor has already seen today. */
   seen: SeenResults;
+  /** The zone shapes of the selection map, read only when it opens. */
+  outlines: () => Promise<ZoneOutlines>;
   /** Example rows. The live page reads its timeline from the server. */
   timeline: { visible: boolean; entries: TimelineEntry[] };
 };
@@ -60,6 +64,17 @@ export function createFixtureWorldcupSource(
       scenario in SIXTY_RESULTS || scenario === 'map-full'
         ? createPageSeen('sixty')
         : createPageSeen(),
+    outlines: async () =>
+      buildOutlines(
+        fixtures.zones.map(({ id, name, point, polygon }) => ({
+          id,
+          name,
+          center: [point.lng, point.lat],
+          polygons: [
+            [[...polygon, polygon[0]!].map(({ lng, lat }) => [lng, lat])],
+          ],
+        })),
+      ),
     timeline: {
       visible: scenario !== 'sparse',
       entries: Array.from({ length: 16 }, (_, i) => ({
