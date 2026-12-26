@@ -130,9 +130,9 @@ RecordDialog({ view, source, origin, onClose, onGone }: { view: 'result'; source
 
 **Interfaces:** Consumes `SelectionMap({ source, onContinue?, canContinue })`. `RecordDialog`의 `view`에 `'map'`을 더한다.
 
-- [ ] 창 1048×576에 `SelectionMap`을 `onContinue` 없이 그린다. [비교 계속하기]가 없다. 지도 화면 코드는 고치지 않고, 높이는 창에서 정한다.
-- [ ] 테스트: 0판이어도 [내 선택 지도]가 열리고 빈 글이 보임 / 닫으면 패널의 칸으로 포커스 / 패널에서 연 월드컵을 닫으면 패널이 열린 채 새 판 수가 보임 / 권역 상세가 열린 상태에서도 두 창이 위에 뜸
-- [ ] 실제 지도에 `record`를 넘긴다. `/app-shell` 검토 화면의 미정 메뉴 규칙은 그대로 둔다. 커밋한다.
+- [x] 창 1048×576에 `SelectionMap`을 `onContinue` 없이 그린다. [비교 계속하기]가 없다. 지도 화면 코드는 고치지 않고, 높이는 창에서 정한다.
+- [x] 테스트: 0판이어도 [내 선택 지도]가 열리고 빈 글이 보임 / 닫으면 패널의 칸으로 포커스 / 패널에서 연 월드컵을 닫으면 패널이 열린 채 새 판 수가 보임 / 권역 상세가 열린 상태에서도 두 창이 위에 뜸
+- [x] 실제 지도에 `record`를 넘긴다. `/app-shell` 검토 화면의 미정 메뉴 규칙은 그대로 둔다. 커밋한다.
 
 ### Task 5: 실제 백엔드 확인과 문서
 

@@ -65,6 +65,46 @@ async function open(answer: () => Promise<SixtyResult>) {
   await pass();
   return { latestResult60, onClose, onGone, seen: source.seen };
 }
+it('shows the selection map without a way into the play', async () => {
+  const onClose = vi.fn();
+  render(
+    <RecordDialog
+      view="map"
+      source={createFixtureWorldcupSource('map')}
+      origin={null}
+      onClose={onClose}
+      onGone={() => {}}
+    />,
+  );
+  await pass();
+  expect(screen.getByRole('dialog', { name: '내 선택 지도' })).toBeVisible();
+  expect(
+    within(screen.getByRole('region', { name: '비교 기록' })).getAllByRole(
+      'listitem',
+    ),
+  ).toHaveLength(4);
+  expect(screen.queryByRole('button', { name: '비교 계속하기' })).toBeNull();
+  expect(document.querySelector('.wcw-rail')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '내 기록 창 닫기' }));
+  expect(onClose).toHaveBeenCalledOnce();
+});
+it('writes a note under a window only when it gets one', async () => {
+  const window = (note?: string) => (
+    <RecordDialog
+      view="result"
+      source={createFixtureWorldcupSource('me')}
+      note={note}
+      origin={null}
+      onClose={() => {}}
+      onGone={() => {}}
+    />
+  );
+  const { rerender } = render(window('검토용 예시'));
+  await pass();
+  expect(screen.getByText('검토용 예시')).toBeVisible();
+  rerender(window());
+  expect(document.querySelector('.worldcup-fixture-note')).toBeNull();
+});
 const text = () => screen.getByRole('dialog').textContent;
 
 it.each([
