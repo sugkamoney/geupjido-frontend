@@ -252,7 +252,7 @@ export function createFixtureWorldcupApi(
         completedRounds: completed,
         remainingRounds: DAILY_LIMIT - completed,
         nextMilestone: next,
-        roundsUntilNextMilestone: next === null ? 0 : next - completed,
+        roundsUntilNextMilestone: next === null ? null : next - completed,
       };
     },
     async result30(signal) {

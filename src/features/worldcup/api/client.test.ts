@@ -250,3 +250,20 @@ it('requests both results and reports one that is not ready yet by its code', as
     '/api/v1/worldcup/results/60',
   ]);
 });
+
+it('reads the progress of a finished day, which has no next milestone', () => {
+  const done = {
+    ...progressRecord,
+    completedRounds: 60,
+    remainingRounds: 0,
+    nextMilestone: null,
+    roundsUntilNextMilestone: null,
+  };
+  expect(parseProgress(done)).toEqual(done);
+  expect(() =>
+    parseProgress({ ...done, roundsUntilNextMilestone: 0 }),
+  ).toThrow();
+  expect(() =>
+    parseProgress({ ...progressRecord, roundsUntilNextMilestone: null }),
+  ).toThrow();
+});

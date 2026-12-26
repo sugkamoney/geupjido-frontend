@@ -38,8 +38,12 @@ export type Game = Omit<
 };
 export type Progress = Omit<
   Required<Schema['WorldcupDailyProgressResponse']>,
-  'nextMilestone'
-> & { nextMilestone: 30 | 60 | null };
+  'nextMilestone' | 'roundsUntilNextMilestone'
+> & {
+  /** Both are null once today's 60 rounds are done. */
+  nextMilestone: 30 | 60 | null;
+  roundsUntilNextMilestone: number | null;
+};
 export type WorldcupZone = Omit<
   Required<Schema['WorldcupZoneSelectionResponse']>,
   'tier'
