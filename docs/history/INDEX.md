@@ -40,3 +40,4 @@
 - [ADR-013: develop 대상 PR을 Claude로 자동 리뷰한다](ADR-013-auto-pr-review.md)
 - [ADR-014: 명세에서 뽑은 유즈케이스를 실제 백엔드 E2E로 실행한다](ADR-014-auto-qa-usecase-e2e.md)
 - [ADR-015: 재조회·새로고침에서 로딩 화면으로 되돌아가지 않는다](ADR-015-no-blink-loading.md)
+- [ADR-016: 내 선택 지도의 권역 경계는 단순화한 파일을 저장소에 둔다](ADR-016-static-zone-outlines.md)

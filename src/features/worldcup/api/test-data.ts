@@ -155,3 +155,57 @@ export function sixtyRecord(overrides: Partial<SixtyResult> = {}): SixtyResult {
     ...overrides,
   };
 }
+/** Copied from the example in the backend's worldcup-selection-map-api.md. */
+export const selectionMapRecord = {
+  zones: [
+    {
+      zoneId: 'zone-a',
+      comparisonCount: 1,
+      selectionCount: 1,
+      selectionRatePercent: 100,
+      band: 'LOW_SAMPLE',
+      hasSelection: true,
+    },
+    {
+      zoneId: 'zone-b',
+      comparisonCount: 1,
+      selectionCount: 0,
+      selectionRatePercent: 0,
+      band: 'LOW_SAMPLE',
+      hasSelection: false,
+    },
+  ],
+};
+/** Copied from the example in the backend's worldcup-personal-history-api.md. */
+export const historyRecord = {
+  page: 1,
+  pageSize: 4,
+  totalCount: 1,
+  totalPages: 1,
+  items: [
+    {
+      selectedAt: '2026-12-11T03:00:00Z',
+      matchType: 'CROSS_ZONE',
+      left: {
+        complexId: 'complex-a',
+        name: '왼쪽 단지',
+        zoneId: 'zone-a',
+        zoneName: '왼쪽 권역',
+        cityName: '강남구',
+      },
+      right: {
+        complexId: 'complex-b',
+        name: '오른쪽 단지',
+        zoneId: 'zone-b',
+        zoneName: '오른쪽 권역',
+        cityName: '분당구',
+      },
+      selectedComplexId: 'complex-a',
+      consensus: {
+        state: 'VISIBLE',
+        selectedPercent: 82,
+        validVoteCount: 11,
+      },
+    },
+  ],
+};

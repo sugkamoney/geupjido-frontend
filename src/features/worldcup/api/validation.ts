@@ -2,11 +2,15 @@ import type {
   Game,
   GameCard,
   GameRound,
+  HistoryCandidate,
+  HistoryItem,
+  HistoryPage,
   Metric,
   Progress,
   SixtyResult,
   ThirtyResult,
   WorldcupZone,
+  ZoneSelection,
   LiveTimeline,
   TimelineCandidate,
 } from './contracts';
@@ -326,4 +330,71 @@ export function parseTimeline(v: unknown): LiveTimeline {
   });
   requireValue(items.length <= 20);
   return { items };
+}
+function zoneSelection(v: unknown): ZoneSelection {
+  const x = object(v);
+  const z: ZoneSelection = {
+    zoneId: string(x.zoneId),
+    comparisonCount: count(x.comparisonCount),
+    selectionCount: count(x.selectionCount),
+    selectionRatePercent: nullable(x.selectionRatePercent, percent),
+    band: oneOf(
+      'NO_COMPARISON',
+      'LOW_SAMPLE',
+      'BELOW_30',
+      'FROM_30_TO_BELOW_70',
+      'AT_LEAST_70',
+    )(x.band),
+    hasSelection: boolean(x.hasSelection),
+  };
+  const compared = z.comparisonCount;
+  requireValue(
+    z.selectionCount <= compared &&
+      (z.selectionRatePercent === null) === (compared === 0) &&
+      (z.band === 'NO_COMPARISON') === (compared === 0) &&
+      (z.band === 'LOW_SAMPLE') === (compared >= 1 && compared <= 4),
+  );
+  return z;
+}
+export function parseSelectionMap(v: unknown): ZoneSelection[] {
+  return array(object(v).zones, zoneSelection);
+}
+function historyCandidate(v: unknown): HistoryCandidate {
+  return { ...candidate(v), cityName: string(object(v).cityName) };
+}
+function historyItem(v: unknown): HistoryItem {
+  const x = object(v);
+  const item: HistoryItem = {
+    selectedAt: instant(x.selectedAt),
+    matchType: oneOf('CROSS_ZONE', 'WITHIN_ZONE')(x.matchType),
+    left: historyCandidate(x.left),
+    right: historyCandidate(x.right),
+    selectedComplexId: string(x.selectedComplexId),
+  };
+  requireValue(
+    item.left.complexId !== item.right.complexId &&
+      [item.left.complexId, item.right.complexId].includes(
+        item.selectedComplexId,
+      ),
+  );
+  return item;
+}
+export function parseHistory(v: unknown): HistoryPage {
+  const x = object(v);
+  requireValue(x.pageSize === 4);
+  const page: HistoryPage = {
+    page: count(x.page),
+    pageSize: 4,
+    totalCount: count(x.totalCount),
+    totalPages: count(x.totalPages),
+    items: array(x.items, historyItem),
+  };
+  // A page past the end is empty but keeps the same totals.
+  requireValue(
+    page.page >= 1 &&
+      page.totalCount <= 100 &&
+      page.totalPages === Math.ceil(page.totalCount / page.pageSize) &&
+      page.items.length <= page.pageSize,
+  );
+  return page;
 }

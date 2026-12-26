@@ -77,3 +77,19 @@ export type SixtyResult = Omit<
   strength: 'CLEAR' | 'EARLY' | null;
   metrics: Metric[];
 };
+/** The server picks `band` before it rounds the percent. Never derive one from the other. */
+export type ZoneSelection = Omit<
+  Required<Schema['Zone']>,
+  'selectionRatePercent'
+> & { selectionRatePercent: number | null };
+export type SelectionBand = ZoneSelection['band'];
+export type HistoryCandidate = Required<Schema['CandidateResponse']>;
+/** `consensus` (how many others picked the same) is not shown, so it is not read. */
+export type HistoryItem = Omit<
+  Required<Schema['WorldcupPersonalHistoryEntry']>,
+  'left' | 'right' | 'consensus'
+> & { left: HistoryCandidate; right: HistoryCandidate };
+export type HistoryPage = Omit<
+  Required<Schema['WorldcupPersonalHistoryResponse']>,
+  'pageSize' | 'items'
+> & { pageSize: 4; items: HistoryItem[] };

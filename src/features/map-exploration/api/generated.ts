@@ -228,6 +228,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/worldcup/results/60/latest': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 마지막으로 완료한 월드컵 60판 결과 조회
+     * @description 다음 60판을 완료할 때까지 직전 완료 결과를 반환합니다. date는 그 결과의 한국 날짜입니다.
+     */
+    get: operations['getLatest'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/worldcup/results/30': {
     parameters: {
       query?: never;
@@ -254,6 +274,26 @@ export interface paths {
     };
     /** 오늘 일반 월드컵 진행 판과 남은 판 조회 */
     get: operations['get_2'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/worldcup/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 월드컵 내 기록 요약 조회
+     * @description 익명 이름·번호, 누적 비교 판 수, 오늘 진행, 다음 반영 시각과 마지막 60판 완료 날짜를 반환합니다.
+     */
+    get: operations['get_3'];
     put?: never;
     post?: never;
     delete?: never;
@@ -582,6 +622,49 @@ export interface components {
       /** @description 저표본 회색 권역에 표시할 선택 경험 점의 기준 */
       hasSelection?: boolean;
     };
+    CandidateResponse: {
+      complexId?: string;
+      name?: string;
+      zoneId?: string;
+      zoneName?: string;
+      /** @description 저장된 단지 카드의 시·구 이름. 없으면 투표 당시 권역의 시·구 이름 */
+      cityName?: string;
+    };
+    ConsensusResponse: {
+      /**
+       * @description 10개 이상 서로 다른 방문자면 VISIBLE, 그전에는 COLLECTING
+       * @enum {string}
+       */
+      state?: 'VISIBLE' | 'COLLECTING';
+      /**
+       * Format: int32
+       * @description 조회 시점에 내가 고른 쪽의 같은 선택 비율. COLLECTING이면 null
+       */
+      selectedPercent?: number | null;
+      /**
+       * Format: int64
+       * @description 조회 시점 유효 선택 표 수. 방문자 수가 아님. COLLECTING이면 null
+       */
+      validVoteCount?: number | null;
+    };
+    WorldcupPersonalHistoryEntry: {
+      /**
+       * Format: date-time
+       * @description 내가 당시 단지를 고른 시각
+       */
+      selectedAt?: string;
+      /**
+       * @description 저장된 대진 종류
+       * @enum {string}
+       */
+      matchType?: 'CROSS_ZONE' | 'WITHIN_ZONE';
+      left?: components['schemas']['CandidateResponse'];
+      right?: components['schemas']['CandidateResponse'];
+      /** @description 내가 고른 단지 ID */
+      selectedComplexId?: string;
+      /** @description 같은 단지 쌍의 조회 시점 누적 유효표 */
+      consensus?: components['schemas']['ConsensusResponse'];
+    };
     /** @description 일반 월드컵에서 실제로 고른 개인 대진 최근 100건의 페이지 */
     WorldcupPersonalHistoryResponse: {
       /**
@@ -591,7 +674,7 @@ export interface components {
       page?: number;
       /**
        * Format: int32
-       * @description 한 페이지 항목 수. 항상 3
+       * @description 한 페이지 항목 수. 항상 4
        */
       pageSize?: number;
       /**
@@ -601,10 +684,10 @@ export interface components {
       totalCount?: number;
       /**
        * Format: int32
-       * @description 3건씩 나눈 전체 페이지 수. 기록이 없으면 0
+       * @description 4건씩 나눈 전체 페이지 수. 기록이 없으면 0
        */
       totalPages?: number;
-      items?: components['schemas']['Entry'][];
+      items?: components['schemas']['WorldcupPersonalHistoryEntry'][];
     };
     MetricResponse: {
       /**
@@ -664,11 +747,11 @@ export interface components {
       /** @description m/n × 100. n=0이면 null */
       supportPercent?: number | null;
     };
-    /** @description 오늘 일반 월드컵 1~60판의 여섯 성향과 네 지표 */
+    /** @description 일반 월드컵의 완료된 하루 1~60판의 여섯 성향과 네 지표 */
     WorldcupSixtyRoundResultResponse: {
       /**
        * Format: date
-       * @description 서버가 판단한 한국 날짜
+       * @description 결과에 해당하는 일반 월드컵의 한국 날짜
        */
       date?: string;
       /**
@@ -794,6 +877,41 @@ export interface components {
       nextMilestone?: number;
       /** Format: int32 */
       roundsUntilNextMilestone?: number;
+    };
+    /** @description 일반 월드컵 내 기록 화면의 요약 */
+    WorldcupMyRecordResponse: {
+      /** @description 익명 방문자 표시 이름. 유효한 쿠키가 없으면 null */
+      displayName?: string | null;
+      /**
+       * @description 같은 방문자에게 동일한 네 자리 표시 번호. 방문자 간 중복 가능
+       * @example 0234
+       */
+      displayNumber?: string | null;
+      /**
+       * Format: int64
+       * @description 모든 날짜의 일반 월드컵 선택·넘김 확정 판 수
+       */
+      totalCompletedRounds?: number;
+      /**
+       * Format: int32
+       * @description 한국 날짜 기준 오늘 확정한 일반 월드컵 판 수
+       */
+      todayCompletedRounds?: number;
+      /**
+       * Format: int32
+       * @description 오늘 일반 월드컵에서 남은 판 수
+       */
+      todayRemainingRounds?: number;
+      /**
+       * Format: date-time
+       * @description 다음 민심 급지 반영 예정 시각. 예약이 꺼져 있으면 null
+       */
+      nextScheduledAt?: string | null;
+      /**
+       * Format: date
+       * @description 가장 최근에 일반 월드컵 60판을 완료한 한국 날짜. 완료 이력이 없으면 null
+       */
+      latestSixtyRoundResultDate?: string | null;
     };
     WeeklyReportCollectingZone: {
       zoneId?: string;
@@ -984,7 +1102,10 @@ export interface components {
       /** Format: double */
       latitude: number;
     };
-    /** @description WGS84 GeoJSON MultiPolygon. 내부 링은 hole이다. */
+    /**
+     * @description 지도 표시용 WGS84 GeoJSON MultiPolygon. 공식 하천 수면을 적용한 권역은 수면을 뺀 경계다.
+     *     내부 링은 hole이다.
+     */
     GeoJsonMultiPolygon: {
       /** @enum {string} */
       type: 'MultiPolygon';
@@ -1530,6 +1651,37 @@ export interface operations {
       };
     };
   };
+  getLatest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: {
+        gjd_uid?: string;
+      };
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 마지막 완료 결과. 대표 유형이 없으면 representativeType은 null */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorldcupSixtyRoundResultResponse'];
+        };
+      };
+      /** @description 익명 방문 기록 또는 완료한 60판 결과 없음 */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiErrorResponse'];
+        };
+      };
+    };
+  };
   getToday_1: {
     parameters: {
       query?: never;
@@ -1588,6 +1740,28 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['WorldcupDailyProgressResponse'];
+        };
+      };
+    };
+  };
+  get_3: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: {
+        gjd_uid?: string;
+      };
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 개인 요약 또는 유효한 쿠키가 없는 방문자의 초기 상태 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorldcupMyRecordResponse'];
         };
       };
     };

@@ -9,3 +9,4 @@ AGENTS.md
 .superpowers/
 .worktrees/
 .claude/
+src/features/worldcup/selection-map/zone-outlines.json

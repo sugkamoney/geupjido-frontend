@@ -1,7 +1,14 @@
 import { fixtures } from '../map-exploration/fixtures';
 import type { Zone } from '../map-exploration/types';
 import { WorldcupApiError, type WorldcupApi } from './api/client';
-import type { Game, GameCard, GameRound, WorldcupZone } from './api/contracts';
+import type {
+  Game,
+  GameCard,
+  GameRound,
+  HistoryItem,
+  WorldcupZone,
+} from './api/contracts';
+import { countSelections, historyPage, toPick } from './fixture-picks';
 import { FIXTURE_DATE, SIXTY_RESULTS, THIRTY_RESULTS } from './fixture-results';
 
 const THIRTY_SCENARIOS = Object.keys(
@@ -24,6 +31,10 @@ export const FIXTURE_SCENARIOS = [
   'end20',
   'end30',
   'end60',
+  // A selection map in every color with a full history, before and after
+  // the last round of the day.
+  'map',
+  'map-full',
   // Right at a result: every shape after 30 rounds and every type after 60.
   ...THIRTY_SCENARIOS,
   ...SIXTY_SCENARIOS,
@@ -34,6 +45,8 @@ const STARTING_ROUNDS: Partial<Record<FixtureScenario, number>> = {
   end20: 19,
   end30: 29,
   end60: 59,
+  map: 59,
+  'map-full': 60,
 };
 const startingRounds = (scenario: FixtureScenario) =>
   STARTING_ROUNDS[scenario] ??
@@ -103,8 +116,41 @@ export function fixtureRound(
       : card(fixtures.zones[1]!, 0, long),
   };
 }
-function record(game: Game, round: number, choice: string): Game {
-  const at = `${FIXTURE_DATE}T01:00:${String(round).padStart(2, '0')}Z`;
+const DAY = 24 * 60 * 60 * 1000;
+/** When the round `index` of a scope was played, counted from zero. */
+const playedAt = (index: number, daysAgo = 0) =>
+  new Date(
+    Date.parse(`${FIXTURE_DATE}T01:00:00Z`) - daysAgo * DAY + index * 60_000,
+  ).toISOString();
+/**
+ * Four earlier days for the `map` scenarios. The first 24 zones meet each other
+ * and the one listed first mostly wins, so their ratios cover every band; the
+ * next 8 zones are compared only once.
+ */
+function earlierPicks(): HistoryItem[] {
+  const pick = (a: number, b: number, winner: number, index: number) => {
+    const left = card(fixtures.zones[a]!, 0, false);
+    const right = card(fixtures.zones[b]!, 0, false);
+    return toPick(
+      { type: 'CROSS_ZONE', left, right },
+      (winner === a ? left : right).complexId,
+      playedAt(index % DAILY_LIMIT, 4 - Math.floor(index / DAILY_LIMIT)),
+    );
+  };
+  return Array.from({ length: 4 * DAILY_LIMIT }, (_, i) => {
+    if (i < 8) return pick(24 + i, i, i % 2 ? i : 24 + i, i);
+    const a = i % 24,
+      b = (a + 1 + Math.floor(i / 24)) % 24;
+    return pick(a, b, i % 5 ? Math.min(a, b) : Math.max(a, b), i);
+  });
+}
+function record(
+  game: Game,
+  round: number,
+  choice: string,
+  before: number,
+): Game {
+  const at = playedAt(before + round - 1);
   const last = round === game.matchups.length;
   return {
     ...game,
@@ -170,9 +216,17 @@ export function createFixtureWorldcupApi(
         ALL_SKIPPED.has(scenario)
           ? 'skip'
           : game.matchups[round - 1]!.left.complexId,
+        before,
       );
     scopes.set(undefined, { before, game });
   }
+  /** Picks of the general worldcup, oldest first. Skips leave nothing here. */
+  const picks = scenario.startsWith('map') ? earlierPicks() : [];
+  if (!ALL_SKIPPED.has(scenario))
+    for (let index = 0; index < starting; index++) {
+      const round = fixtureRound(index, undefined, scenario === 'long');
+      picks.push(toPick(round, round.left.complexId, playedAt(index)));
+    }
   const done = (zoneId?: string) => {
     const played = scopes.get(zoneId);
     return played
@@ -215,8 +269,16 @@ export function createFixtureWorldcupApi(
       const { before, game } = played(zoneId);
       if (game.nextRoundNumber !== round)
         throw new WorldcupApiError(409, 'ROUND_OUT_OF_ORDER');
-      const saved = record(game, round, choice);
+      const saved = record(game, round, choice, before);
       scopes.set(zoneId, { before, game: saved });
+      if (zoneId === undefined && choice !== 'skip')
+        picks.push(
+          toPick(
+            game.matchups[round - 1]!,
+            choice,
+            playedAt(before + round - 1),
+          ),
+        );
       const available = !(
         scenario === 'hidden' ||
         scenario === 'unavailable' ||
@@ -275,6 +337,14 @@ export function createFixtureWorldcupApi(
     async timeline(_zoneId, signal) {
       signal.throwIfAborted();
       return { items: [] };
+    },
+    async selectionMap(signal) {
+      signal.throwIfAborted();
+      return countSelections(picks);
+    },
+    async history(page, zoneId, signal) {
+      signal.throwIfAborted();
+      return historyPage(picks, page, zoneId);
     },
   };
 }
