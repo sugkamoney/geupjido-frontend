@@ -20,7 +20,7 @@ function Candidate({
           </svg>
         )}
         <b>{candidate.name}</b>
-        {picked && <span className="sr-only"> 고른 단지</span>}
+        {picked && <span className="sr-only">, 고른 단지</span>}
       </span>
       <small>{`${candidate.zoneName}, ${sameZone ? '같은 권역' : candidate.cityName}`}</small>
     </span>

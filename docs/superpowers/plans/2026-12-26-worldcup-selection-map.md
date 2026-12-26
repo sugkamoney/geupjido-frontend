@@ -132,15 +132,15 @@ SelectionMap({ source, onContinue, canContinue }: { source: WorldcupSource; onCo
 
 ### Task 5: 여는 버튼과 돌아오기
 
-**Files:** Modify `window/{worldcup-window,progress-rail}.tsx`, `window/window.css`, `results/sixty-result.tsx`, `window/window.test.tsx`, `results/results.test.tsx`, `e2e/worldcup-window.spec.ts`
+**Files:** Modify `window/{worldcup-window,progress-rail}.tsx`, `window/window.css`, `results/sixty-result.tsx`, `window/window.test.tsx`, `worldcup-dialog.test.tsx`, `e2e/{worldcup-window,live-worldcup}.spec.ts`
 
-**Interfaces:** Consumes `SelectionMap`. Produces `ProgressRail`의 `onMap: () => void`, `SixtyEnd`의 `onMap: () => void`
+**Interfaces:** Consumes `SelectionMap`. Produces `MapButton({ onOpen })`, `SixtyEnd`의 `onMap: () => void`. 버튼은 진행판 자리에 보이지만 Tab이 단지 카드에 먼저 가도록 카드 뒤에 둔다
 
-- [ ] 진행판 아래에 [내 선택 지도] 224×44(왼쪽 20, 위 576)를 둔다. 단지 비교 중에도 있다. 60판 결과 오른쪽 아래에도 [내 선택 지도] 200×48을 둔다. 처음 설명에는 없다.
-- [ ] 테스트: 지도가 열리면 진행판 대신 기록 500px / 같은 자리에 [비교 계속하기]가 있고 누르면 보던 화면으로 돌아감 / 단지 비교에서 열었으면 단지 비교로 돌아감 / 오늘 60판이면 `내일 다시 할 수 있어요`이고 눌리지 않음 / 오늘 판 수를 모르면 눌림 / `10판 완료!`에서 열면 3초가 지나도 지도 그대로 / 지도를 누르거나 Enter를 쳐도 다음 판으로 넘어가지 않음 / X와 Esc는 창을 닫음
-- [ ] 포커스: 열면 제목 `내 선택 지도`, 돌아오면 [내 선택 지도] 버튼. 권역이나 쪽을 바꾼 뒤 누른 버튼이 사라졌으면 제목으로 간다.
-- [ ] E2E 1280×800: 창 1048×640, 기록 카드 460×108 네 장(왼쪽 20, 위 100·216·332·448), 지도 484×340, 범례 위 500. 오차 1px. 1280×600에서 모든 버튼에 닿는다. 지도를 연 채 1100px로 줄이면 기존 화면이 나온다. 지도 버튼이 없다고 확인하던 기존 검사를 바꾼다.
-- [ ] `pnpm check`와 전체 E2E 뒤 커밋한다.
+- [x] 진행판 아래에 [내 선택 지도] 224×44(왼쪽 20, 위 576)를 둔다. 단지 비교 중에도 있다. 60판 결과 오른쪽 아래에도 [내 선택 지도] 200×48을 둔다. 처음 설명에는 없다.
+- [x] 테스트: 지도가 열리면 진행판 대신 기록 500px / 같은 자리에 [비교 계속하기]가 있고 누르면 보던 화면으로 돌아감 / 단지 비교에서 열었으면 단지 비교로 돌아감 / 오늘 60판이면 `내일 다시 할 수 있어요`이고 눌리지 않음 / 오늘 판 수를 모르면 눌림 / `10판 완료!`에서 열면 3초가 지나도 지도 그대로 / 지도를 누르거나 Enter를 쳐도 다음 판으로 넘어가지 않음 / X와 Esc는 창을 닫음
+- [x] 포커스: 열면 제목 `내 선택 지도`, 돌아오면 [내 선택 지도] 버튼. 권역이나 쪽을 바꾼 뒤 누른 버튼이 사라졌으면 제목으로 간다.
+- [x] E2E 1280×800: 창 1048×640, 기록 카드 460×108 네 장(왼쪽 20, 위 100·216·332·448), 지도 484×340, 범례 위 500. 오차 1px. 1280×600에서 모든 버튼에 닿는다. 지도를 연 채 1100px로 줄이면 기존 화면이 나온다. 지도 버튼이 없다고 확인하던 기존 검사를 바꾼다.
+- [x] `pnpm check`와 전체 E2E 뒤 커밋한다.
 
 ### Task 6: 실제 백엔드 확인과 문서
 

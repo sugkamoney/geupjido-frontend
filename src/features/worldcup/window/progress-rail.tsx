@@ -1,4 +1,5 @@
 import { railGoal, type Cell } from '../flow';
+import { Chevron } from './window-button';
 
 function Check() {
   return (
@@ -71,5 +72,25 @@ export function ProgressRail({
         </div>
       )}
     </aside>
+  );
+}
+/** At the foot of the rail, but after the cards for the Tab key. */
+export function MapButton({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      className="wcw-map-open"
+      onClick={(event) => {
+        // Not a click that asks for the next match.
+        event.stopPropagation();
+        onOpen();
+      }}
+    >
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M2.8 5.2 L7.4 3.4 L12.6 5.4 L17.2 3.6 V14.8 L12.6 16.6 L7.4 14.6 L2.8 16.4 Z M7.4 3.4 V14.6 M12.6 5.4 V16.6" />
+      </svg>
+      내 선택 지도
+      <Chevron />
+    </button>
   );
 }

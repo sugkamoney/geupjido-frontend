@@ -119,6 +119,35 @@
   color: var(--action-primary-hover);
   font: var(--type-body-14-bold);
 }
+.wcw-map-open {
+  position: absolute;
+  top: 576px;
+  left: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 224px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-8);
+  background: var(--bg-surface);
+  color: var(--action-primary-hover);
+  font: var(--type-body-14-semibold);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.wcw-map-open > svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.wcw-map-open > svg:last-child {
+  margin-left: auto;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
 .wcw-goal {
   position: absolute;
   top: 524px;
@@ -447,6 +476,9 @@
   }
   .wcw-card[aria-disabled='false']:hover .wcw-house {
     transform: translateY(-6px);
+  }
+  .wcw-map-open:hover {
+    background: var(--bg-hover);
   }
   .wcw-button:not([aria-disabled='true']):hover {
     background: var(--bg-neutral);

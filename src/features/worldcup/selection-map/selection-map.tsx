@@ -140,7 +140,8 @@ export function SelectionMap({
         <div className="wcs-head" aria-live="polite">
           <h3>
             {zone ? `${zone.name} 기록` : '비교 기록'}
-            {page && <span>{` ${total ?? page.totalCount}`}</span>}
+            {page && ' '}
+            {page && <span>{total ?? page.totalCount}</span>}
           </h3>
           <p>
             {zone

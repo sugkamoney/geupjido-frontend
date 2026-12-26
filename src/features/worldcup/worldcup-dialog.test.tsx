@@ -540,3 +540,61 @@ it.each([
   await open(scenario);
   expect(title(text)).toBeVisible();
 });
+
+const mapButtons = () =>
+  screen.getAllByRole('button', { name: '내 선택 지도' });
+const goOn = () => screen.getByRole('button', { name: '비교 계속하기' });
+it('keeps the map open past the ten-round countdown and starts it over', async () => {
+  await open('end10');
+  await pick();
+  expect(title('10판 완료!')).toBeVisible();
+  await pass(1000);
+  fireEvent.click(mapButtons()[0]!);
+  await pass(10_000);
+  expect(title('내 선택 지도')).toBeVisible();
+  // The latest pick leads the records.
+  expect(title('비교 기록 10')).toBeVisible();
+  fireEvent.click(goOn());
+  expect(title('10판 완료!')).toBeVisible();
+  await pass(2900);
+  expect(cards()).toHaveLength(0);
+  await pass(400);
+  expect(cards()).toHaveLength(2);
+});
+it('stays on the map when it opens right after a pick', async () => {
+  await open('mixed');
+  fireEvent.click(cards()[0]!);
+  await pass(200);
+  fireEvent.click(mapButtons()[0]!);
+  await pass(5000);
+  expect(title('내 선택 지도')).toBeVisible();
+  fireEvent.click(goOn());
+  await pass(300);
+  expect(cards()).toHaveLength(2);
+  expect(screen.getByText('1 / 10')).toBeVisible();
+});
+it('opens the map from the sixty-round result and has nothing left to continue', async () => {
+  await open('map-full');
+  expect(title('내 급지 감각')).toBeVisible();
+  // One where every screen has its action, one under the rail.
+  expect(mapButtons()).toHaveLength(2);
+  expect(mapButtons()[0]).toHaveClass('wcw-button');
+  fireEvent.click(mapButtons()[0]!);
+  await pass(100);
+  expect(title('비교 기록 100')).toBeVisible();
+  expect(
+    screen.getByRole('button', { name: '내일 다시 할 수 있어요' }),
+  ).toBeDisabled();
+});
+it('gives the introduction no way to the map', async () => {
+  await open('mixed', { introduction: true });
+  expect(screen.queryByRole('button', { name: '내 선택 지도' })).toBeNull();
+});
+it('leaves the map for the compact play when the window gets narrow', async () => {
+  await open('mixed');
+  fireEvent.click(mapButtons()[0]!);
+  await pass(100);
+  await resize(false);
+  expect(screen.queryByRole('region', { name: '비교 기록' })).toBeNull();
+  expect(document.querySelector('.worldcup-play')).toBeVisible();
+});
