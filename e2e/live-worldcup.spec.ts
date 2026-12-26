@@ -8,10 +8,12 @@ import {
 } from '../src/features/map-exploration/api/test-data';
 import {
   gameRecord,
+  historyRecord,
   progressRecord,
   timelineRecord,
   zoneSelectionRecord,
 } from '../src/features/worldcup/api/test-data';
+import outlineFile from '../src/features/worldcup/selection-map/zone-outlines.json' with { type: 'json' };
 import { passIntroduction, worldcupUi } from './helpers/worldcup-ui';
 
 /** The window does not open for a zone with a single complex. */
@@ -862,3 +864,100 @@ for (const path of ['/', '/map-exploration'])
     ).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
+
+test('the selection map of the live page downloads its outlines again after a failure', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, '1101px 이상에서만 쓰는 창');
+  await mapRoutes(page);
+  const zones = Object.entries(outlineFile.zones);
+  const zone = ([id]: (typeof zones)[number], comparisonCount: number) => ({
+    zoneId: id,
+    comparisonCount,
+    selectionCount: comparisonCount,
+    selectionRatePercent: comparisonCount ? 100 : null,
+    band: comparisonCount ? 'AT_LEAST_70' : 'NO_COMPARISON',
+    hasSelection: comparisonCount > 0,
+  });
+  await page.route('**/api/v1/worldcup/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      json: path.endsWith('/progress')
+        ? progressRecord
+        : path.endsWith('/timeline')
+          ? timelineRecord
+          : path.endsWith('/selections/map')
+            ? { zones: zones.map((item, i) => zone(item, i % 2 ? 0 : 5)) }
+            : path.endsWith('/selections/history')
+              ? historyRecord
+              : gameRecord(),
+    });
+  });
+  let refused = 0;
+  await page.route('**/assets/zone-outlines-*.js', (route) => {
+    if (refused) return route.fallback();
+    refused++;
+    return route.abort();
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await open(page, false);
+  await page.locator('.wcw-map-open').click();
+  // The records do not wait for the map.
+  await expect(page.getByText('왼쪽 권역, 강남구')).toBeVisible();
+  await expect(page.getByText('지도를 불러오지 못했어요.')).toBeVisible();
+  await page.getByRole('button', { name: '다시 시도' }).click();
+  await expect(page.locator('.wcs-map [data-zone]')).toHaveCount(282);
+  await expect(
+    page.locator('.wcs-map [data-band="AT_LEAST_70"][role="button"]'),
+  ).toHaveCount(141);
+  expect(refused).toBe(1);
+});
+
+test('a long zone name keeps its records title clear of the buttons', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, '1101px 이상에서만 쓰는 창');
+  await mapRoutes(page);
+  const name = '답십리·청량리·용두·제기';
+  const [item] = historyRecord.items;
+  await page.route('**/api/v1/worldcup/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      json: path.endsWith('/progress')
+        ? progressRecord
+        : path.endsWith('/timeline')
+          ? timelineRecord
+          : path.endsWith('/selections/map')
+            ? { zones: [] }
+            : path.endsWith('/selections/history')
+              ? {
+                  ...historyRecord,
+                  items: [{ ...item, left: { ...item!.left, zoneName: name } }],
+                }
+              : gameRecord(),
+    });
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await open(page, false);
+  await page.locator('.wcw-map-open').click();
+  await page.getByRole('button', { name: `${name} 기록 보기` }).click();
+  const note = page.getByText(`${name}와 다른 권역을 비교한 판만 보여요`);
+  await expect(note).toBeVisible();
+  const box = async (locator: ReturnType<Page['locator']>) =>
+    (await locator.boundingBox())!;
+  const title = await box(page.locator('.wcs-head h3'));
+  const all = await box(page.getByRole('button', { name: '전체 기록 보기' }));
+  const pages = await box(page.locator('.wcs-pages'));
+  const text = await box(note);
+  expect(title.x + title.width).toBeLessThanOrEqual(all.x);
+  expect(text.x + text.width).toBeLessThanOrEqual(
+    text.y < all.y + all.height ? all.x : pages.x,
+  );
+  expect(text.y + text.height).toBeLessThanOrEqual(
+    (await box(page.locator('.wcs-record').first())).y,
+  );
+});

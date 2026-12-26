@@ -331,7 +331,10 @@ test('blocked storage, reverse focus trap, responsive focus return and asset loa
   await close.focus();
   await page.keyboard.press('Shift+Tab');
   const ui = worldcupUi(page, isMobile);
-  await expect(ui.skip).toBeFocused();
+  const last = isMobile
+    ? ui.skip
+    : dialog.getByRole('button', { name: '내 선택 지도', exact: true });
+  await expect(last).toBeFocused();
   // The pictures may still be on their way when the cards show.
   for (const img of await dialog.locator('img').all())
     await expect

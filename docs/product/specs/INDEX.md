@@ -31,4 +31,4 @@
 - [_templates/acceptance-criteria.template.md](_templates/acceptance-criteria.template.md)
 - [_templates/decisions.template.md](_templates/decisions.template.md)
 
-- [월드컵](worldcup/README.md) · 실제 게임·권역 비교·진행·타임라인 API 연동, 1101px 이상 새 창과 30·60판 결과 · v1.4
+- [월드컵](worldcup/README.md) · 실제 게임·권역 비교·진행·타임라인 API 연동, 1101px 이상 새 창과 30·60판 결과·내 선택 지도 · v1.5

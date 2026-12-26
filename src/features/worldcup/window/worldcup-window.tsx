@@ -1,8 +1,9 @@
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, useDelayedFlag } from '../../../components/ui';
 import type { Zone } from '../../map-exploration/types';
 import { SixtyEnd } from '../results/sixty-result';
 import { ThirtyEnd } from '../results/thirty-result';
+import { SelectionMap } from '../selection-map/selection-map';
 import type { WorldcupSource } from '../source';
 import { railCells } from '../flow';
 import { objectParticle } from '../model';
@@ -15,7 +16,7 @@ import { useHeadingFocus } from '../use-heading-focus';
 import { useReducedMotion } from '../use-media';
 import { TenEnd, ZoneEnd } from './end-screens';
 import { MatchCards } from './match-cards';
-import { ProgressRail } from './progress-rail';
+import { MapButton, ProgressRail } from './progress-rail';
 import { useScene } from './use-scene';
 import { WindowButton } from './window-button';
 import { WindowFrame } from './window-frame';
@@ -34,6 +35,7 @@ export function WorldcupWindow({
   onClose: () => void;
 }) {
   const root = useRef<HTMLElement>(null);
+  const [mapOpen, setMapOpen] = useState(false);
   const reduced = useReducedMotion();
   const { view, motion } = useScene(play.state, reduced, !!zone);
   const { match, game, phase, end } = view;
@@ -44,6 +46,13 @@ export function WorldcupWindow({
       ? recorded.map((cell) => (cell === 'current' ? 'empty' : cell))
       : recorded;
   useHeadingFocus(root, `${phase}:${match?.id}`);
+  const wasMapOpen = useRef(false);
+  useEffect(() => {
+    // After the effects of the screen that is back, which look for its title.
+    if (wasMapOpen.current && !mapOpen)
+      root.current?.querySelector<HTMLElement>('.wcw-map-open')?.focus();
+    wasMapOpen.current = mapOpen;
+  }, [mapOpen]);
   const slowLoading = useDelayedFlag(phase === 'loading');
   const slowSending = useDelayedFlag(phase === 'pending');
   // A visitor can move from an empty zone to one the server offers.
@@ -52,7 +61,8 @@ export function WorldcupWindow({
     (match?.cards[0].zone.name ??
       game?.matchups[0]?.left.zoneName ??
       zone.name);
-  const canProceed = !motion && phase === 'feedback';
+  const canProceed = !mapOpen && !motion && phase === 'feedback';
+  const openMap = () => setMapOpen(true);
   return (
     <WindowFrame
       ref={root}
@@ -75,14 +85,24 @@ export function WorldcupWindow({
         }
       }}
     >
-      <ProgressRail
-        cells={cells}
-        done={view.done}
-        zoneName={zoneName}
-        picked={phase === 'feedback' ? match?.cursor : undefined}
-        wave={motion === 'wave'}
-      />
-      {phase === 'end' && end === 'zone' ? (
+      {mapOpen ? (
+        <SelectionMap
+          source={source}
+          // A pick that was still on its way is read once it is saved.
+          revision={play.state.phase === 'pending' ? 'sending' : 'saved'}
+          onContinue={() => setMapOpen(false)}
+          canContinue={phase !== 'limit' && (view.done ?? 0) < DAILY_LIMIT}
+        />
+      ) : (
+        <ProgressRail
+          cells={cells}
+          done={view.done}
+          zoneName={zoneName}
+          picked={phase === 'feedback' ? match?.cursor : undefined}
+          wave={motion === 'wave'}
+        />
+      )}
+      {mapOpen ? null : phase === 'end' && end === 'zone' ? (
         <ZoneEnd onClose={onClose} />
       ) : phase === 'end' && end === 'ten' ? (
         <TenEnd cells={cells} onNext={play.proceed} />
@@ -99,6 +119,7 @@ export function WorldcupWindow({
           source={source}
           date={view.date!}
           play={play}
+          onMap={openMap}
         />
       ) : (
         <div className="wcw-main">
@@ -155,6 +176,7 @@ export function WorldcupWindow({
           )}
         </div>
       )}
+      {!mapOpen && <MapButton onOpen={openMap} />}
       <p className="sr-only" role="status">
         {phase === 'feedback' && picked(view)}
       </p>

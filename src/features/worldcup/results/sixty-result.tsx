@@ -3,6 +3,7 @@ import type { SixtyResult } from '../api/contracts';
 import type { WorldcupSource } from '../source';
 import type { WorldcupPlay } from '../use-live-worldcup';
 import { SixtyBurst } from '../window/end-screens';
+import { WindowButton } from '../window/window-button';
 import { METRIC_LABEL, PERSONALITY } from './personality';
 import { ResultFrame } from './result-frame';
 import { ShareActions } from './share-actions';
@@ -77,9 +78,11 @@ export function SixtyResultCard({
 function SixtyScreen({
   source,
   play,
+  onMap,
 }: {
   source: WorldcupSource;
   play: WorldcupPlay;
+  onMap: () => void;
 }) {
   const { api, seen } = source;
   const read = useCallback(
@@ -108,6 +111,9 @@ function SixtyScreen({
           <SixtyResultCard result={value} />
         </>
       )}
+      <WindowButton tone="gray" onClick={onMap}>
+        내 선택 지도
+      </WindowButton>
     </ResultFrame>
   );
 }
@@ -116,15 +122,18 @@ export function SixtyEnd({
   source,
   date,
   play,
+  onMap,
 }: {
   source: WorldcupSource;
   /** The day that has its sixty rounds. */
   date: string;
   play: WorldcupPlay;
+  /** Opens the selection map. */
+  onMap: () => void;
 }) {
   const [opened, setOpened] = useState(() => source.seen.has('sixty', date));
   return opened ? (
-    <SixtyScreen source={source} play={play} />
+    <SixtyScreen source={source} play={play} onMap={onMap} />
   ) : (
     <SixtyBurst onNext={() => setOpened(true)} />
   );

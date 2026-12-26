@@ -1,4 +1,11 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { fixtures } from '../../map-exploration/fixtures';
 import { gameRecord } from '../api/test-data';
@@ -324,3 +331,114 @@ it('shows why the match changed', () => {
   show(play({}, { notice: { id: 1, text: '최신 진행을 다시 불러왔어요.' } }));
   expect(screen.getByText('최신 진행을 다시 불러왔어요.')).toBeVisible();
 });
+
+const mapButton = () => screen.getByRole('button', { name: '내 선택 지도' });
+const records = () => screen.queryByRole('region', { name: '비교 기록' });
+const goOn = () => screen.getByRole('button', { name: '비교 계속하기' });
+/** Lets the reads of the selection map finish. */
+const settle = () => act(() => new Promise((done) => setTimeout(done, 0)));
+it('opens the selection map in place of the rail and comes back to the match', async () => {
+  show(play({}));
+  fireEvent.click(mapButton());
+  await settle();
+  expect(records()).toBeVisible();
+  expect(screen.queryByText('아파트 고르기')).toBeNull();
+  expect(screen.queryByRole('button', { name: /왼쪽단지/ })).toBeNull();
+  expect(screen.getByRole('heading', { name: '내 선택 지도' })).toHaveFocus();
+  fireEvent.click(goOn());
+  expect(records()).toBeNull();
+  expect(left()).toBeVisible();
+  expect(mapButton()).toHaveFocus();
+});
+it('opens the map from a zone comparison and returns to it', async () => {
+  show(play({ ...match(1, undefined, zone.id), done: undefined }), true);
+  fireEvent.click(mapButton());
+  await settle();
+  // Its rounds are not among the sixty of the day.
+  fireEvent.click(goOn());
+  expect(screen.getByText(/안 단지끼리 붙었어요/)).toBeVisible();
+});
+it.each([
+  ['sixty rounds are done', { phase: 'end', end: 'thirty', done: 60 }],
+  ['the server refused another game', { phase: 'limit', done: undefined }],
+] as const)('waits for tomorrow when %s', async (_, state) => {
+  show(play({ ...state, match: undefined, date: '2026-12-26' }));
+  fireEvent.click(mapButton());
+  await settle();
+  expect(
+    screen.getByRole('button', { name: '내일 다시 할 수 있어요' }),
+  ).toBeDisabled();
+});
+it('leaves the next match alone while the map is open', async () => {
+  const value = play({
+    phase: 'feedback',
+    choice: 0,
+    ratio: { kind: 'hidden' },
+  });
+  show(value);
+  fireEvent.click(mapButton());
+  await settle();
+  const title = screen.getByRole('heading', { name: '내 선택 지도' });
+  fireEvent.click(title);
+  fireEvent.keyDown(title, { key: 'Enter' });
+  fireEvent.keyDown(title, { key: ' ' });
+  expect(value.proceed).not.toHaveBeenCalled();
+  fireEvent.click(goOn());
+  expect(value.proceed).not.toHaveBeenCalled();
+  fireEvent.click(document.querySelector('.wcw')!);
+  expect(value.proceed).toHaveBeenCalledOnce();
+});
+it('reads the records again once a pick on its way is saved', async () => {
+  const history = vi.spyOn(fixtureWorldcupSource.api, 'history');
+  const props = { source: fixtureWorldcupSource, onClose: vi.fn() };
+  const { rerender } = render(
+    <WorldcupWindow {...props} play={play({ phase: 'pending', choice: 0 })} />,
+  );
+  fireEvent.click(mapButton());
+  await settle();
+  expect(history).toHaveBeenCalledOnce();
+  for (const phase of ['feedback', 'ready'] as const) {
+    rerender(<WorldcupWindow {...props} play={play({ phase, choice: 0 })} />);
+    await settle();
+  }
+  await waitFor(() => expect(history).toHaveBeenCalledTimes(2));
+  expect(records()).toBeVisible();
+});
+it.each(['feedback', 'failed'] as const)(
+  'keeps the open zone when a pick on its way ends as %s',
+  async (phase) => {
+    const { api } = fixtureWorldcupSource;
+    const counts = (await api.selectionMap(new AbortController().signal)).map(
+      (item, index) =>
+        index
+          ? item
+          : {
+              ...item,
+              comparisonCount: 5,
+              selectionCount: 5,
+              selectionRatePercent: 100,
+              band: 'AT_LEAST_70' as const,
+            },
+    );
+    vi.spyOn(api, 'selectionMap').mockResolvedValue(counts);
+    const props = { source: fixtureWorldcupSource, onClose: vi.fn() };
+    const { rerender } = render(
+      <WorldcupWindow
+        {...props}
+        play={play({ phase: 'pending', choice: 0 })}
+      />,
+    );
+    fireEvent.click(mapButton());
+    await settle();
+    const zone = await screen.findByRole('button', { name: /, 비교 5판/ });
+    fireEvent.keyDown(zone, { key: 'Enter' });
+    await settle();
+    const title = () => records()!.querySelector('h3')!.textContent;
+    const opened = title();
+    expect(opened).toMatch(/ 기록 5$/);
+    rerender(<WorldcupWindow {...props} play={play({ phase, choice: 0 })} />);
+    await settle();
+    expect(title()).toBe(opened);
+    expect(zone).toBeInTheDocument();
+  },
+);

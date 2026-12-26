@@ -21,6 +21,7 @@ async function open(page: Page, scenario = 'mixed', intro = false) {
 const cards = (page: Page) => page.locator('.wcw-card');
 const skip = (page: Page) =>
   page.getByRole('button', { name: '둘 다 잘 모르겠어요' });
+const mapButton = (page: Page) => page.locator('.wcw-map-open');
 /** Position inside the window, which holds still while its cards slide in. */
 async function place(page: Page, target: Locator) {
   const frame = (await page.locator('.wcw').boundingBox())!;
@@ -58,11 +59,9 @@ test('the window sits in the middle with the rail, cards and button of the desig
   await expectPlace(page, page.locator('.wcw-close')).toEqual([
     996, 20, 32, 32,
   ]);
-  // The old twenty-cell board and the map that does not exist yet stay out.
+  await expectPlace(page, mapButton(page)).toEqual([20, 576, 224, 44]);
+  // The old twenty-cell board stays out.
   await expect(page.locator('.worldcup-picks')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '내 선택 지도' })).toHaveCount(
-    0,
-  );
 });
 
 test('a second click moves on at once and the pick is saved only once', async ({
@@ -364,4 +363,183 @@ test('the sixty-round result saves a 1080 × 1920 image and copies the link', as
   await open(page, 'none');
   await expect(copy).toBeVisible();
   await expect(save).toHaveCount(0);
+});
+
+test('the selection map has the sizes and colours of the design', async ({
+  page,
+}) => {
+  await open(page, 'map');
+  await mapButton(page).click();
+  const records = page.locator('.wcs-record');
+  await expect(records).toHaveCount(4);
+  await expectPlace(page, page.locator('.wcs-history')).toEqual([
+    0, 0, 500, 640,
+  ]);
+  for (const [index, top] of [100, 216, 332, 448].entries())
+    await expectPlace(page, records.nth(index)).toEqual([20, top, 460, 108]);
+  await expectPlace(page, page.locator('.wcs-map > svg')).toEqual([
+    532, 92, 484, 340,
+  ]);
+  expect((await place(page, page.locator('.wcs-legend'))).slice(0, 2)).toEqual([
+    532, 500,
+  ]);
+  await expectPlace(
+    page,
+    page.getByRole('button', { name: '비교 계속하기' }),
+  ).toEqual([20, 576, 224, 44]);
+  await expectPlace(page, page.getByRole('button', { name: '이전' })).toEqual([
+    360, 56, 36, 36,
+  ]);
+  await expectPlace(page, page.getByRole('button', { name: '다음' })).toEqual([
+    452, 56, 36, 36,
+  ]);
+  const fill = (band: string) =>
+    page
+      .locator(`.wcs-map [data-band="${band}"]`)
+      .first()
+      .evaluate((path) => getComputedStyle(path).fill);
+  expect(await fill('NO_COMPARISON')).toBe('rgb(233, 235, 238)');
+  expect(await fill('LOW_SAMPLE')).toBe('rgb(174, 184, 198)');
+  expect(await fill('BELOW_30')).toBe('rgb(187, 213, 253)');
+  expect(await fill('FROM_30_TO_BELOW_70')).toBe('rgb(85, 156, 254)');
+  expect(await fill('AT_LEAST_70')).toBe('rgb(3, 85, 164)');
+});
+
+test('a zone of the map opens its records and the play goes on after it', async ({
+  page,
+}) => {
+  await open(page, 'map');
+  await mapButton(page).click();
+  const title = page.locator('.wcs-head h3');
+  await expect(title).toHaveText('비교 기록 100');
+  await page.getByRole('button', { name: '다음' }).click();
+  await expect(page.getByText('2 / 25', { exact: true })).toBeVisible();
+  // A few pixels beside a zone that is itself only a few pixels high.
+  const zone = page.getByRole('button', { name: /^압구정, 비교/ });
+  const box = (await zone.boundingBox())!;
+  await page.mouse.click(box.x - 4, box.y + 2);
+  await expect(title).toHaveText(/^압구정 기록 \d+$/);
+  await expect(page.getByText('1 / 13', { exact: true })).toBeVisible();
+  await expect(page.locator('.wcs-bubble')).toHaveText(
+    /^압구정비교 \d+판 중 \d+판 선택\d+%$/,
+  );
+  const outline = page.locator('.wcs-selected');
+  await expect(outline).toHaveCSS('stroke', 'rgb(22, 24, 28)');
+  await expect(outline).toHaveCSS('stroke-width', '2px');
+  await page.getByRole('button', { name: '전체 기록 보기' }).click();
+  await expect(title).toHaveText('비교 기록 100');
+  await page.getByRole('button', { name: '비교 계속하기' }).click();
+  await expect(cards(page)).toHaveCount(2);
+  await expect(mapButton(page)).toBeFocused();
+  await cards(page).first().click();
+  await expect(page.getByRole('heading', { name: '60판 완료!' })).toBeVisible();
+});
+
+test('the keyboard reaches the map once and walks its zones', async ({
+  page,
+}) => {
+  await open(page, 'map');
+  await expect(cards(page).first()).toHaveAttribute('aria-disabled', 'false');
+  await mapButton(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#worldcup-title')).toHaveText('내 선택 지도');
+  await expect(page.locator('#worldcup-title')).toBeFocused();
+  await expect(page.locator('.wcs-map [tabindex="0"]')).toHaveCount(1);
+  await expect(page.locator('.wcs-record')).toHaveCount(4);
+  const zones = page.locator('.wcs-map path[role="button"]:focus');
+  // Every other stop is a real button, so one Tab leaves the map again.
+  for (let n = 0; n < 12 && !(await zones.count()); n++)
+    await page.keyboard.press('Tab');
+  await expect(zones).toHaveCount(1);
+  await expect(page.locator('.wcs-focus')).toBeVisible();
+  const first = await zones.getAttribute('aria-label');
+  await page.keyboard.press('ArrowRight');
+  await expect(zones).not.toHaveAttribute('aria-label', first!);
+  const name = (await zones.getAttribute('aria-label'))!.split(',')[0]!;
+  await page.keyboard.press('Space');
+  await expect(page.locator('.wcs-head h3')).toHaveText(
+    new RegExp(`^${name} 기록 `),
+  );
+  await expect(zones).toHaveCount(1);
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: '월드컵 닫기' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('a pick saved behind the map leaves the open zone and page as they are', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await open(page, 'map');
+  await expect(cards(page).first()).toHaveAttribute('aria-disabled', 'false');
+  // The save waits for the clock.
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+  await cards(page).first().click();
+  await mapButton(page).click();
+  await page.getByRole('button', { name: /^압구정, 비교/ }).press('Enter');
+  const next = page.getByRole('button', { name: '다음' });
+  await next.click();
+  const at = page.getByText('2 / 13', { exact: true });
+  await expect(at).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: '비교 계속하기' }),
+  ).toBeVisible();
+  await page.clock.runFor(1000);
+  // Saved: it was the last round of the day.
+  await expect(
+    page.getByRole('button', { name: '내일 다시 할 수 있어요' }),
+  ).toBeVisible();
+  await expect(page.locator('.wcs-head h3')).toHaveText(/^압구정 기록 \d+$/);
+  await expect(at).toBeVisible();
+  await expect(page.locator('.wcs-selected')).toBeVisible();
+  await expect(next).toBeFocused();
+  await page.getByRole('button', { name: '전체 기록 보기' }).click();
+  await expect(page.locator('.wcs-record').first()).toContainText(
+    '압구정 검토 단지 6',
+  );
+});
+
+test('a held Enter neither opens a record nor answers the match behind the map', async ({
+  page,
+}) => {
+  await open(page);
+  await expect(cards(page).first()).toHaveAttribute('aria-disabled', 'false');
+  await mapButton(page).focus();
+  for (let n = 0; n < 5; n++) await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  const back = page.getByRole('button', { name: '비교 계속하기' });
+  await expect(back).toBeVisible();
+  await back.focus();
+  for (let n = 0; n < 5; n++) await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(cards(page)).toHaveCount(2);
+  await expect(page.getByText('0 / 10', { exact: true })).toBeVisible();
+});
+
+test('a low screen reaches every button of the selection map', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await open(page, 'map');
+  await mapButton(page).click();
+  await expect(page.locator('.wcs-record')).toHaveCount(4);
+  const buttons = page.getByRole('dialog').locator('button');
+  for (const button of await buttons.all()) {
+    await button.scrollIntoViewIfNeeded();
+    await expect(button).toBeInViewport({ ratio: 1 });
+  }
+  await page.getByRole('button', { name: '비교 계속하기' }).click();
+  await expect(cards(page)).toHaveCount(2);
+});
+
+test('the narrow play takes the place of the selection map at 1100px', async ({
+  page,
+}) => {
+  await open(page);
+  await mapButton(page).click();
+  await expect(page.locator('.wcs-map')).toBeVisible();
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await expect(page.locator('.worldcup-card')).toHaveCount(2);
+  await expect(page.locator('.wcs')).toHaveCount(0);
 });
