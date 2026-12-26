@@ -1,6 +1,8 @@
 import {
   parseGame,
+  parseHistory,
   parseProgress,
+  parseSelectionMap,
   parseSixtyResult,
   parseThirtyResult,
   parseTimeline,
@@ -96,6 +98,19 @@ export function createWorldcupApi() {
         'GET',
         signal,
         parseTimeline,
+      ),
+    /** Every day of this visitor, for every zone on the map. */
+    selectionMap: (signal: AbortSignal) =>
+      request('/selections/map', 'GET', signal, parseSelectionMap),
+    history: (page: number, zoneId: string | undefined, signal: AbortSignal) =>
+      request(
+        `/selections/history?${new URLSearchParams({
+          page: String(page),
+          ...(zoneId === undefined ? {} : { zoneId }),
+        })}`,
+        'GET',
+        signal,
+        parseHistory,
       ),
   };
 }

@@ -72,11 +72,11 @@ WorldcupApi.selectionMap(signal): Promise<ZoneSelection[]>
 WorldcupApi.history(page: number, zoneId: string | undefined, signal): Promise<HistoryPage>
 ```
 
-- [ ] OpenAPI 새 사본으로 타입을 다시 생성하고 따로 커밋한다. `/worldcup/me`와 `/results/60/latest`는 타입만 생기고 연결하지 않는다. 기존 결과·타임라인 테스트가 그대로 통과하는지 본다.
-- [ ] 실패하는 테스트를 쓴다. 지도: 문서의 예시 두 권역이 그대로 읽힘 / 비교 0판은 비율 `null`·`NO_COMPARISON`, 1~4판은 `LOW_SAMPLE`이 아니면 `WorldcupContractError` / 고른 판이 비교한 판보다 많으면 오류 / 13판 고름·44판 비교·30%·`BELOW_30`은 정상(서버가 반올림 전 값으로 나눔)
-- [ ] 기록: 문서의 예시가 읽힘 / 빈 기록은 `totalPages: 0` / `totalPages !== ceil(totalCount / 4)`, `totalCount > 100`, 비어 있는 `cityName`, 두 단지에 없는 `selectedComplexId`는 오류 / 범위를 벗어난 쪽의 `items: []`는 정상 / 주소가 `?page=2&zoneId=zone-a`, 전체는 `zoneId` 없음
-- [ ] 구현한다. 예시 API는 `submit`으로 고른 판을 기록에 쌓고 다른 권역 판만 지도에 센다. 시나리오 `map`(다섯 색과 100판 기록, 오늘 59판)과 `map-full`(같은 기록, 오늘 60판)을 더한다. 넘긴 판과 단지 비교는 들어가지 않는 테스트를 둔다.
-- [ ] `pnpm test src/features/worldcup`이 통과하면 커밋한다.
+- [x] OpenAPI 새 사본으로 타입을 다시 생성하고 따로 커밋한다. `/worldcup/me`와 `/results/60/latest`는 타입만 생기고 연결하지 않는다. 기존 결과·타임라인 테스트가 그대로 통과하는지 본다.
+- [x] 실패하는 테스트를 쓴다. 지도: 문서의 예시 두 권역이 그대로 읽힘 / 비교 0판은 비율 `null`·`NO_COMPARISON`, 1~4판은 `LOW_SAMPLE`이 아니면 `WorldcupContractError` / 고른 판이 비교한 판보다 많으면 오류 / 13판 고름·44판 비교·30%·`BELOW_30`은 정상(서버가 반올림 전 값으로 나눔)
+- [x] 기록: 문서의 예시가 읽힘 / 빈 기록은 `totalPages: 0` / `totalPages !== ceil(totalCount / 4)`, `totalCount > 100`, 비어 있는 `cityName`, 두 단지에 없는 `selectedComplexId`는 오류 / 범위를 벗어난 쪽의 `items: []`는 정상 / 주소가 `?page=2&zoneId=zone-a`, 전체는 `zoneId` 없음
+- [x] 구현한다. 예시 API는 `submit`으로 고른 판을 기록에 쌓고 다른 권역 판만 지도에 센다. 시나리오 `map`(다섯 색과 100판 기록, 오늘 59판)과 `map-full`(같은 기록, 오늘 60판)을 더한다. 넘긴 판과 단지 비교는 들어가지 않는 테스트를 둔다.
+- [x] `pnpm test src/features/worldcup`이 통과하면 커밋한다.
 
 ### Task 2: 권역 경계 파일
 

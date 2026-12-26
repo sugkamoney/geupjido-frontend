@@ -57,7 +57,9 @@ export function createFixtureWorldcupSource(
     label: '검토용 예시 · 실제 투표·급지 반영 없음 · 기록은 새로고침 시 초기화',
     // The result scenarios open on the result, not on the end of the last round.
     seen:
-      scenario in SIXTY_RESULTS ? createPageSeen('sixty') : createPageSeen(),
+      scenario in SIXTY_RESULTS || scenario === 'map-full'
+        ? createPageSeen('sixty')
+        : createPageSeen(),
     timeline: {
       visible: scenario !== 'sparse',
       entries: Array.from({ length: 16 }, (_, i) => ({

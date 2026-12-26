@@ -23,3 +23,9 @@ it('leaves a card without a known zone unlinked', () => {
   expect(left.navigationZone).toBe(fixtures.zones[0]);
   expect(right.navigationZone).toBeUndefined();
 });
+it('opens the scenarios after sixty rounds on the result, not on the party', () => {
+  const seen = (scenario: 'end60' | 'r60' | 'map' | 'map-full') =>
+    createFixtureWorldcupSource(scenario).seen.has('sixty', '2026-11-20');
+  expect([seen('end60'), seen('map')]).toEqual([false, false]);
+  expect([seen('r60'), seen('map-full')]).toEqual([true, true]);
+});

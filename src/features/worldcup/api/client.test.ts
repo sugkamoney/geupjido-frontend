@@ -2,7 +2,9 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { createWorldcupApi, WorldcupApiError } from './client';
 import {
   parseGame,
+  parseHistory,
   parseProgress,
+  parseSelectionMap,
   parseSixtyResult,
   parseThirtyResult,
   parseTimeline,
@@ -11,7 +13,9 @@ import {
 } from './validation';
 import {
   gameRecord,
+  historyRecord,
   progressRecord,
+  selectionMapRecord,
   sixtyRecord,
   thirtyRecord,
   timelineRecord,
@@ -266,4 +270,133 @@ it('reads the progress of a finished day, which has no next milestone', () => {
   expect(() =>
     parseProgress({ ...progressRecord, roundsUntilNextMilestone: null }),
   ).toThrow();
+});
+
+const zoneCounts = (
+  comparisonCount: number,
+  selectionCount: number,
+  selectionRatePercent: number | null,
+  band: string,
+) => ({
+  zoneId: 'zone-a',
+  comparisonCount,
+  selectionCount,
+  selectionRatePercent,
+  band,
+  hasSelection: selectionCount > 0,
+});
+it('reads the selection map as the server sent it', () => {
+  expect(parseSelectionMap(selectionMapRecord)).toEqual(
+    selectionMapRecord.zones,
+  );
+});
+it.each([
+  ['a zone never compared', zoneCounts(0, 0, null, 'NO_COMPARISON')],
+  ['four rounds', zoneCounts(4, 4, 100, 'LOW_SAMPLE')],
+  ['exactly 30%', zoneCounts(10, 3, 30, 'FROM_30_TO_BELOW_70')],
+  ['exactly 70%', zoneCounts(10, 7, 70, 'AT_LEAST_70')],
+  // The server picks the band before it rounds the percent.
+  ['29.5% shown as 30%', zoneCounts(44, 13, 30, 'BELOW_30')],
+  ['69.8% shown as 70%', zoneCounts(43, 30, 70, 'FROM_30_TO_BELOW_70')],
+])('keeps the band of %s', (_name, zone) => {
+  expect(parseSelectionMap({ zones: [zone] })).toEqual([zone]);
+});
+it.each([
+  ['a percent without a comparison', zoneCounts(0, 0, 0, 'NO_COMPARISON')],
+  ['no percent after a comparison', zoneCounts(1, 1, null, 'LOW_SAMPLE')],
+  ['a band without a comparison', zoneCounts(0, 0, null, 'LOW_SAMPLE')],
+  ['a full band after four rounds', zoneCounts(4, 4, 100, 'AT_LEAST_70')],
+  ['a low sample after five rounds', zoneCounts(5, 5, 100, 'LOW_SAMPLE')],
+  ['more picks than comparisons', zoneCounts(5, 6, 100, 'AT_LEAST_70')],
+  ['an unknown band', zoneCounts(5, 5, 100, 'HIGH')],
+  [
+    'a pick that hasSelection denies',
+    { ...zoneCounts(5, 5, 100, 'AT_LEAST_70'), hasSelection: false },
+  ],
+])('rejects a selection map with %s', (_name, zone) => {
+  expect(() => parseSelectionMap({ zones: [zone] })).toThrow(
+    WorldcupContractError,
+  );
+});
+it('requests the selection map of every day', async () => {
+  const fetcher = vi.fn<(url: string) => Promise<Response>>(
+    async () => new Response(JSON.stringify(selectionMapRecord)),
+  );
+  vi.stubGlobal('fetch', fetcher);
+  const zones = await createWorldcupApi().selectionMap(
+    new AbortController().signal,
+  );
+  expect(zones.map((zone) => zone.zoneId)).toEqual(['zone-a', 'zone-b']);
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+    '/api/v1/worldcup/selections/map',
+  ]);
+});
+
+const pick = historyRecord.items[0]!;
+const historyPage = (
+  page: number,
+  totalCount: number,
+  totalPages: number,
+  items: unknown[],
+) => ({ page, pageSize: 4, totalCount, totalPages, items });
+const picks = (count: number) => Array.from({ length: count }, () => pick);
+it('reads the history without the consensus, which is not shown', () => {
+  const { selectedAt, matchType, left, right, selectedComplexId } = pick;
+  expect(parseHistory(historyRecord)).toEqual({
+    ...historyRecord,
+    items: [{ selectedAt, matchType, left, right, selectedComplexId }],
+  });
+});
+it.each([
+  ['no picks yet', historyPage(1, 0, 0, [])],
+  ['a full first page', historyPage(1, 5, 2, picks(4))],
+  ['the rest on the last page', historyPage(2, 5, 2, picks(1))],
+  ['a page past the end', historyPage(3, 5, 2, [])],
+  ['the most the server keeps', historyPage(25, 100, 25, picks(4))],
+])('reads a history page with %s', (_name, page) => {
+  expect(parseHistory(page)).toMatchObject({
+    page: page.page,
+    totalCount: page.totalCount,
+    totalPages: page.totalPages,
+  });
+  expect(parseHistory(page).items).toHaveLength(page.items.length);
+});
+it.each([
+  ['pages that do not match the count', historyPage(1, 5, 1, picks(4))],
+  ['more than 100 picks', historyPage(1, 101, 26, picks(4))],
+  ['another page size', { ...historyPage(1, 1, 1, picks(1)), pageSize: 3 }],
+  ['page zero', historyPage(0, 1, 1, picks(1))],
+  ['five picks on a page', historyPage(1, 5, 2, picks(5))],
+  [
+    'a pick of neither apartment',
+    historyPage(1, 1, 1, [{ ...pick, selectedComplexId: 'complex-c' }]),
+  ],
+  [
+    'the same apartment twice',
+    historyPage(1, 1, 1, [{ ...pick, right: pick.left }]),
+  ],
+  [
+    'an empty city name',
+    historyPage(1, 1, 1, [{ ...pick, left: { ...pick.left, cityName: '' } }]),
+  ],
+  [
+    'an unknown match type',
+    historyPage(1, 1, 1, [{ ...pick, matchType: 'ZONE_COMPLEX' }]),
+  ],
+])('rejects a history with %s', (_name, page) => {
+  expect(() => parseHistory(page)).toThrow(WorldcupContractError);
+});
+it('requests a history page of all zones or of one', async () => {
+  const fetcher = vi.fn<(url: string) => Promise<Response>>(
+    async () => new Response(JSON.stringify(historyRecord)),
+  );
+  vi.stubGlobal('fetch', fetcher);
+  const api = createWorldcupApi(),
+    signal = new AbortController().signal;
+  await api.history(1, undefined, signal);
+  await api.history(2, 'zone-a', signal);
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+    '/api/v1/worldcup/selections/history?page=1',
+    '/api/v1/worldcup/selections/history?page=2&zoneId=zone-a',
+  ]);
 });

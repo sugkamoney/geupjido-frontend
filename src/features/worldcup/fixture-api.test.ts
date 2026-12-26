@@ -7,7 +7,9 @@ import {
 } from './fixture-api';
 import {
   parseGame,
+  parseHistory,
   parseProgress,
+  parseSelectionMap,
   parseSixtyResult,
   parseThirtyResult,
   parseZones,
@@ -29,6 +31,10 @@ it.each(FIXTURE_SCENARIOS)(
     expect(parseGame(game)).toEqual(game);
     const zones = await api.zones(signal);
     expect(parseZones(zones)).toEqual(zones);
+    const selections = await api.selectionMap(signal);
+    expect(parseSelectionMap({ zones: selections })).toEqual(selections);
+    const history = await api.history(1, undefined, signal);
+    expect(parseHistory(history)).toEqual(history);
   },
 );
 it('alternates match kinds and keeps a zone game inside its zone', async () => {
@@ -156,4 +162,94 @@ it.each(
     const result = await api.result60(signal);
     expect(parseSixtyResult(result)).toEqual(result);
   }
+});
+
+const compared = async (api: ReturnType<typeof createFixtureWorldcupApi>) =>
+  (await api.selectionMap(signal))
+    .filter((zone) => zone.comparisonCount > 0)
+    .map((zone) => [zone.zoneId, zone.selectionCount, zone.comparisonCount]);
+it('starts with every zone uncompared and no history', async () => {
+  const api = createFixtureWorldcupApi();
+  const selections = await api.selectionMap(signal);
+  expect(selections.map((zone) => zone.zoneId)).toEqual(
+    fixtures.zones.map((zone) => zone.id),
+  );
+  expect(await compared(api)).toEqual([]);
+  expect(await api.history(1, undefined, signal)).toMatchObject({
+    totalCount: 0,
+    totalPages: 0,
+    items: [],
+  });
+});
+it('keeps picks but not skips, and maps only picks between two zones', async () => {
+  const api = createFixtureWorldcupApi();
+  const { matchups } = await api.start(undefined, signal);
+  const [cross, within] = [matchups[0]!, matchups[1]!];
+  await api.submit(undefined, 1, cross.left.complexId, signal);
+  await api.submit(undefined, 2, within.right.complexId, signal);
+  await api.submit(undefined, 3, 'skip', signal);
+  const all = await api.history(1, undefined, signal);
+  expect(
+    all.items.map((item) => [item.matchType, item.selectedComplexId]),
+  ).toEqual([
+    ['WITHIN_ZONE', within.right.complexId],
+    ['CROSS_ZONE', cross.left.complexId],
+  ]);
+  expect(all.items[1]!.left.cityName).toBe('강남구');
+  expect(await compared(api)).toEqual([
+    ['apgujeong', 1, 1],
+    ['cheongdam', 0, 1],
+  ]);
+  const zone = await api.history(1, 'apgujeong', signal);
+  expect(zone.items).toEqual([all.items[1]]);
+});
+it('keeps zone comparisons out of both the map and the history', async () => {
+  const api = createFixtureWorldcupApi();
+  const game = await api.start('apgujeong', signal);
+  await api.submit('apgujeong', 1, game.matchups[0]!.left.complexId, signal);
+  expect(await compared(api)).toEqual([]);
+  expect((await api.history(1, undefined, signal)).totalCount).toBe(0);
+});
+it.each([
+  ['map', 59],
+  ['map-full', 60],
+] as const)(
+  'opens the %s scenario after %i rounds with all five bands and 100 picks',
+  async (scenario, rounds) => {
+    const api = createFixtureWorldcupApi(scenario);
+    expect(await progressOf(scenario)).toBe(rounds);
+    const selections = await api.selectionMap(signal);
+    expect(new Set(selections.map((zone) => zone.band))).toEqual(
+      new Set([
+        'NO_COMPARISON',
+        'LOW_SAMPLE',
+        'BELOW_30',
+        'FROM_30_TO_BELOW_70',
+        'AT_LEAST_70',
+      ]),
+    );
+    const pages = await Promise.all(
+      Array.from({ length: 25 }, (_, i) =>
+        api.history(i + 1, undefined, signal),
+      ),
+    );
+    expect(pages.every((page) => page.totalCount === 100)).toBe(true);
+    const times = pages.flatMap((page) =>
+      page.items.map((item) => Date.parse(item.selectedAt)),
+    );
+    expect(times).toHaveLength(100);
+    expect(times).toEqual([...new Set(times)].sort((a, b) => b - a));
+    expect((await api.history(26, undefined, signal)).items).toEqual([]);
+  },
+);
+it('refuses a history page or zone the server would refuse', async () => {
+  const api = createFixtureWorldcupApi('map');
+  for (const [page, zone] of [
+    [0, undefined],
+    [1, ''],
+  ] as const)
+    await expect(api.history(page, zone, signal)).rejects.toMatchObject({
+      status: 400,
+      code: 'INVALID_REQUEST',
+    });
 });
