@@ -16,8 +16,9 @@
 - 지도 API에는 모든 경계를 한 번에 주는 경로가 없다. 경계는 `/map/zones/{id}`에만 있고 원본은 모두 합쳐 4.4MB다. 화면에서 282번 부르지 않는다.
 - 484×340 크기에 맞춰 0.15px 오차로 단순화하면 282곳이 100KB(gzip 37KB)이고 사라지는 권역이 없다.
 - 실제 권역은 시안(약 160곳)보다 많고 평택·파주까지 넓다. 484×340에 맞추면 지도 폭은 216px이고, 권역 절반이 9.5px보다 작으며 가장 작은 곳은 약 3.5px이다.
-- `selections/history`는 한 쪽이 3개로 고정이고 구 이름이 없으며, `totalCount`는 최대 100이다. 4개씩 보이려면 서버 쪽 두 개를 합치면 된다. 구 이름은 경계 파일에 함께 넣는다. 그래서 백엔드 #254의 4번을 기다리지 않는다.
-- 생성된 OpenAPI 타입에서 기록의 `Entry`는 타임라인의 `Entry`와 이름이 겹쳐 타임라인 모양으로 잘못 생성돼 있다. 기록 타입은 백엔드 문서를 보고 직접 쓴다.
+- `selections/history`는 한 쪽이 4개로 고정이고 양쪽 단지에 구 이름(`cityName`)이 있으며, `totalCount`는 최대 100이다. 서버 한 쪽이 곧 화면 한 쪽이다. 계획을 쓴 뒤 같은 날 백엔드 #261로 3개에서 4개로 바뀌고 구 이름이 생겨 이 계획을 고쳤다.
+- 백엔드가 기록 타입의 이름을 `WorldcupPersonalHistoryEntry`로 나눠, 2026-12-26 OpenAPI 사본으로 생성하면 타입이 맞다. 앞 사본에서는 타임라인의 `Entry`와 이름이 겹쳐 틀렸다.
+- 백엔드 #253(한강 수면 제외)이 압구정과 옥수에 반영됐다. 새로 받는 경계에 들어 있다.
 
 ## Global Constraints
 
@@ -42,10 +43,11 @@
 | 파일 | 책임 |
 | --- | --- |
 | `scripts/generate-zone-outlines.mjs` (신규) | 개발 서버에서 경계를 읽어 단순화하고 파일로 쓴다. `--check`는 권역 ID가 맞는지만 본다 |
-| `src/features/worldcup/selection-map/zone-outlines.json` (신규, 생성) | 권역별 이름·구·경로·중심 |
+| `src/features/worldcup/selection-map/zone-outlines.json` (신규, 생성) | 권역별 이름·경로·중심 |
 | `selection-map/outlines.ts` (신규) | 경계 타입, 필요할 때만 불러오기, 가까운 권역 찾기 |
-| `selection-map/records.ts` (신규) | 서버 3개 쪽을 화면 4개 쪽으로 바꾸기, 날짜 글 |
+| `selection-map/records.ts` (신규) | 날짜 글 |
 | `selection-map/{zone-map,record-list,selection-map}.tsx`, `selection-map.css` (신규) | 오른쪽 지도, 왼쪽 기록, 둘을 잇는 화면 |
+| `docs/architecture/api/openapi-2026-12-26.json` (신규), `map-exploration/api/generated.ts` (생성) | 새 계약 사본과 타입 |
 | `api/{contracts,client,validation,test-data}.ts`, `fixture-api.ts`, `source.ts`, `live-source.ts` | 두 API와 예시 데이터 |
 | `window/{worldcup-window,progress-rail}.tsx`, `window.css`, `results/sixty-result.tsx` | 여는 버튼과 화면 전환 |
 
@@ -57,20 +59,22 @@
 
 ### Task 1: 내 선택 지도와 비교 기록 API
 
-**Files:** Modify `api/{contracts,client,validation,test-data}.ts`, `fixture-api.ts` · Test `api/client.test.ts`, `fixture-api.test.ts`
+**Files:** Create `docs/architecture/api/openapi-2026-12-26.json` · Modify `package.json`(`api:generate` 입력), `map-exploration/api/generated.ts`(생성), `docs/architecture/api/INDEX.md`, `api/{contracts,client,validation,test-data}.ts`, `fixture-api.ts` · Test `api/client.test.ts`, `fixture-api.test.ts`
 
 **Interfaces:** Produces
 ```ts
 type SelectionBand = 'NO_COMPARISON' | 'LOW_SAMPLE' | 'BELOW_30' | 'FROM_30_TO_BELOW_70' | 'AT_LEAST_70';
 type ZoneSelection = { zoneId: string; comparisonCount: number; selectionCount: number; selectionRatePercent: number | null; band: SelectionBand; hasSelection: boolean };
-type HistoryItem = { selectedAt: string; matchType: 'CROSS_ZONE' | 'WITHIN_ZONE'; left: TimelineCandidate; right: TimelineCandidate; selectedComplexId: string };
-type HistoryPage = { page: number; pageSize: 3; totalCount: number; totalPages: number; items: HistoryItem[] };
+type HistoryCandidate = TimelineCandidate & { cityName: string };
+type HistoryItem = { selectedAt: string; matchType: 'CROSS_ZONE' | 'WITHIN_ZONE'; left: HistoryCandidate; right: HistoryCandidate; selectedComplexId: string };
+type HistoryPage = { page: number; pageSize: 4; totalCount: number; totalPages: number; items: HistoryItem[] };
 WorldcupApi.selectionMap(signal): Promise<ZoneSelection[]>
 WorldcupApi.history(page: number, zoneId: string | undefined, signal): Promise<HistoryPage>
 ```
 
+- [ ] OpenAPI 새 사본으로 타입을 다시 생성하고 따로 커밋한다. `/worldcup/me`와 `/results/60/latest`는 타입만 생기고 연결하지 않는다. 기존 결과·타임라인 테스트가 그대로 통과하는지 본다.
 - [ ] 실패하는 테스트를 쓴다. 지도: 문서의 예시 두 권역이 그대로 읽힘 / 비교 0판은 비율 `null`·`NO_COMPARISON`, 1~4판은 `LOW_SAMPLE`이 아니면 `WorldcupContractError` / 고른 판이 비교한 판보다 많으면 오류 / 13판 고름·44판 비교·30%·`BELOW_30`은 정상(서버가 반올림 전 값으로 나눔)
-- [ ] 기록: 문서의 예시가 읽힘 / 빈 기록은 `totalPages: 0` / `totalPages !== ceil(totalCount / 3)`, `totalCount > 100`, 두 단지에 없는 `selectedComplexId`는 오류 / 범위를 벗어난 쪽의 `items: []`는 정상 / 주소가 `?page=2&zoneId=zone-a`, 전체는 `zoneId` 없음
+- [ ] 기록: 문서의 예시가 읽힘 / 빈 기록은 `totalPages: 0` / `totalPages !== ceil(totalCount / 4)`, `totalCount > 100`, 비어 있는 `cityName`, 두 단지에 없는 `selectedComplexId`는 오류 / 범위를 벗어난 쪽의 `items: []`는 정상 / 주소가 `?page=2&zoneId=zone-a`, 전체는 `zoneId` 없음
 - [ ] 구현한다. 예시 API는 `submit`으로 고른 판을 기록에 쌓고 다른 권역 판만 지도에 센다. 시나리오 `map`(다섯 색과 100판 기록, 오늘 59판)과 `map-full`(같은 기록, 오늘 60판)을 더한다. 넘긴 판과 단지 비교는 들어가지 않는 테스트를 둔다.
 - [ ] `pnpm test src/features/worldcup`이 통과하면 커밋한다.
 
@@ -80,7 +84,7 @@ WorldcupApi.history(page: number, zoneId: string | undefined, signal): Promise<H
 
 **Interfaces:** Produces
 ```ts
-type ZoneOutline = { name: string; city: string; d: string; center: [x: number, y: number] };
+type ZoneOutline = { name: string; d: string; center: [x: number, y: number] };
 type ZoneOutlines = { width: number; height: number; zones: Record<string, ZoneOutline> }; // 0.1px 단위 정수 좌표
 WorldcupSource.outlines: () => Promise<ZoneOutlines>
 nearestZone(outlines, ids: string[], point: [number, number], reach: number): string | undefined
@@ -90,7 +94,7 @@ nearestZone(outlines, ids: string[], point: [number, number], reach: number): st
 - [ ] 스크립트를 쓴다. 동시 연결은 4개, 단순화는 Douglas–Peucker 0.15px, 결과는 권역 ID 순서로 정렬해 다시 만들어도 차이가 없게 한다. 한 곳이라도 실패하면 파일을 바꾸지 않고 멈춘다.
 - [ ] 파일을 만들고 확인한다: 282곳, gzip 45KB 이하, 빈 경로 없음. 그린 그림을 실제 지도와 눈으로 비교한다.
 - [ ] `outlines.ts` 테스트: `nearestZone`은 `ids` 안에서만 고르고 `reach` 밖이면 `undefined` / 실제 경로는 `import('./zone-outlines.json')`으로 창을 열 때만 받음 / 예시 경로는 `fixtures.zones`의 `polygon`으로 같은 모양을 만듦. 빌드 결과에서 첫 화면 묶음에 이 파일이 없는지 확인한다.
-- [ ] ADR에 고른 이유(한 번에 주는 API 없음, 282번 요청은 불가)와 다시 만들 때(권역이 바뀌거나 백엔드 #253이 반영될 때)를 적고 커밋한다.
+- [ ] ADR에 고른 이유(한 번에 주는 API 없음, 282번 요청은 불가)와 다시 만들 때(권역이 바뀌거나 백엔드 #253의 적용 권역이 늘 때)를 적고 커밋한다.
 
 ---
 
@@ -113,15 +117,13 @@ nearestZone(outlines, ids: string[], point: [number, number], reach: number): st
 
 **Interfaces:** Consumes Task 1·2·3. Produces
 ```ts
-type RecordView = { zoneId?: string; page: number; pages: number; total: number; items: HistoryItem[] };
-readRecords(api: WorldcupApi, zoneId: string | undefined, page: number, signal): Promise<RecordView>; // 한 쪽 4개
 recordDay(selectedAt: string, now: Date): string; // 한국 날짜 기준 '오늘' | '어제' | '12월 22일'
 SelectionMap({ source, onContinue, canContinue }: { source: WorldcupSource; onContinue?: () => void; canContinue: boolean })
 ```
-화면 `p`쪽의 첫 기록 번호는 `4(p-1)`이고, 필요한 서버 쪽은 늘 `floor(4(p-1)/3)+1`과 그다음 쪽 두 개다. `onContinue`가 없으면 버튼을 그리지 않는다(내 기록에서 열 때를 위한 자리).
+서버 한 쪽이 곧 화면 한 쪽이므로 `api.history`의 `HistoryPage`를 그대로 쓰고, 쪽을 합치거나 나누는 코드를 두지 않는다. `onContinue`가 없으면 버튼을 그리지 않는다(내 기록에서 열 때를 위한 자리).
 
-- [ ] `readRecords` 테스트: 0·1·3·4·5·100개에서 쪽 수와 기록이 맞고 빠지거나 겹치지 않음 / 두 응답의 `totalCount`가 다르면 한 번 다시 읽음. `recordDay` 테스트: 한국 자정 직전·직후, 해가 바뀔 때
-- [ ] 목록 테스트: 제목 `비교 기록 100`·`최근 100판까지 보여요`, 권역은 `논현 기록 8`·`논현과 다른 권역을 비교한 판만 보여요`·[전체 기록 보기] / 권역 제목의 수는 지도의 `comparisonCount`, 전체는 `totalCount` / 고른 쪽만 파란 글자와 체크 / 구 이름은 경계 파일에서 찾고 없으면 권역 이름만 / 같은 권역 판은 `잠실, 같은 권역`이고 눌리지 않음 / 다른 권역 판을 누르면 고른 쪽 권역의 기록 1쪽 / 빈 글 두 가지(`월드컵에서 단지를 고르면 여기에 쌓여요`, `다른 권역 단지와 비교하면 여기에 쌓여요`)
+- [ ] `recordDay` 테스트: 한국 자정 직전·직후, 해가 바뀔 때
+- [ ] 목록 테스트: 제목 `비교 기록 100`·`최근 100판까지 보여요`, 권역은 `논현 기록 8`·`논현과 다른 권역을 비교한 판만 보여요`·[전체 기록 보기] / 권역 제목의 수는 지도의 `comparisonCount`, 전체는 `totalCount` / 고른 쪽만 파란 글자와 체크 / 구 이름은 기록 응답의 `cityName` / 같은 권역 판은 `잠실, 같은 권역`이고 눌리지 않음 / 다른 권역 판을 누르면 고른 쪽 권역의 기록 1쪽 / 빈 글 두 가지(`월드컵에서 단지를 고르면 여기에 쌓여요`, `다른 권역 단지와 비교하면 여기에 쌓여요`)
 - [ ] 쪽과 권역을 바꾸는 동안 이전 목록을 남겨 깜빡이지 않게 하고(ADR-015), 제목과 쪽 번호는 받은 목록과 함께 바꾼다. 늦은 응답은 버린다. 지도와 기록은 따로 읽고 실패도 따로 보인다.
 - [ ] 커밋한다.
 
@@ -148,4 +150,4 @@ SelectionMap({ source, onContinue, canContinue }: { source: WorldcupSource; onCo
 
 ## 이번에 하지 않는 것
 
-내 기록 패널과 거기서 여는 지도(`?wc=memap`, 백엔드 #254 대기), 태블릿·모바일의 내 선택 지도, 지도 확대, 100판을 넘는 전체 기록 수(백엔드에 값이 없음), 경계 파일을 자동으로 다시 만드는 일.
+내 기록 패널과 거기서 여는 지도(`?wc=memap`), 태블릿·모바일의 내 선택 지도, 지도 확대, 100판을 넘는 전체 기록 수(백엔드에 값이 없음), 경계 파일을 자동으로 다시 만드는 일.
