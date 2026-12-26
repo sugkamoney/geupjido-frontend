@@ -15,7 +15,7 @@
 
 > **상태 표기 낡음(2026-12-19 확인)**: 아래 항목의 상태·버전은 작성 당시 기록이다. 현재 상태와 버전은 각 기능 `README.md` 상단과 [2026-12-19 현황 점검](../../architecture/2026-12-19-implementation-review.md)을 따른다.
 
-- [앱 화면 틀](app-shell/README.md) · develop 통합 완료 (PR #3) · v0.3 (낡음)
+- [앱 화면 틀](app-shell/README.md) · 실제 지도 레일에 랭킹·리포트·내 기록 · v0.6
 
 - [지도 탐색](map-exploration/README.md) · 검토 UI 구현·검증 완료, 실제 연동 대기 · v0.5 (낡음)
   - 최신 Figma·MD의 라벨/핀·선택 상세를 구현하며 실제 지도·API 연결은 별도 추적
@@ -31,4 +31,4 @@
 - [_templates/acceptance-criteria.template.md](_templates/acceptance-criteria.template.md)
 - [_templates/decisions.template.md](_templates/decisions.template.md)
 
-- [월드컵](worldcup/README.md) · 실제 게임·권역 비교·진행·타임라인 API 연동, 1101px 이상 새 창과 30·60판 결과·내 선택 지도 · v1.5
+- [월드컵](worldcup/README.md) · 실제 게임·권역 비교·진행·타임라인 API 연동, 1101px 이상 새 창과 30·60판 결과·내 선택 지도·내 기록 · v1.6
