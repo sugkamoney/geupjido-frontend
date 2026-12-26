@@ -61,7 +61,12 @@ test(
     const game = await openGeneralWithGame(page, isMobile);
     let starts = 0;
     page.on('request', (r) => {
-      if (r.method() === 'POST') starts++;
+      // 지도 SDK도 자기 서버로 POST를 보내므로 게임 시작만 센다.
+      if (
+        r.method() === 'POST' &&
+        new URL(r.url()).pathname === '/api/v1/worldcup/games'
+      )
+        starts++;
     });
     expect((await pick(page, 0)).ok()).toBe(true);
     await expectRound(page, game.matchups[9]);
