@@ -184,7 +184,7 @@ export function parseProgress(v: unknown): Progress {
     completedRounds: count(x.completedRounds),
     remainingRounds: count(x.remainingRounds),
     nextMilestone: next,
-    roundsUntilNextMilestone: count(x.roundsUntilNextMilestone),
+    roundsUntilNextMilestone: nullable(x.roundsUntilNextMilestone, count),
   };
   requireValue(
     p.dailyLimit === 60 &&
@@ -193,7 +193,7 @@ export function parseProgress(v: unknown): Progress {
       next ===
         (p.completedRounds < 30 ? 30 : p.completedRounds < 60 ? 60 : null) &&
       p.roundsUntilNextMilestone ===
-        (next === null ? 0 : next - p.completedRounds),
+        (next === null ? null : next - p.completedRounds),
   );
   return p;
 }

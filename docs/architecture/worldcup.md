@@ -1,13 +1,13 @@
 # 월드컵 실제 API 구조와 검증
 
-> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.8 · 갱신: 2026-12-25
+> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.9 · 갱신: 2026-12-26
 
 제품 기준은 [월드컵 SDD](../product/specs/worldcup/README.md), 구현 선택의 근거는 [ADR-009](../history/ADR-009-worldcup-server-game-state.md)다. develop `0b545035` 기반의 지정 Orca worktree에서 FE만 변경했다. 코드 작성·수정은 100% AI다. 최초 인계는 구현·검증까지였고, 후속 사용자 요청으로 커밋·push·develop 대상 PR 생성까지 승인됐다. merge는 포함하지 않는다.
 
 ## 계약과 파일 책임
 
 - `api/contracts.ts`: 기존 지도 API 위치의 생성 `components` 타입을 재사용한다. 배포 OpenAPI의 월드컵 DTO는 required/null 표현이 부족해 `Required`와 실제 nullable 필드를 읽기 전용 BE 문서에 따라 보강한다. 생성 파일은 수정하지 않는다.
-- `api/validation.ts`: 모든 네트워크 JSON을 unknown으로 받아 카드(급지1.0~5.9)·고정10판·연속 확정 기록·다음 판·완료·좌우 합100 또는 비공개 null·진행 수·목록을 검증한다. 계약 오류는 예시값으로 복구하지 않는다. 카드의 `zoneId`·`regionCode`·`initialTier`는 서버가 이 값을 저장하기 전에 만든 게임에서 `null`이다. `initialTier`가 `null`이면 `zoneTier`로 대신하지 않는다.
+- `api/validation.ts`: 모든 네트워크 JSON을 unknown으로 받아 카드(급지1.0~5.9)·고정10판·연속 확정 기록·다음 판·완료·좌우 합100 또는 비공개 null·진행 수·목록을 검증한다. 계약 오류는 예시값으로 복구하지 않는다. 카드의 `zoneId`·`regionCode`·`initialTier`는 서버가 이 값을 저장하기 전에 만든 게임에서 `null`이다. `initialTier`가 `null`이면 `zoneTier`로 대신하지 않는다. 60판을 마친 날의 진행은 `nextMilestone`과 `roundsUntilNextMilestone`이 모두 `null`이다.
 - `api/client.ts`: 상대 `/api/v1/worldcup`와 `credentials: 'include'`, `cache: 'no-store'`, AbortSignal을 사용한다. 서버 오류 메시지를 그대로 UI에 노출하지 않고 status/code를 구분한다. 요청 전·응답·JSON 해석 후 취소를 확인한다.
 - 30판·60판 결과(`GET /results/30`, `/results/60`)는 `api.result30`·`api.result60`으로 읽는다. 계산은 서버가 하고 프런트는 값끼리 맞는지만 확인한다. 30판은 `state`가 `READY`일 때만 `tendency`와 `alignedPercent`가 있다. 60판은 대표 유형이 있을 때만 이름·강도가 있고 이미지를 저장할 수 있으며, 지표는 입지·신축·대단지·가치 순서의 4개다. 화면에 쓰지 않는 유형별 점수(`types`)는 읽지 않는다. 아직 판이 모자라면 409 `RESULT_NOT_READY`, 오늘 기록이 없으면 404 `RESULT_NOT_FOUND`다. 화면은 `results/`가 그린다.
 - `live-source.ts`: 실제 서버를 부르는 `WorldcupApi`를 화면에 넘긴다. 예시 데이터로 대신하지 않는다.
@@ -149,6 +149,7 @@ PR10은 최종 재확인(2026-11-20)에도 OPEN이다. 부모의 ResizeObserver 
 | 1.6 | 2026-12-24 | 예시 경로도 같은 진행 hook을 쓰도록 메모리 `WorldcupApi`로 교체, 10판마다 멈추는 단계 추가 |
 | 1.7 | 2026-12-25 | 1101px 이상 새 창(`window/`)과 기존 화면(`compact-play`) 분리, 폭 기준 `use-media`, 새 창에 `stops: true` 연결, 설명 키 `v1`·`v2` 분리와 보인 때 기록, 바뀐 대진 안내 `notice` 추가 |
 | 1.8 | 2026-12-25 | 30판·60판 결과(`results/`)와 이미지 저장·링크 복사, 시작 링크, 예시 경로와 나눈 본 기록, 결과 예시 시나리오 추가 |
+| 1.9 | 2026-12-26 | 60판을 마친 날의 `roundsUntilNextMilestone`을 백엔드 계약대로 `null`로 검증 |
 
 ## PR 제출
 

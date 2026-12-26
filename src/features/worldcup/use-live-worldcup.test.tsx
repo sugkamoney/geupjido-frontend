@@ -462,7 +462,7 @@ function today(done: number, date = '2026-11-20') {
       remainingRounds: 60 - day.done,
       nextMilestone: day.done < 30 ? 30 : day.done < 60 ? 60 : null,
       roundsUntilNextMilestone:
-        day.done < 30 ? 30 - day.done : day.done < 60 ? 60 - day.done : 0,
+        day.done < 30 ? 30 - day.done : day.done < 60 ? 60 - day.done : null,
     }),
   };
   const calls = server((path, init) => {
