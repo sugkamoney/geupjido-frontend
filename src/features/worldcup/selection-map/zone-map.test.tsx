@@ -161,6 +161,19 @@ it('opens the compared zone under the pointer', () => {
     name: '논현',
   });
 });
+it('trusts the browser over the whole pixels of a click', () => {
+  render(
+    <Subject
+      values={[
+        selection('jongam', 3, 3, 'LOW_SAMPLE'),
+        selection('banpo', 8, 6, 'AT_LEAST_70'),
+      ]}
+    />,
+  );
+  // Rounded, the point is already in 반포, 1px beside 종암.
+  clickAt(1045, 15, zone(/^종암/));
+  expect(onSelect).toHaveBeenLastCalledWith({ id: 'jongam', name: '종암' });
+});
 it('takes the nearest compared zone within 12px of a miss', () => {
   render(<Subject />);
   // 11px into 반포, which has no comparison, beside the 3px of 종암.

@@ -68,6 +68,9 @@ export function ZoneMap({
   const left = (outlines.width - WIDTH) / 2;
   const top = (outlines.height - HEIGHT) / 2;
   const hitAt = (event: MouseEvent) => {
+    // A click has whole pixels, too coarse to look for zones of 4px again.
+    const under = (event.target as SVGElement).dataset.zone;
+    if (under !== undefined && compared.includes(under)) return under;
     const box = svg.current!.getBoundingClientRect();
     const scale = box.width / WIDTH;
     return nearestZone(
