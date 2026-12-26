@@ -11,6 +11,7 @@ import {
   readZones,
   skipAndAdvance,
   waitForPlaySettled,
+  type GameRecord,
 } from '../helpers/worldcup';
 import { passIntroduction } from '../../helpers/worldcup-ui';
 
@@ -60,6 +61,26 @@ async function expectRounds(page: Page, total: number, today: number) {
     `오늘 남은 판${60 - today}판`,
   );
   return record;
+}
+
+/**
+ * 제품 API로 오늘 60판을 고른다. `setProgress`는 전날 기록까지 지우고 새로 만들어
+ * 여러 날의 누적을 볼 때 쓸 수 없다.
+ */
+async function playDay(page: Page) {
+  const games = '/api/v1/worldcup/games';
+  for (let count = 0; count < 6; count++) {
+    const started = await page.request.post(games);
+    expect(started.ok()).toBe(true);
+    const { matchups } = (await started.json()) as GameRecord;
+    for (const { roundNumber, left } of matchups) {
+      const voted = await page.request.put(
+        `${games}/current/rounds/${roundNumber}/vote`,
+        { data: { selectedComplexId: left.complexId } },
+      );
+      expect(voted.ok()).toBe(true);
+    }
+  }
 }
 
 /** 결과 창을 열어 설명의 날짜를 보고 닫는다. */
@@ -195,7 +216,7 @@ test.describe('1101px 이상', () => {
       await page.goto('/');
       await setProgress(page, 60);
       await syncClock(page, AFTER_MIDNIGHT);
-      await setProgress(page, 60);
+      await playDay(page);
       await menu(page).click();
       await expectRounds(page, 120, 60);
       await expect(resultTile(page)).toHaveText(/결과\s*열기$/);

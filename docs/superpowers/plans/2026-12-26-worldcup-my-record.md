@@ -139,7 +139,7 @@ RecordDialog({ view, source, origin, onClose, onGone }: { view: 'result'; source
 **Files:** Create `e2e/usecases/worldcup/my-record.spec.ts` · Modify `qa/catalog/worldcup.yaml`, `docs/product/specs/{worldcup,app-shell}/*`, `docs/product/specs/INDEX.md`, `docs/architecture/{worldcup,auto-qa}.md`
 
 - [ ] UC-WC-018(내 기록)을 `draft`로 쓰고 사용자 승인을 받는다: 첫 방문자 / 고르기와 넘기기가 누적에 들어가고 단지 비교는 빠짐 / 60판 뒤 `열기` / 다음 날 `어제 결과 열기`와 어제 날짜 / 다음 60판 뒤 새 결과로 바뀜
-- [ ] 격리 백엔드의 `pnpm qa:e2e`는 매니저가 단독으로 돌린다.
+- [x] 격리 백엔드의 `pnpm qa:e2e`는 매니저가 단독으로 돌린다.
 - [x] 월드컵과 앱 셸 문서를 고친다. `이름이 없을 때의 글`, `동그라미 글자`, `반영 시각이 없을 때의 –`, 1101~1919의 패널 폭은 시안에 없어 정한 것으로 `decisions.md` 남은 검토에 적는다. 커밋한다.
 
 ## 이번에 하지 않는 것
