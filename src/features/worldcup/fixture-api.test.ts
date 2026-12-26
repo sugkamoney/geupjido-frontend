@@ -8,6 +8,7 @@ import {
 import {
   parseGame,
   parseHistory,
+  parseMyRecord,
   parseProgress,
   parseSelectionMap,
   parseSixtyResult,
@@ -35,6 +36,9 @@ it.each(FIXTURE_SCENARIOS)(
     expect(parseSelectionMap({ zones: selections })).toEqual(selections);
     const history = await api.history(1, undefined, signal);
     expect(parseHistory(history)).toEqual(history);
+    const record = await api.myRecord(signal);
+    expect(parseMyRecord(record)).toEqual(record);
+    expect(record.todayCompletedRounds).toBe(progress.completedRounds);
   },
 );
 it('alternates match kinds and keeps a zone game inside its zone', async () => {
@@ -253,3 +257,69 @@ it('refuses a history page or zone the server would refuse', async () => {
       code: 'INVALID_REQUEST',
     });
 });
+
+it('counts the rounds of my record as they are played, skips included', async () => {
+  const api = createFixtureWorldcupApi();
+  expect(await api.myRecord(signal)).toMatchObject({
+    displayName: null,
+    displayNumber: null,
+    totalCompletedRounds: 0,
+    todayRemainingRounds: 60,
+    latestSixtyRoundResultDate: null,
+  });
+  const { matchups } = await api.start(undefined, signal);
+  await api.submit(undefined, 1, matchups[0]!.left.complexId, signal);
+  await api.submit(undefined, 2, 'skip', signal);
+  // A zone comparison counts for no day.
+  const zone = await api.start('apgujeong', signal);
+  await api.submit('apgujeong', 1, zone.matchups[0]!.left.complexId, signal);
+  expect(await api.myRecord(signal)).toMatchObject({
+    displayName: '익명의 벚나무',
+    displayNumber: '0234',
+    totalCompletedRounds: 2,
+    todayCompletedRounds: 2,
+    todayRemainingRounds: 58,
+  });
+  await expect(api.latestResult60(signal)).rejects.toMatchObject({
+    status: 404,
+    code: 'RESULT_NOT_FOUND',
+  });
+});
+it('keeps the result of yesterday in the me scenario', async () => {
+  const api = createFixtureWorldcupApi('me');
+  expect(await api.myRecord(signal)).toMatchObject({
+    totalCompletedRounds: 72,
+    todayCompletedRounds: 12,
+    todayRemainingRounds: 48,
+    latestSixtyRoundResultDate: '2026-11-19',
+  });
+  const result = await api.latestResult60(signal);
+  expect(parseSixtyResult(result)).toEqual(result);
+  expect(result.date).toBe('2026-11-19');
+  await expect(api.result60(signal)).rejects.toMatchObject({
+    code: 'RESULT_NOT_READY',
+  });
+});
+it('replaces an earlier result once the sixtieth round of today is done', async () => {
+  const api = createFixtureWorldcupApi('map');
+  expect(await api.myRecord(signal)).toMatchObject({
+    totalCompletedRounds: 299,
+    latestSixtyRoundResultDate: '2026-11-19',
+  });
+  await api.submit(undefined, 10, 'skip', signal);
+  expect(await api.myRecord(signal)).toMatchObject({
+    totalCompletedRounds: 300,
+    todayRemainingRounds: 0,
+    latestSixtyRoundResultDate: '2026-11-20',
+  });
+  expect((await api.latestResult60(signal)).date).toBe('2026-11-20');
+});
+it.each(['r60', 'none'] as const)(
+  'opens the result of today as the latest in the %s scenario',
+  async (scenario) => {
+    const api = createFixtureWorldcupApi(scenario);
+    expect(await api.latestResult60(signal)).toEqual(
+      await api.result60(signal),
+    );
+  },
+);

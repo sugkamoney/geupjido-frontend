@@ -93,3 +93,19 @@ export type HistoryPage = Omit<
   Required<Schema['WorldcupPersonalHistoryResponse']>,
   'pageSize' | 'items'
 > & { pageSize: 4; items: HistoryItem[] };
+/** Name and number are both null until a worldcup starts and sets the cookie. */
+export type MyRecord = Omit<
+  Required<Schema['WorldcupMyRecordResponse']>,
+  | 'displayName'
+  | 'displayNumber'
+  | 'nextScheduledAt'
+  | 'latestSixtyRoundResultDate'
+> & {
+  displayName: string | null;
+  /** Four digits, also with zeros in front. */
+  displayNumber: string | null;
+  /** Null while the schedule is off. It may just have passed. */
+  nextScheduledAt: string | null;
+  /** The Korean day of the last finished sixty rounds, a typeless one included. */
+  latestSixtyRoundResultDate: string | null;
+};

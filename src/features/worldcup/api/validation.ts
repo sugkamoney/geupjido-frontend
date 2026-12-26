@@ -6,6 +6,7 @@ import type {
   HistoryItem,
   HistoryPage,
   Metric,
+  MyRecord,
   Progress,
   SixtyResult,
   ThirtyResult,
@@ -397,4 +398,27 @@ export function parseHistory(v: unknown): HistoryPage {
       page.items.length <= page.pageSize,
   );
   return page;
+}
+function displayNumber(v: unknown): string {
+  const s = string(v);
+  requireValue(/^\d{4}$/.test(s));
+  return s;
+}
+export function parseMyRecord(v: unknown): MyRecord {
+  const x = object(v);
+  const r: MyRecord = {
+    displayName: nullable(x.displayName, string),
+    displayNumber: nullable(x.displayNumber, displayNumber),
+    totalCompletedRounds: count(x.totalCompletedRounds),
+    todayCompletedRounds: count(x.todayCompletedRounds),
+    todayRemainingRounds: count(x.todayRemainingRounds),
+    nextScheduledAt: nullable(x.nextScheduledAt, instant),
+    latestSixtyRoundResultDate: nullable(x.latestSixtyRoundResultDate, date),
+  };
+  requireValue(
+    (r.displayName === null) === (r.displayNumber === null) &&
+      r.todayCompletedRounds + r.todayRemainingRounds === 60 &&
+      r.totalCompletedRounds >= r.todayCompletedRounds,
+  );
+  return r;
 }

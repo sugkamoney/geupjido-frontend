@@ -7,6 +7,8 @@ export function ShellNavigation({
   rankingButtonRef,
   onReport,
   reportButtonRef,
+  onRecord,
+  recordButtonRef,
   review,
   onMap,
   onWorldcup,
@@ -17,6 +19,8 @@ export function ShellNavigation({
   rankingButtonRef: RefObject<HTMLButtonElement | null>;
   onReport?: () => void;
   reportButtonRef: RefObject<HTMLButtonElement | null>;
+  onRecord?: () => void;
+  recordButtonRef: RefObject<HTMLButtonElement | null>;
   review: boolean;
   onMap: () => void;
   onWorldcup: (origin: HTMLElement) => void;
@@ -92,10 +96,27 @@ export function ShellNavigation({
             </button>
           )
         )}
+        {onRecord && (
+          <button
+            ref={recordButtonRef}
+            className="shell-nav-item"
+            aria-pressed={activePanel === 'record'}
+            onClick={onRecord}
+          >
+            <span
+              className="shell-nav-icon shell-nav-record"
+              aria-hidden="true"
+            />
+            <span>내 기록</span>
+          </button>
+        )}
       </div>
-      <span className="shell-avatar" aria-label="익명 사용자">
-        익
-      </span>
+      {/* My record shows who the visitor is, so its menu replaces this. */}
+      {!onRecord && (
+        <span className="shell-avatar" aria-label="익명 사용자">
+          익
+        </span>
+      )}
     </nav>
   );
 }

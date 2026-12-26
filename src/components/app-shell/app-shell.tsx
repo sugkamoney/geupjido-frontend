@@ -23,6 +23,11 @@ const railPanels = {
     label: '리포트 패널',
     className: 'shell-report',
   },
+  record: {
+    id: 'shell-record',
+    label: '내 기록 패널',
+    className: 'shell-record',
+  },
 } as const;
 
 export function AppShell({
@@ -30,6 +35,7 @@ export function AppShell({
   desktopMapOverlay,
   ranking,
   report,
+  record,
   timeline,
   timelineHeader,
   timelineVisible = true,
@@ -45,13 +51,14 @@ export function AppShell({
   review = false,
 }: AppShellProps) {
   const [timelineOpen, setTimelineOpen] = useState(false);
-  // One rail panel (ranking or report) is open at a time; each opening owns a
-  // controller that aborts on close, switch, breakpoint change or unmount.
+  // One rail panel (ranking, report or record) is open at a time; each opening
+  // owns a controller that aborts on close, switch, breakpoint change or
+  // unmount.
   const [railSession, setRailSession] = useState<{
     panel: RailPanelName;
     controller: AbortController;
   } | null>(null);
-  const railSlots = { ranking, report };
+  const railSlots = { ranking, report, record };
   const activeRail =
     railSession &&
     railSlots[railSession.panel] &&
@@ -65,6 +72,12 @@ export function AppShell({
   } | null>(null);
   const rankingButtonRef = useRef<HTMLButtonElement | null>(null);
   const reportButtonRef = useRef<HTMLButtonElement | null>(null);
+  const recordButtonRef = useRef<HTMLButtonElement | null>(null);
+  const railButtons = {
+    ranking: rankingButtonRef,
+    report: reportButtonRef,
+    record: recordButtonRef,
+  };
   const closeRail = (focus: 'menu' | 'detail' | null = null) => {
     if (!activeRail) return;
     railReturnFocus.current = focus && {
@@ -110,23 +123,31 @@ export function AppShell({
       active
         ?.closest('.shell-level-toggle [data-level]')
         ?.getAttribute('data-level') ?? null;
-    // The report has no compact menu, so only pull focus out of it when the
-    // user was inside it or on its menu; ranking keeps its mobile menu as the
-    // return target.
-    const reportMenuFocused =
-      next && !!active && active === reportButtonRef.current;
-    const reportFocused =
-      activeRail?.panel === 'report' &&
-      (reportMenuFocused ||
-        !!rootRef.current?.querySelector('#shell-report')?.contains(active) ||
+    // The report and the record have no compact menu, so only pull focus out
+    // of them when the user was inside or on their menu; ranking keeps its
+    // mobile menu as the return target.
+    const desktopMenuFocused =
+      next &&
+      !!active &&
+      (active === reportButtonRef.current ||
+        active === recordButtonRef.current);
+    const desktopRailFocused =
+      !!activeRail &&
+      activeRail.panel !== 'ranking' &&
+      (desktopMenuFocused ||
+        !!rootRef.current
+          ?.querySelector(`#${railPanels[activeRail.panel].id}`)
+          ?.contains(active) ||
         active === handleRef.current);
-    closeRail(activeRail?.panel === 'ranking' || reportFocused ? 'menu' : null);
+    closeRail(
+      activeRail?.panel === 'ranking' || desktopRailFocused ? 'menu' : null,
+    );
     if (
       !activeRail &&
       next &&
       (panelRef.current?.contains(active) ||
         active === handleRef.current ||
-        reportMenuFocused)
+        desktopMenuFocused)
     )
       mapButtonRef.current?.focus({ preventScroll: true });
     if (detailRef.current?.contains(active))
@@ -154,15 +175,26 @@ export function AppShell({
   useLayoutEffect(() => {
     if (activeRail || !railReturnFocus.current) return;
     const { panel, target } = railReturnFocus.current;
-    // The report menu is absent in the compact shell; fall back to the map.
+    // Only the ranking menu is in the compact shell; fall back to the map.
     const menu =
-      (panel === 'ranking' ? rankingButtonRef : reportButtonRef).current ??
-      mapButtonRef.current;
+      {
+        ranking: rankingButtonRef,
+        report: reportButtonRef,
+        record: recordButtonRef,
+      }[panel].current ?? mapButtonRef.current;
     railReturnFocus.current = null;
     (target === 'detail' ? (closeRef.current ?? menu) : menu)?.focus({
       preventScroll: true,
     });
   }, [activeRail, detail]);
+  // The host takes the record away with the width of its windows, and with it
+  // the focus that was in its panel or on its menu.
+  const hasRecord = !!record;
+  useLayoutEffect(() => {
+    if (hasRecord || lastFocused.current?.isConnected !== false) return;
+    if (document.activeElement === document.body)
+      mapButtonRef.current?.focus({ preventScroll: true });
+  }, [hasRecord]);
   useShellViewport(rootRef);
   const frame = useMapFrame(
     rootRef,
@@ -238,15 +270,12 @@ export function AppShell({
     setMobileNotice(false);
     setRailSession({ panel, controller: new AbortController() });
   };
-  const reportAvailable = !!report && !compact;
-  const activeContent =
-    activeRail &&
-    (activeRail.panel === 'ranking' ? ranking : reportAvailable && report);
+  /** Only the ranking is in the compact shell. */
+  const slotOf = (panel: RailPanelName) =>
+    compact && panel !== 'ranking' ? undefined : railSlots[panel];
+  const activeContent = activeRail && slotOf(activeRail.panel);
   const restorableRail =
-    lastPanel !== 'timeline' &&
-    (lastPanel === 'ranking' ? !!ranking : reportAvailable)
-      ? lastPanel
-      : null;
+    lastPanel !== 'timeline' && slotOf(lastPanel) ? lastPanel : null;
   const collapse = () => {
     if (activeRail) {
       closeRail('menu');
@@ -298,8 +327,10 @@ export function AppShell({
           activePanel={activePanel}
           onRanking={ranking ? () => openRail('ranking') : undefined}
           rankingButtonRef={rankingButtonRef}
-          onReport={reportAvailable ? () => openRail('report') : undefined}
+          onReport={slotOf('report') ? () => openRail('report') : undefined}
           reportButtonRef={reportButtonRef}
+          onRecord={slotOf('record') ? () => openRail('record') : undefined}
+          recordButtonRef={recordButtonRef}
           review={review}
           mapButtonRef={mapButtonRef}
           onMap={() => {
@@ -407,11 +438,7 @@ export function AppShell({
           signal={activeRail.controller.signal}
           onZoneSelected={() => {
             if (activeRail.controller.signal.aborted) return;
-            const menu = (
-              activeRail.panel === 'ranking'
-                ? rankingButtonRef
-                : reportButtonRef
-            ).current;
+            const menu = railButtons[activeRail.panel].current;
             interactionOrigin.current = menu;
             detailOrigin.current = menu;
             if (compact) closeRail('detail');

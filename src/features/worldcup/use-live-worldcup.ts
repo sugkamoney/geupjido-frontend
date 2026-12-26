@@ -43,13 +43,13 @@ export type WorldcupState = {
   /** Today's general rounds. Unknown for a zone game or a failed progress read. */
   done?: number;
 };
-export function koreanDate() {
+export function koreanDate(at = new Date()) {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Seoul',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-  }).format(new Date());
+  }).format(at);
 }
 function gameCard(card: GameCard, scope?: string): MatchCard {
   const zoneId = scope ?? card.zoneId ?? '';
