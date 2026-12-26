@@ -404,3 +404,41 @@ it('reads the records again once a pick on its way is saved', async () => {
   await waitFor(() => expect(history).toHaveBeenCalledTimes(2));
   expect(records()).toBeVisible();
 });
+it.each(['feedback', 'failed'] as const)(
+  'keeps the open zone when a pick on its way ends as %s',
+  async (phase) => {
+    const { api } = fixtureWorldcupSource;
+    const counts = (await api.selectionMap(new AbortController().signal)).map(
+      (item, index) =>
+        index
+          ? item
+          : {
+              ...item,
+              comparisonCount: 5,
+              selectionCount: 5,
+              selectionRatePercent: 100,
+              band: 'AT_LEAST_70' as const,
+            },
+    );
+    vi.spyOn(api, 'selectionMap').mockResolvedValue(counts);
+    const props = { source: fixtureWorldcupSource, onClose: vi.fn() };
+    const { rerender } = render(
+      <WorldcupWindow
+        {...props}
+        play={play({ phase: 'pending', choice: 0 })}
+      />,
+    );
+    fireEvent.click(mapButton());
+    await settle();
+    const zone = await screen.findByRole('button', { name: /, 비교 5판/ });
+    fireEvent.keyDown(zone, { key: 'Enter' });
+    await settle();
+    const title = () => records()!.querySelector('h3')!.textContent;
+    const opened = title();
+    expect(opened).toMatch(/ 기록 5$/);
+    rerender(<WorldcupWindow {...props} play={play({ phase, choice: 0 })} />);
+    await settle();
+    expect(title()).toBe(opened);
+    expect(zone).toBeInTheDocument();
+  },
+);

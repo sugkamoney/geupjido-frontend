@@ -17,6 +17,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  document.body.replaceChildren();
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -125,14 +127,34 @@ const settle = (ms = 0) =>
   act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
   });
-async function show(props: Partial<Parameters<typeof SelectionMap>[0]> = {}) {
+/** Where focus counts. jsdom has no layout: a connected element is shown. */
+function inDialog() {
+  vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([
+    new DOMRect(0, 0, 10, 10),
+  ] as unknown as DOMRectList);
+  const dialog = document.createElement('dialog');
+  dialog.open = true;
+  return document.body.appendChild(dialog);
+}
+async function show(
+  props: Partial<Parameters<typeof SelectionMap>[0]> = {},
+  container?: HTMLElement,
+) {
   const source: WorldcupSource = {
     ...fixtureWorldcupSource,
     api: { ...fixtureWorldcupSource.api, history, selectionMap },
     outlines: loadOutlines,
   };
-  render(<SelectionMap source={source} canContinue {...props} />);
+  const view = (more: typeof props = {}) => (
+    <SelectionMap source={source} canContinue {...props} {...more} />
+  );
+  const { rerender } = render(view(), { container });
   await settle();
+  /** A pick that was on its way is saved. */
+  return async () => {
+    rerender(view({ revision: 'saved' }));
+    await settle();
+  };
 }
 /** An answer that comes when the test says so. */
 function later<T>() {
@@ -377,25 +399,7 @@ it('continues where it was opened, or waits for tomorrow', async () => {
   ).toBeNull();
 });
 it('starts at its title and returns there when the pressed record is gone', async () => {
-  // jsdom has no layout: a connected element counts as shown.
-  vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([
-    new DOMRect(0, 0, 10, 10),
-  ] as unknown as DOMRectList);
-  const dialog = document.createElement('dialog');
-  dialog.open = true;
-  document.body.append(dialog);
-  render(
-    <SelectionMap
-      source={{
-        ...fixtureWorldcupSource,
-        api: { ...fixtureWorldcupSource.api, history, selectionMap },
-        outlines: loadOutlines,
-      }}
-      canContinue
-    />,
-    { container: dialog },
-  );
-  await settle();
+  await show({}, inDialog());
   expect(document.activeElement).toHaveTextContent('내 선택 지도');
   // The button that reached the last page is still there.
   history.mockResolvedValueOnce({ ...everything, page: 25 });
@@ -411,7 +415,6 @@ it('starts at its title and returns there when the pressed record is gone', asyn
   openNonhyeon();
   await settle();
   expect(button(/^논현, 비교/)).toHaveFocus();
-  dialog.remove();
 });
 it('never answers a held key', async () => {
   await show();
@@ -419,4 +422,108 @@ it('never answers a held key', async () => {
     fireEvent.keyDown(button('다음'), { key: 'Enter', repeat: true }),
   ).toBe(false);
   expect(fireEvent.keyDown(button('다음'), { key: 'Enter' })).toBe(true);
+});
+
+const newest = item(
+  ['nonhyeon', '새 단지'],
+  ['jongam', '라센트'],
+  0,
+  '2026-12-26T02:00:00Z',
+);
+const grown = (total: number, items: HistoryItem[], number = 1) =>
+  page(number, total, [newest, ...items].slice(0, 4));
+/** What the server answers after the save. */
+function countNewPick() {
+  selectionMap.mockResolvedValue(
+    selections.map((zone) =>
+      zone.zoneId === 'nonhyeon'
+        ? { ...zone, comparisonCount: 131, selectionCount: 92 }
+        : zone,
+    ),
+  );
+  history.mockImplementation((number, zoneId) =>
+    Promise.resolve(
+      zoneId
+        ? grown(9, ofNonhyeon.items, number)
+        : grown(100, everything.items, number),
+    ),
+  );
+}
+it('puts a saved pick on top of the list that is open', async () => {
+  const save = await show({ revision: 'sending' });
+  countNewPick();
+  await save();
+  expect(rows()[0]).toHaveTextContent('새 단지');
+  expect(title()).toBe('비교 기록 100');
+  expect(loadOutlines).toHaveBeenCalledOnce();
+});
+it('keeps the open zone and the focus while it reads a saved pick', async () => {
+  const save = await show({ revision: 'sending' }, inDialog());
+  const zone = button(/^논현, 비교/);
+  zone.focus();
+  openNonhyeon();
+  await settle();
+  countNewPick();
+  const next = later<HistoryPage>();
+  history.mockReturnValueOnce(next.promise);
+  await save();
+  await settle(500);
+  // The old list stays as it was, not even dimmed.
+  expect(rows()).toHaveLength(2);
+  expect(document.querySelector('.wcs-page')).toHaveAttribute(
+    'data-slow',
+    'false',
+  );
+  next.resolve(grown(9, ofNonhyeon.items));
+  await settle();
+  expect(title()).toBe('논현 기록 131');
+  expect(rows()[0]).toHaveTextContent('새 단지');
+  expect(screen.getByText('비교 131판 중 92판 선택')).toBeVisible();
+  expect(button(/^논현, 비교/)).toHaveAttribute('aria-current', 'true');
+  expect(button(/^논현, 비교/)).toBe(zone);
+  expect(zone).toHaveFocus();
+});
+it('stays on its page when a pick is saved', async () => {
+  history.mockImplementation((number) =>
+    Promise.resolve(page(number, 100, everything.items)),
+  );
+  const save = await show({ revision: 'sending' });
+  await click('다음');
+  countNewPick();
+  await save();
+  expect(screen.getByText('2 / 25')).toBeVisible();
+  expect(history.mock.lastCall!.slice(0, 2)).toEqual([2, undefined]);
+  expect(rows()[0]).toHaveTextContent('새 단지');
+});
+it('shows the zone asked for last when a pick is saved on the way to it', async () => {
+  const save = await show({ revision: 'sending' });
+  const slow = later<HistoryPage>();
+  history.mockReturnValueOnce(slow.promise);
+  openNonhyeon();
+  await settle();
+  countNewPick();
+  await save();
+  slow.resolve(ofNonhyeon);
+  await settle();
+  expect(title()).toBe('논현 기록 131');
+  expect(rows()[0]).toHaveTextContent('새 단지');
+});
+it('keeps what it has when reading a saved pick fails', async () => {
+  const save = await show({ revision: 'sending' });
+  openNonhyeon();
+  await settle();
+  selectionMap.mockRejectedValue(new Error('down'));
+  history.mockRejectedValue(new Error('down'));
+  await save();
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(title()).toBe('논현 기록 130');
+  expect(rows()).toHaveLength(2);
+  expect(button(/^논현, 비교/)).toBeVisible();
+});
+it('goes to its title when a saved pick pushes the focused record away', async () => {
+  const save = await show({ revision: 'sending' }, inDialog());
+  button(/라센트.*종암 기록 보기/).focus();
+  history.mockResolvedValue(page(1, 100, [newest]));
+  await save();
+  expect(screen.getByRole('heading', { name: '내 선택 지도' })).toHaveFocus();
 });

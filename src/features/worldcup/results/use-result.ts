@@ -11,10 +11,12 @@ const isOver = (e: unknown) =>
 /**
  * Reads a result once. When the server no longer has it, `expire` leaves for
  * the match of today; it answers `false` when the day did not turn over.
+ * A new `revision` reads again behind the value, which stays if that fails.
  */
 export function useResult<T>(
   read: (signal: AbortSignal) => Promise<T>,
   expire: () => Promise<boolean>,
+  revision?: string,
 ): [ResultRead<T>, retry: () => void] {
   const [result, setResult] = useState<ResultRead<T>>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -28,11 +30,14 @@ export function useResult<T>(
       } catch (e) {
         if (signal.aborted) return;
         const left = isOver(e) && (await expire());
-        if (!left && !signal.aborted) setResult({ status: 'failed' });
+        if (!left && !signal.aborted)
+          setResult((now) =>
+            now.status === 'ready' ? now : { status: 'failed' },
+          );
       }
     })();
     return () => controller.abort();
-  }, [read, expire, attempt]);
+  }, [read, expire, attempt, revision]);
   const retry = useCallback(() => {
     setResult({ status: 'loading' });
     setAttempt((count) => count + 1);

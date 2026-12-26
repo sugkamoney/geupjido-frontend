@@ -467,6 +467,39 @@ test('the keyboard reaches the map once and walks its zones', async ({
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
+test('a pick saved behind the map leaves the open zone and page as they are', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await open(page, 'map');
+  await expect(cards(page).first()).toHaveAttribute('aria-disabled', 'false');
+  // The save waits for the clock.
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+  await cards(page).first().click();
+  await mapButton(page).click();
+  await page.getByRole('button', { name: /^압구정, 비교/ }).press('Enter');
+  const next = page.getByRole('button', { name: '다음' });
+  await next.click();
+  const at = page.getByText('2 / 13', { exact: true });
+  await expect(at).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: '비교 계속하기' }),
+  ).toBeVisible();
+  await page.clock.runFor(1000);
+  // Saved: it was the last round of the day.
+  await expect(
+    page.getByRole('button', { name: '내일 다시 할 수 있어요' }),
+  ).toBeVisible();
+  await expect(page.locator('.wcs-head h3')).toHaveText(/^압구정 기록 \d+$/);
+  await expect(at).toBeVisible();
+  await expect(page.locator('.wcs-selected')).toBeVisible();
+  await expect(next).toBeFocused();
+  await page.getByRole('button', { name: '전체 기록 보기' }).click();
+  await expect(page.locator('.wcs-record').first()).toContainText(
+    '압구정 검토 단지 6',
+  );
+});
+
 test('a held Enter neither opens a record nor answers the match behind the map', async ({
   page,
 }) => {

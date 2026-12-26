@@ -87,9 +87,9 @@ export function WorldcupWindow({
     >
       {mapOpen ? (
         <SelectionMap
-          // A pick that was still on its way is read once it is saved.
-          key={play.state.phase === 'pending' ? 'sending' : 'saved'}
           source={source}
+          // A pick that was still on its way is read once it is saved.
+          revision={play.state.phase === 'pending' ? 'sending' : 'saved'}
           onContinue={() => setMapOpen(false)}
           canContinue={phase !== 'limit' && (view.done ?? 0) < DAILY_LIMIT}
         />

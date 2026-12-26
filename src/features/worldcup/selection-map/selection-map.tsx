@@ -12,8 +12,11 @@ type Request = { zone?: MapZone; page: number };
 /** What the list shows. Without a `page` its request failed. */
 type Shown = { request: Request; page?: HistoryPage };
 
-/** Reads one page at a time and keeps the last one until the next is here. */
-function useHistory(api: WorldcupSource['api']) {
+/**
+ * Reads one page at a time and keeps the last one until the next is here. A new
+ * `revision` reads the same page again; if that fails, the old one stays.
+ */
+function useHistory(api: WorldcupSource['api'], revision?: string) {
   const [request, ask] = useState<Request>({ page: 1 });
   const [shown, setShown] = useState<Shown>();
   useEffect(() => {
@@ -24,18 +27,20 @@ function useHistory(api: WorldcupSource['api']) {
         if (!signal.aborted) setShown({ request, page });
       },
       () => {
-        if (!signal.aborted) setShown({ request });
+        if (!signal.aborted)
+          setShown((now) => (now?.request === request ? now : { request }));
       },
     );
     return () => controller.abort();
-  }, [api, request]);
+  }, [api, request, revision]);
   return { request, ask, shown, loading: shown?.request !== request };
 }
 const never = () => Promise.resolve(false);
-function useMap(source: WorldcupSource) {
+function useMap(source: WorldcupSource, revision?: string) {
   const [counts, retryCounts] = useResult(
     useCallback((signal) => source.api.selectionMap(signal), [source]),
     never,
+    revision,
   );
   const [outlines, retryOutlines] = useResult(
     useCallback(() => source.outlines(), [source]),
@@ -98,23 +103,34 @@ export function SelectionMap({
   source,
   onContinue,
   canContinue,
+  revision,
 }: {
   source: WorldcupSource;
   /** Goes back to the play. Without it there is no button. */
   onContinue?: () => void;
   /** False when today has no rounds left. */
   canContinue: boolean;
+  /** A new value reads the picks again behind the zone and page on screen. */
+  revision?: string;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const map = useMap(source);
-  const { request, ask, shown, loading } = useHistory(source.api);
+  const map = useMap(source, revision);
+  const { request, ask, shown, loading } = useHistory(source.api, revision);
   const slowRecords = useDelayedFlag(loading);
   const slowMap = useDelayedFlag(map.loading);
   const zone = shown?.request.zone;
   const page = shown?.page;
   useHeadingFocus(
     root,
-    [zone?.id, page?.page, loading, map.failed, map.loading].join(),
+    [
+      zone?.id,
+      page?.page,
+      // A new pick pushes the last record, maybe the focused one, off the page.
+      page?.items[0]?.selectedAt,
+      loading,
+      map.failed,
+      map.loading,
+    ].join(),
   );
   const open = (next: MapZone) => ask({ zone: next, page: 1 });
   // Quick presses add up, but only on the list that is on screen.
