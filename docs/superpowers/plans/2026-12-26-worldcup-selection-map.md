@@ -146,7 +146,7 @@ SelectionMap({ source, onContinue, canContinue }: { source: WorldcupSource; onCo
 
 **Files:** Create `e2e/usecases/worldcup/selection-map.spec.ts` · Modify `qa/catalog/worldcup.yaml`, `docs/product/specs/worldcup/*`, `docs/architecture/{worldcup,auto-qa}.md`
 
-- [ ] UC-WC-017의 사용자 승인을 받는다.
+- [x] UC-WC-017의 사용자 승인을 받는다.
 - [x] 유즈케이스 UC-WC-017(내 선택 지도)과 테스트를 `draft`로 쓴다: 첫 판을 고른 뒤 열면 그 판이 기록 맨 위 / 넘긴 판과 단지 비교는 없음 / 권역을 누르면 그 권역의 다른 권역 판만 / 다음 날에도 남음 / 60판 뒤에는 이어 하기가 눌리지 않음. 격리 백엔드의 가상 권역은 경계 파일에 없으므로 기록에서 권역을 눌러 확인한다.
 - [x] Podman 가상머신 `geupjido-e2e`를 켜고 `pnpm qa:e2e` 전체를 단독으로 돌린다. 끝나면 백엔드와 가상머신을 끈다. 같은 폴더에서 다른 E2E와 겹쳐 돌리지 않는다.
 - [x] 실제 권역 282곳이 그려지고 눌리는지 본다. 월드컵을 열면 게임 시작 요청이 나가므로 개발 서버를 붙이지 않고 모의 응답으로 색을 확인한다. 권역 ID는 `pnpm outlines:check`로 개발 서버와 맞춰 본다.
