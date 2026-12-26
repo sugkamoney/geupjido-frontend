@@ -914,3 +914,50 @@ test('the selection map of the live page downloads its outlines again after a fa
   ).toHaveCount(141);
   expect(refused).toBe(1);
 });
+
+test('a long zone name keeps its records title clear of the buttons', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, '1101px 이상에서만 쓰는 창');
+  await mapRoutes(page);
+  const name = '답십리·청량리·용두·제기';
+  const [item] = historyRecord.items;
+  await page.route('**/api/v1/worldcup/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({
+      json: path.endsWith('/progress')
+        ? progressRecord
+        : path.endsWith('/timeline')
+          ? timelineRecord
+          : path.endsWith('/selections/map')
+            ? { zones: [] }
+            : path.endsWith('/selections/history')
+              ? {
+                  ...historyRecord,
+                  items: [{ ...item, left: { ...item!.left, zoneName: name } }],
+                }
+              : gameRecord(),
+    });
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await open(page, false);
+  await page.locator('.wcw-map-open').click();
+  await page.getByRole('button', { name: `${name} 기록 보기` }).click();
+  const note = page.getByText(`${name}와 다른 권역을 비교한 판만 보여요`);
+  await expect(note).toBeVisible();
+  const box = async (locator: ReturnType<Page['locator']>) =>
+    (await locator.boundingBox())!;
+  const title = await box(page.locator('.wcs-head h3'));
+  const all = await box(page.getByRole('button', { name: '전체 기록 보기' }));
+  const pages = await box(page.locator('.wcs-pages'));
+  const text = await box(note);
+  expect(title.x + title.width).toBeLessThanOrEqual(all.x);
+  expect(text.x + text.width).toBeLessThanOrEqual(
+    text.y < all.y + all.height ? all.x : pages.x,
+  );
+  expect(text.y + text.height).toBeLessThanOrEqual(
+    (await box(page.locator('.wcs-record').first())).y,
+  );
+});

@@ -172,8 +172,11 @@
   top: 20px;
   left: 20px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 4px 12px;
+  /* Up to the button; the note of a long zone goes beside the page turns. */
+  max-width: 368px;
   white-space: nowrap;
 }
 .wcs-head h3 {
