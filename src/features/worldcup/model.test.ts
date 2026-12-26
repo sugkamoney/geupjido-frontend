@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  companionParticle,
   emptyZoneTimeline,
   fitName,
   objectParticle,
@@ -16,6 +17,8 @@ describe('worldcup presentation', () => {
     );
     expect(objectParticle('압구정')).toBe('을');
     expect(objectParticle('청라')).toBe('를');
+    expect(companionParticle('논현')).toBe('과');
+    expect(companionParticle('반포')).toBe('와');
   });
   it('moves on sooner in the desktop window', () => {
     const visible = { kind: 'visible', values: [53, 47] } as const;

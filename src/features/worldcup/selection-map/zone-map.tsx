@@ -45,7 +45,8 @@ export function ZoneMap({
   onSelect: (zone: MapZone) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
-  const [current, setCurrent] = useState<string>();
+  /** Where the arrow keys are, until another zone opens. */
+  const [current, setCurrent] = useState<{ id: string; open?: string }>();
   const [hover, setHover] = useState<{ title: string; hit: boolean }>();
   const byId = useMemo(
     () => new Map(selections.map((zone) => [zone.zoneId, zone])),
@@ -59,9 +60,11 @@ export function ZoneMap({
         .map((zone) => zone.zoneId),
     [selections, outlines],
   );
-  const stop = [current, selected?.id, compared[0]].find(
-    (id) => id !== undefined && compared.includes(id),
-  );
+  const stop = [
+    current?.open === selected?.id ? current?.id : undefined,
+    selected?.id,
+    compared[0],
+  ].find((id) => id !== undefined && compared.includes(id));
   const left = (outlines.width - WIDTH) / 2;
   const top = (outlines.height - HEIGHT) / 2;
   const hitAt = (event: MouseEvent) => {
@@ -78,7 +81,7 @@ export function ZoneMap({
     );
   };
   const focus = (id: string) => {
-    setCurrent(id);
+    setCurrent({ id, open: selected?.id });
     svg.current
       ?.querySelector<SVGElement>(`[data-zone="${CSS.escape(id)}"]`)
       ?.focus({ preventScroll: true });
@@ -98,15 +101,16 @@ export function ZoneMap({
       setHover(title ? { title, hit: !!zone?.comparisonCount } : undefined);
   };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (stop === undefined) return;
+    const from = (event.target as SVGElement).dataset.zone;
+    if (from === undefined) return;
     const step = STEP[event.key];
     if (step) {
       event.preventDefault();
       const { length } = compared;
-      focus(compared[(compared.indexOf(stop) + step + length) % length]!);
+      focus(compared[(compared.indexOf(from) + step + length) % length]!);
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      if (!event.repeat) open(stop);
+      if (!event.repeat) open(from);
     }
   };
   const paths = useMemo(

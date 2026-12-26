@@ -22,6 +22,9 @@ function endsWithFinalConsonant(name: string) {
 export function objectParticle(name: string) {
   return endsWithFinalConsonant(name) ? '을' : '를';
 }
+export function companionParticle(name: string) {
+  return endsWithFinalConsonant(name) ? '과' : '와';
+}
 /** Only the zone filter can be empty; a sparse full list hides the timeline. */
 export function emptyZoneTimeline(zoneName: string) {
   return `${zoneName}${endsWithFinalConsonant(zoneName) ? '이' : '가'} 나온 판이 아직 없어요. 전체를 눌러 다른 판을 보세요.`;

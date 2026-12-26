@@ -1,0 +1,231 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Button, useDelayedFlag } from '../../../components/ui';
+import type { HistoryPage } from '../api/contracts';
+import { companionParticle } from '../model';
+import { useResult } from '../results/use-result';
+import type { WorldcupSource } from '../source';
+import { useHeadingFocus } from '../use-heading-focus';
+import { RecordList } from './record-list';
+import { ZoneMap, type MapZone } from './zone-map';
+
+type Request = { zone?: MapZone; page: number };
+/** What the list shows. Without a `page` its request failed. */
+type Shown = { request: Request; page?: HistoryPage };
+
+/** Reads one page at a time and keeps the last one until the next is here. */
+function useHistory(api: WorldcupSource['api']) {
+  const [request, ask] = useState<Request>({ page: 1 });
+  const [shown, setShown] = useState<Shown>();
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    api.history(request.page, request.zone?.id, signal).then(
+      (page) => {
+        if (!signal.aborted) setShown({ request, page });
+      },
+      () => {
+        if (!signal.aborted) setShown({ request });
+      },
+    );
+    return () => controller.abort();
+  }, [api, request]);
+  return { request, ask, shown, loading: shown?.request !== request };
+}
+const never = () => Promise.resolve(false);
+function useMap(source: WorldcupSource) {
+  const [counts, retryCounts] = useResult(
+    useCallback((signal) => source.api.selectionMap(signal), [source]),
+    never,
+  );
+  const [outlines, retryOutlines] = useResult(
+    useCallback(() => source.outlines(), [source]),
+    never,
+  );
+  const failed = counts.status === 'failed' || outlines.status === 'failed';
+  return {
+    selections: counts.value,
+    outlines: outlines.value,
+    failed,
+    loading: !failed && !(counts.value && outlines.value),
+    retry: () => {
+      if (counts.status === 'failed') retryCounts();
+      if (outlines.status === 'failed') retryOutlines();
+    },
+  };
+}
+function Turn({
+  label,
+  path,
+  stopped,
+  onClick,
+}: {
+  label: string;
+  path: string;
+  stopped: boolean;
+  onClick: () => void;
+}) {
+  return (
+    // Not `disabled`: the button that reached the last page keeps the focus.
+    <button
+      type="button"
+      aria-label={label}
+      aria-disabled={stopped}
+      onClick={() => {
+        if (!stopped) onClick();
+      }}
+    >
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+        <path d={path} />
+      </svg>
+    </button>
+  );
+}
+function Failed({ text, onRetry }: { text: string; onRetry: () => void }) {
+  return (
+    <>
+      <p role="alert">{text}</p>
+      <Button variant="Subtle" onClick={onRetry}>
+        다시 시도
+      </Button>
+    </>
+  );
+}
+/**
+ * Every pick so far: the rounds on the left, the zones on the right. It fills
+ * the window it is in and reads both halves itself.
+ */
+export function SelectionMap({
+  source,
+  onContinue,
+  canContinue,
+}: {
+  source: WorldcupSource;
+  /** Goes back to the play. Without it there is no button. */
+  onContinue?: () => void;
+  /** False when today has no rounds left. */
+  canContinue: boolean;
+}) {
+  const root = useRef<HTMLDivElement>(null);
+  const map = useMap(source);
+  const { request, ask, shown, loading } = useHistory(source.api);
+  const slowRecords = useDelayedFlag(loading);
+  const slowMap = useDelayedFlag(map.loading);
+  const zone = shown?.request.zone;
+  const page = shown?.page;
+  useHeadingFocus(
+    root,
+    [zone?.id, page?.page, loading, map.failed, map.loading].join(),
+  );
+  const open = (next: MapZone) => ask({ zone: next, page: 1 });
+  // Quick presses add up, but only on the list that is on screen.
+  const turning = request.zone?.id === zone?.id;
+  const turn = (step: number) => {
+    const next = request.page + step;
+    if (turning && next >= 1 && next <= page!.totalPages)
+      ask({ zone, page: next });
+  };
+  const total =
+    zone &&
+    map.selections?.find((item) => item.zoneId === zone.id)?.comparisonCount;
+  return (
+    <div
+      ref={root}
+      className="wcs"
+      onKeyDown={(event) => {
+        if (event.repeat && (event.key === 'Enter' || event.key === ' '))
+          event.preventDefault();
+      }}
+    >
+      <section className="wcs-history" aria-label="비교 기록">
+        <div className="wcs-head" aria-live="polite">
+          <h3>
+            {zone ? `${zone.name} 기록` : '비교 기록'}
+            {page && <span>{` ${total ?? page.totalCount}`}</span>}
+          </h3>
+          <p>
+            {zone
+              ? `${zone.name}${companionParticle(zone.name)} 다른 권역을 비교한 판만 보여요`
+              : '최근 100판까지 보여요'}
+          </p>
+        </div>
+        {zone && (
+          <button
+            type="button"
+            className="wcs-all"
+            onClick={() => ask({ page: 1 })}
+          >
+            전체 기록 보기
+          </button>
+        )}
+        {!!page?.totalCount && (
+          <div className="wcs-pages">
+            <Turn
+              label="이전"
+              path="M12.5 4.5L7 10L12.5 15.5"
+              stopped={page.page <= 1}
+              onClick={() => turn(-1)}
+            />
+            <span>{`${page.page} / ${page.totalPages}`}</span>
+            <Turn
+              label="다음"
+              path="M7.5 4.5L13 10L7.5 15.5"
+              stopped={page.page >= page.totalPages}
+              onClick={() => turn(1)}
+            />
+          </div>
+        )}
+        {page?.totalCount ? (
+          <div className="wcs-page" data-slow={slowRecords} aria-busy={loading}>
+            <RecordList items={page.items} zoneId={zone?.id} onOpen={open} />
+          </div>
+        ) : page ? (
+          <p className="wcs-empty">
+            {zone
+              ? '다른 권역 단지와 비교하면 여기에 쌓여요'
+              : '월드컵에서 단지를 고르면 여기에 쌓여요'}
+          </p>
+        ) : (
+          <div className="wcs-message">
+            {loading ? (
+              <p role="status">{slowRecords && '기록을 불러오고 있어요.'}</p>
+            ) : (
+              <Failed
+                text="기록을 불러오지 못했어요."
+                onRetry={() => ask({ ...request })}
+              />
+            )}
+          </div>
+        )}
+        {onContinue && (
+          <button
+            type="button"
+            className="wcs-continue"
+            disabled={!canContinue}
+            onClick={onContinue}
+          >
+            {canContinue ? '비교 계속하기' : '내일 다시 할 수 있어요'}
+          </button>
+        )}
+      </section>
+      <h2 id="worldcup-title" tabIndex={-1}>
+        내 선택 지도
+      </h2>
+      {map.selections && map.outlines ? (
+        <ZoneMap
+          outlines={map.outlines}
+          selections={map.selections}
+          selected={request.zone}
+          onSelect={open}
+        />
+      ) : (
+        <div className="wcs-message wcs-message-map">
+          {map.failed ? (
+            <Failed text="지도를 불러오지 못했어요." onRetry={map.retry} />
+          ) : (
+            <p role="status">{slowMap && '지도를 불러오고 있어요.'}</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

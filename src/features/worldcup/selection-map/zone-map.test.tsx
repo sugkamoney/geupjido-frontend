@@ -237,8 +237,18 @@ it('opens the focused zone with Enter and Space, not with a held key', () => {
   press(' ');
   expect(onSelect).toHaveBeenLastCalledWith({ id: 'nonhyeon', name: '논현' });
 });
-it('starts the keyboard at the open zone', () => {
-  render(<Subject first={{ id: 'sinchon', name: '신천' }} />);
+it('starts the keyboard at the open zone, also after the arrow keys', () => {
+  const props = { outlines, selections, onSelect };
+  const { rerender } = render(
+    <ZoneMap {...props} selected={{ id: 'sinchon', name: '신천' }} />,
+  );
   expect(stops()).toHaveLength(1);
   expect(stops()[0]).toBe(zone(/^신천/));
+  (stops()[0] as SVGElement).focus();
+  press('ArrowRight');
+  expect(stops()[0]).toBe(zone(/^월곡/));
+  // A record on the left opened another zone.
+  rerender(<ZoneMap {...props} selected={{ id: 'jongam', name: '종암' }} />);
+  expect(stops()).toHaveLength(1);
+  expect(stops()[0]).toBe(zone(/^종암/));
 });
