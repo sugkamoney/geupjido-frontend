@@ -18,7 +18,8 @@
   --shell-search-x: calc(var(--shell-rail) + var(--shell-panel) + 16px);
 }
 .app-shell[data-active-panel='ranking'][data-panel-open='true'],
-.app-shell[data-active-panel='report'][data-panel-open='true'] {
+.app-shell[data-active-panel='report'][data-panel-open='true'],
+.app-shell[data-active-panel='record'][data-panel-open='true'] {
   --shell-detail-x: calc(var(--shell-rail) + var(--shell-panel) + 16px);
 }
 .app-shell[data-detail-open='true'] {
@@ -711,12 +712,16 @@
 .shell-nav-report {
   --shell-icon: url('/assets/icons/shell-report.svg');
 }
+.shell-nav-record {
+  --shell-icon: url('/assets/icons/shell-record.svg');
+}
 /* The report component paints its own edge; the host only sizes it. */
 .shell-report {
   border-right: 0;
   overflow: hidden;
 }
-.shell-ranking {
+.shell-ranking,
+.shell-record {
   overflow: auto;
   overscroll-behavior: contain;
 }
