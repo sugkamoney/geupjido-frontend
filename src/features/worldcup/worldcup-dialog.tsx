@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Zone } from '../map-exploration/types';
 import { CompactIntro, CompactPlay } from './compact-play';
 import { hasSeenIntroduction, markIntroduction } from './intro';
@@ -7,6 +7,7 @@ import { useLiveWorldcup } from './use-live-worldcup';
 import { useReducedMotion, useWorldcupWindow } from './use-media';
 import { RoundToast } from './window/end-screens';
 import { IntroSteps } from './window/intro-steps';
+import { WindowDialog } from './window/window-dialog';
 import { WindowFrame } from './window/window-frame';
 import { WorldcupWindow } from './window/worldcup-window';
 
@@ -29,8 +30,6 @@ export function WorldcupDialog({
   onClose: () => void;
   onSuccess: (match: Match, choice: Choice) => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const composition = useRef(false);
   const wide = useWorldcupWindow();
   const version = wide ? 'v2' : 'v1';
   // Read once: what this visit records must not end its own explanation.
@@ -45,95 +44,34 @@ export function WorldcupDialog({
   useEffect(() => {
     if (intro) markIntroduction(version);
   }, [intro, version]);
-  useEffect(() => {
-    const dialog = ref.current!;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    dialog.showModal();
-    return () => {
-      dialog.close();
-      document.body.style.overflow = previous;
-      const target =
-        origin?.isConnected && origin.getClientRects().length
-          ? origin
-          : Array.from(
-              document.querySelectorAll<HTMLElement>('.shell-nav-item'),
-            ).find((item) => item.getClientRects().length);
-      target?.focus({ preventScroll: true });
-    };
-  }, [origin]);
   return (
-    <dialog
-      ref={ref}
-      className="worldcup-dialog"
-      aria-labelledby="worldcup-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!composition.current) onClose();
-      }}
-      onCompositionStart={() => {
-        composition.current = true;
-      }}
-      onCompositionEnd={() => {
-        composition.current = false;
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Tab') {
-          const buttons = Array.from(
-            event.currentTarget.querySelectorAll<HTMLElement>(
-              'button:not(:disabled), [href], input:not(:disabled), [tabindex="0"]',
-            ),
-          ).filter((node) => node.getClientRects().length);
-          if (buttons.length) {
-            const current = buttons.indexOf(
-              document.activeElement as HTMLElement,
-            );
-            const next = event.shiftKey
-              ? current <= 0
-                ? buttons.length - 1
-                : current - 1
-              : (current + 1) % buttons.length;
-            event.preventDefault();
-            buttons[next]?.focus();
-          }
-        }
-        if (
-          event.key === 'Escape' &&
-          (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)
-        ) {
-          event.preventDefault();
-          event.stopPropagation();
-        }
-      }}
-    >
-      <div className="worldcup-layout">
-        {intro && wide ? (
-          <div className="wcw-stage" data-window>
-            <WindowFrame onClose={onClose}>
-              <IntroSteps onDone={() => setIntro(false)} />
-            </WindowFrame>
-            <small className="worldcup-fixture-note">{source.label}</small>
-          </div>
-        ) : intro ? (
-          <CompactIntro
-            label={source.label}
-            onStart={() => setIntro(false)}
-            onClose={onClose}
-          />
-        ) : (
-          <Play
-            wide={wide}
-            source={source}
-            revision={revision}
-            onRefresh={onRefresh}
-            zone={zone}
-            count={count}
-            onClose={onClose}
-            onSuccess={onSuccess}
-          />
-        )}
-      </div>
-    </dialog>
+    <WindowDialog origin={origin} onClose={onClose}>
+      {intro && wide ? (
+        <div className="wcw-stage" data-window>
+          <WindowFrame onClose={onClose}>
+            <IntroSteps onDone={() => setIntro(false)} />
+          </WindowFrame>
+          <small className="worldcup-fixture-note">{source.label}</small>
+        </div>
+      ) : intro ? (
+        <CompactIntro
+          label={source.label}
+          onStart={() => setIntro(false)}
+          onClose={onClose}
+        />
+      ) : (
+        <Play
+          wide={wide}
+          source={source}
+          revision={revision}
+          onRefresh={onRefresh}
+          zone={zone}
+          count={count}
+          onClose={onClose}
+          onSuccess={onSuccess}
+        />
+      )}
+    </WindowDialog>
   );
 }
 /** Owns the play, so a width change swaps the screen and not the game. */

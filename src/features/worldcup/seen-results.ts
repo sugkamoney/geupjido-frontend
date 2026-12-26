@@ -26,13 +26,14 @@ export type SeenResults = {
 /** What this browser has seen on the real map. */
 export const browserSeen: SeenResults = { has: hasSeen, mark: markSeen };
 /**
- * For the example routes: every load starts over with `opened` as already seen,
- * and nothing touches the record of the real map.
+ * For the example routes: every load starts over with `opened` as already seen
+ * on any day, and nothing touches the record of the real map.
  */
 export function createPageSeen(...opened: Result[]): SeenResults {
-  const marked = new Set<Result>(opened);
+  const marked = new Map<Result, Set<string>>();
   return {
-    has: (end) => marked.has(end),
-    mark: (end) => void marked.add(end),
+    has: (end, date) => opened.includes(end) || !!marked.get(end)?.has(date),
+    mark: (end, date) =>
+      void marked.set(end, new Set(marked.get(end)).add(date)),
   };
 }
