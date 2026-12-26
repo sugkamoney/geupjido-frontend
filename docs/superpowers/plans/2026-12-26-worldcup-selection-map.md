@@ -105,12 +105,14 @@ nearestZone(outlines, ids: string[], point: [number, number], reach: number): st
 
 **Files:** Create `selection-map/{zone-map.tsx,zone-map.test.tsx,selection-map.css}` · Modify `src/styles/figma-tokens.json`(생성 스크립트로 `tokens.css` 갱신)
 
-**Interfaces:** Consumes Task 1·2. Produces `ZoneMap({ outlines, selections, selected, onSelect }: { …; selected?: string; onSelect(zoneId: string): void })`
+**Interfaces:** Consumes Task 1·2. Produces `ZoneMap({ outlines, selections, selected, onSelect }: { …; selected?: MapZone; onSelect(zone: MapZone): void })`, `MapZone = { id; name }`
 
-- [ ] 테스트: 다섯 `band`의 색(비교 없음 `#E9EBEE`, 1~4판 `#AEB8C6`, 30% 미만 `#BBD5FD`, 30% 이상 `#559CFE`, 70% 이상 `#0355A4`) / 고른 권역은 검은 2px 테두리와 말풍선 `논현 비교 8판 중 6판 선택 75%` / 범례 6개의 글이 Figma와 같음 / 비교한 판이 하나도 없으면 설명이 `다른 권역 단지끼리 붙었을 때 한 곳을 고르면 색이 채워져요.` / 경계 파일에 없는 권역은 건너뜀
-- [ ] 누르기: 비교한 권역만 눌린다. 누른 자리가 비교한 권역 안이 아니면 12px 안에서 가장 가까운 비교한 권역을 고른다. 마우스를 올리면 `{권역}, 비교 n판 중 m판 선택`이 보인다.
-- [ ] 키보드: Tab은 지도에 한 번만 멈추고, 방향키로 비교한 권역을 서버 순서대로 옮기며, Enter와 Space로 고른다. 옮길 때마다 이름과 판 수가 읽힌다.
-- [ ] 커밋한다.
+경계 파일에 없는 권역도 말풍선에 이름이 필요하므로 ID와 이름을 함께 넘긴다.
+
+- [x] 테스트: 다섯 `band`의 색(비교 없음 `#E9EBEE`, 1~4판 `#AEB8C6`, 30% 미만 `#BBD5FD`, 30% 이상 `#559CFE`, 70% 이상 `#0355A4`) / 고른 권역은 검은 2px 테두리와 말풍선 `논현 비교 8판 중 6판 선택 75%` / 범례 6개의 글이 Figma와 같음 / 비교한 판이 하나도 없으면 설명이 `다른 권역 단지끼리 붙었을 때 한 곳을 고르면 색이 채워져요.` / 경계 파일에 없는 권역은 건너뜀
+- [x] 누르기: 비교한 권역만 눌린다. 누른 자리가 비교한 권역 안이 아니면 12px 안에서 가장 가까운 비교한 권역을 고른다. 마우스를 올리면 `{권역}, 비교 n판 중 m판 선택`이 보인다.
+- [x] 키보드: Tab은 지도에 한 번만 멈추고, 방향키로 비교한 권역을 서버 순서대로 옮기며, Enter와 Space로 고른다. 옮길 때마다 이름과 판 수가 읽힌다.
+- [x] 커밋한다.
 
 ### Task 4: 왼쪽 비교 기록
 

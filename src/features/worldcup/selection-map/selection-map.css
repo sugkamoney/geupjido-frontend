@@ -1,0 +1,144 @@
+/* The selection map, 1048px wide and as high as its window. */
+.wcs {
+  --pick-none: var(--gray-100);
+  --pick-few: var(--map-pick-few);
+  --pick-low: var(--blue-200);
+  --pick-mid: var(--blue-400);
+  --pick-high: var(--blue-700);
+  position: absolute;
+  inset: 0;
+}
+.wcs p,
+.wcs h2,
+.wcs h3,
+.wcs ul,
+.wcs ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wcs [data-band='NO_COMPARISON'] {
+  --pick: var(--pick-none);
+}
+.wcs [data-band='LOW_SAMPLE'] {
+  --pick: var(--pick-few);
+}
+.wcs [data-band='BELOW_30'] {
+  --pick: var(--pick-low);
+}
+.wcs [data-band='FROM_30_TO_BELOW_70'] {
+  --pick: var(--pick-mid);
+}
+.wcs [data-band='AT_LEAST_70'] {
+  --pick: var(--pick-high);
+}
+
+/* The map on the right. */
+.wcs h2 {
+  position: absolute;
+  top: 20px;
+  left: 532px;
+  font: var(--type-title-24-bold);
+}
+.wcs-sub {
+  position: absolute;
+  top: 54px;
+  left: 532px;
+  color: var(--text-secondary);
+  font: var(--type-body-13-semibold);
+  white-space: nowrap;
+}
+.wcs-map {
+  position: absolute;
+  top: 92px;
+  left: 532px;
+  width: 484px;
+  height: 340px;
+}
+.wcs-map > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.wcs-map[data-hit='true'] {
+  cursor: pointer;
+}
+.wcs-map path {
+  fill: var(--pick);
+  fill-rule: evenodd;
+  stroke: var(--bg-surface);
+  stroke-width: 1px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  outline: none;
+}
+.wcs-map .wcs-selected,
+.wcs-map .wcs-focus {
+  fill: none;
+  stroke: var(--gray-900);
+  stroke-width: 2px;
+  pointer-events: none;
+}
+/* Drawn over every zone, so a neighbour never covers it. */
+.wcs-map .wcs-focus {
+  display: none;
+  stroke: var(--control-focus);
+  stroke-width: 6px;
+}
+.wcs-map > svg:has([data-zone]:focus-visible) > .wcs-focus {
+  display: inline;
+}
+@media (hover: hover) {
+  .wcs-map path[role='button']:hover {
+    filter: brightness(0.93);
+  }
+}
+.wcs-bubble {
+  position: absolute;
+  top: 452px;
+  left: 532px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  border-radius: var(--radius-12);
+  background: var(--bg-inverse);
+  color: var(--text-on-action);
+  font: var(--type-caption-12-medium);
+  white-space: nowrap;
+}
+.wcs .wcs-bubble {
+  padding: 0 12px;
+}
+.wcs-bubble strong {
+  font-weight: 700;
+}
+.wcs-bubble span + strong {
+  color: var(--blue-300);
+}
+.wcs-legend {
+  position: absolute;
+  top: 500px;
+  left: 532px;
+  display: grid;
+  grid-template-columns: 120px 85px auto;
+  row-gap: 8px;
+  color: var(--text-secondary);
+  font: var(--type-caption-12-medium);
+  white-space: nowrap;
+}
+.wcs-legend li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.wcs-legend i {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-4);
+  background: var(--pick);
+}
+.wcs-legend [data-band='OPEN'] {
+  border: 2px solid var(--gray-900);
+  background: var(--bg-surface);
+}
