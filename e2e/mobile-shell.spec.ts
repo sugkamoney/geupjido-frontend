@@ -64,7 +64,7 @@ test('draws the tab bar of the design', async ({ page }) => {
   const nav = await box(page, '.shell-navigation');
   expect(nav).toEqual({ x: 0, y: 844 - 58, width: 390, height: 58 });
   const items = page.locator('.shell-nav-item');
-  await expect(items).toHaveText(['지도', '월드컵', '랭킹']);
+  await expect(items).toHaveText(['지도', '월드컵', '랭킹', '리포트']);
   for (const item of await items.all()) {
     const { width, height } = (await item.boundingBox())!;
     expect([width, height]).toEqual([52, 54]);
@@ -220,6 +220,14 @@ test('keeps clear of the notch and the home indicator', async ({
   await inside('.shell-search-input-row');
   await inside('.exploration-mobile-bar .map-basis-switch');
   await inside('.exploration-mobile-bar .map-status[data-chip]');
+  await tab(page, '랭킹').tap();
+  await inside('.ranking-heading');
+  await inside('.ranking-tabs');
+  await inside('.ranking-controls');
+  await tab(page, '리포트').tap();
+  await inside('.weekly-report__title');
+  await inside('.weekly-report__nav');
+  await inside('.weekly-report__row >> nth=0');
 });
 
 test('closes the worldcup of a shared link with the back button, once', async ({

@@ -305,26 +305,6 @@
   text-align: center;
 }
 
-:where(html[data-layout='mobile']) {
-  /* The screen of a tab: its full width, the title 16 from the top. */
-  .ranking-panel {
-    max-width: none;
-    padding-top: 0;
-    border-right: 0;
-  }
-
-  .ranking-header {
-    padding-top: var(--space-16);
-  }
-
-  @container (max-width: 350px) {
-    .ranking-header,
-    .ranking-scroll {
-      padding-inline: var(--space-12);
-    }
-  }
-}
-
 /* Figma 1209:8504: the 340 panel of 1440, then the 320 panel of 1280. */
 @media (max-width: 1919px) {
   :where(html[data-layout='desktop']) {
@@ -397,17 +377,106 @@
   }
 }
 
-/* A phone on its side has room for one row under the header: all of it scrolls. */
-@media (max-height: 500px) {
-  :where(html[data-layout='mobile']) {
-    .ranking-panel {
-      height: auto;
-      min-height: 100%;
+:where(html[data-layout='mobile']) {
+  /* The screen of a tab: it scrolls as one under its title. */
+  .ranking-panel {
+    position: relative;
+    max-width: none;
+    padding-top: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    border-right: 0;
+  }
+
+  /* No box of its own, which would take the title away with it. */
+  .ranking-header {
+    display: contents;
+  }
+
+  .ranking-heading {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    flex: none;
+    padding: var(--space-16) var(--space-20) var(--space-8);
+    background: var(--bg-surface);
+  }
+
+  .ranking-panel[data-scrolled] .ranking-heading {
+    box-shadow: 0 1px 0 var(--border-default);
+  }
+
+  .ranking-description {
+    flex: none;
+    margin: 0 var(--space-20) var(--space-16);
+  }
+
+  .ranking-tabs {
+    flex: none;
+    margin: 0 var(--space-20) var(--space-20);
+  }
+
+  /* Static, so that .ranking-scroll-keep holds the height of the panel. */
+  .ranking-scroll {
+    position: static;
+    flex: none;
+    container-type: normal;
+    overflow: visible;
+  }
+
+  /* 32 to see, 44 to press. */
+  .ranking-sort {
+    position: relative;
+    min-width: 0;
+    min-height: 32px;
+  }
+
+  .ranking-sort::after {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
+
+  .ranking-region-value {
+    min-height: 32px;
+  }
+
+  .ranking-region select {
+    inset: -6px 0;
+    height: calc(100% + 12px);
+  }
+
+  /* In view wherever the pressed row is, and without moving it. */
+  .ranking-selection-error {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    order: 1;
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    margin: auto 0 0;
+    padding: var(--space-12) var(--space-20);
+    border-top: var(--stroke-1) solid var(--border-default);
+    background: var(--bg-surface);
+  }
+
+  .ranking-selection-error > .ui-button {
+    max-width: 100%;
+  }
+
+  /* The filters stay on one line at 360. */
+  @container (max-width: 389px) {
+    .ranking-sorts {
+      gap: var(--space-4);
     }
 
-    .ranking-scroll {
-      flex: none;
-      overflow: visible;
+    .ranking-sort {
+      padding-inline: var(--space-8);
+    }
+
+    .ranking-region-value,
+    .ranking-region select {
+      padding-inline-start: var(--space-8);
     }
   }
 }

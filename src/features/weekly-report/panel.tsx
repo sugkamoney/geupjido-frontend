@@ -82,7 +82,9 @@ export function WeeklyReportPanel({
   onCompare,
 }: WeeklyReportPanelProps) {
   const titleId = useId();
+  const panel = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = useState(false);
   const listQuery = useWeeklyReportList();
   const list = listQuery.data;
   const latest = list?.reports[0];
@@ -120,12 +122,23 @@ export function WeeklyReportPanel({
   const firstLoad = waiting && !drawn;
 
   function selectReport(id: number | null) {
+    // On a phone or a low window the panel scrolls, else only the body.
+    if (panel.current) panel.current.scrollTop = 0;
     if (body.current) body.current.scrollTop = 0;
     setSelectedId(id);
   }
 
   return (
-    <section aria-labelledby={titleId} className="weekly-report">
+    <section
+      ref={panel}
+      aria-labelledby={titleId}
+      className="weekly-report"
+      data-scrolled={scrolled || undefined}
+      onScroll={(event) => {
+        if (event.target === event.currentTarget)
+          setScrolled(event.currentTarget.scrollTop > 0);
+      }}
+    >
       <header className="weekly-report__header">
         <div className="weekly-report__title">
           <h2 id={titleId}>리포트</h2>

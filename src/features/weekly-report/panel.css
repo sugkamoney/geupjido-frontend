@@ -319,15 +319,48 @@ button.weekly-report__row:focus-visible,
   min-height: 48px;
 }
 
-:where(html[data-layout='mobile']) {
+@media (max-height: 559px) {
   .weekly-report__body {
     flex-basis: auto;
     overflow: visible;
   }
 }
-@media (max-height: 559px) {
+:where(html[data-layout='mobile']) {
+  /* The screen of a tab: it scrolls as one under its title. */
+  .weekly-report {
+    padding-top: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    border-inline-end: 0;
+  }
+
+  /* No box of its own, which would take the title away with it. */
+  .weekly-report__header {
+    display: contents;
+  }
+
+  .weekly-report__header > * {
+    flex: none;
+    margin: 0 var(--space-20) var(--space-16);
+  }
+
+  .weekly-report__header > .weekly-report__title {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0 0 var(--space-8);
+    padding: var(--space-16) var(--space-20) var(--space-8);
+    background: var(--bg-surface);
+  }
+
+  .weekly-report[data-scrolled] .weekly-report__title {
+    box-shadow: 0 1px 0 var(--border-default);
+  }
+
   .weekly-report__body {
     flex-basis: auto;
+    margin-top: var(--space-4);
     overflow: visible;
+    border-top: var(--stroke-1) solid var(--border-default);
   }
 }

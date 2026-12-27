@@ -30,6 +30,7 @@ import { useSearch } from '../search/use-search';
 import { fixtureSearchSource, type SearchSource } from '../search/source';
 import type { SearchTarget } from '../search/model';
 import { AppShell } from '../../components/app-shell/app-shell';
+import { useLayout } from '../../components/app-shell/layout';
 import { fixtures, fixtureSource } from './fixtures';
 import { createDefaultMapAdapter } from './map-provider';
 import type { MapStatusCardProps } from './map-status-slot';
@@ -128,6 +129,7 @@ export function ExplorationPage({
   // 지도 기준을 따르고, 패널을 다시 열어도 목록에서 누르기 전까지 그대로다.
   // 랭킹↔리포트 전환은 한 commit 안에서 닫힘·열림이 이어져 닫힘으로 보지 않는다.
   const mapBasis = useMapBasis();
+  const mobile = useLayout() === 'mobile';
   const [zoneFromList, setZoneFromList] = useState(false);
   const [listPanelOpen, setListPanelOpen] = useState(false);
   if (zoneFromList && !listPanelOpen) setZoneFromList(false);
@@ -321,6 +323,7 @@ export function ExplorationPage({
               () => {
                 setApartmentId(undefined);
                 setSelectedApartment(undefined);
+                setSheetExpanded(false);
                 setRankingDetail(undefined);
                 setSearchTarget(undefined);
                 setZoneId(id);
@@ -329,10 +332,15 @@ export function ExplorationPage({
               },
             );
           }}
-          onSelectCity={(id) => {
-            const city = data.districts.find((item) => item.id === id);
-            if (city) selectLabel(city);
-          }}
+          // On a phone the list covers the map that a district would move.
+          onSelectCity={
+            mobile
+              ? undefined
+              : (id) => {
+                  const city = data.districts.find((item) => item.id === id);
+                  if (city) selectLabel(city);
+                }
+          }
           onCompare={(origin) => worldcup.open(origin)}
         />
       </>
@@ -425,24 +433,36 @@ export function ExplorationPage({
         }}
         detail={
           zone
-            ? buildZoneDetail({
-                zone,
-                basis: detailBasis,
-                onCompare: (origin) => worldcup.open(origin, zone),
-                value: detail.value
-                  ? {
-                      ...detail.value,
-                      apartments: detail.value.apartments.map((item) => ({
-                        ...item,
-                        point: item.point ?? allApartments.get(item.id)?.point,
-                      })),
-                    }
-                  : undefined,
-                failed: detail.failed,
-                retry: detail.retry,
-                selected: apartment,
-                onSelect: (item) => selectApartment(item, 'list'),
-              })
+            ? {
+                ...buildZoneDetail({
+                  zone,
+                  basis: detailBasis,
+                  onCompare: (origin) => worldcup.open(origin, zone),
+                  value: detail.value
+                    ? {
+                        ...detail.value,
+                        apartments: detail.value.apartments.map((item) => ({
+                          ...item,
+                          point:
+                            item.point ?? allApartments.get(item.id)?.point,
+                        })),
+                      }
+                    : undefined,
+                  failed: detail.failed,
+                  retry: detail.retry,
+                  selected: apartment,
+                  onSelect: (item) => selectApartment(item, 'list'),
+                }),
+                // The list showed the votes, so the map shows them too.
+                onShowOnMap: () => {
+                  onBasisChange?.('vote');
+                  adapter.center(
+                    zone.point,
+                    Math.max(adapter.getSnapshot().zoom, 12.5),
+                    true,
+                  );
+                },
+              }
             : zoneId
               ? {
                   id: zoneId,

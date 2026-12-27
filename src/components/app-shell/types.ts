@@ -50,7 +50,6 @@ export type AppShellProps = {
   mobileMapOverlay?: ReactNode;
   map: (context: { frame: MapFrame; level: DisplayLevel }) => ReactNode;
   ranking?: (context: RailPanelContext) => ReactNode;
-  /** Desktop-only rail panel; the menu is hidden in the compact shell. */
   report?: (context: RailPanelContext) => ReactNode;
   /** Pass it only where its windows fit; its menu comes and goes with it. */
   record?: (context: RecordPanelContext) => ReactNode;
