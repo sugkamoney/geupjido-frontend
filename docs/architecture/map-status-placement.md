@@ -4,7 +4,7 @@
 
 `LiveExplorationPage`의 `mapStatusRenderer`에 최종 `MapStatusCard`를 주입하면
 AppShell의 데스크톱 지도 영역에 초기 급지 카드가 나타난다. 앱 라우터는
-`/`와 `/map-exploration`에 동일한 renderer를 주입한다. 모바일 웹의 기존 compact 셸에서는 슬롯과 조회가 함께 제외된다.
+`/`와 `/map-exploration`에 동일한 renderer를 주입한다. 모바일은 이 슬롯 대신 [모바일 지도 줄](map-exploration.md#모바일-지도-줄과-상세-2026-12-27)의 칩과 시트를 쓴다.
 기존 카탈로그·권역·핀 알림 및 SDK 오류는 각자의 재시도를 유지한다.
 
 슬롯은 지도 입력 루트와 형제 요소다. 카드 안의 클릭·키보드·휠 이벤트가 지도 입력
