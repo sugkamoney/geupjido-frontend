@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { Button, useDelayedFlag } from '../../../components/ui';
-import { useHeadingFocus } from '../use-heading-focus';
+import { useFromTop, useHeadingFocus } from '../use-heading-focus';
 import type { ResultRead } from './use-result';
 
 /** The heading of a result, and what stands in for its card until it is read. */
@@ -19,6 +19,7 @@ export function ResultFrame({
 }) {
   const root = useRef<HTMLDivElement>(null);
   useHeadingFocus(root, status);
+  useFromTop();
   const slow = useDelayedFlag(status === 'loading');
   return (
     <div ref={root} className="wcw-main">

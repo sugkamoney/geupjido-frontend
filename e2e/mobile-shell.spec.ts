@@ -213,7 +213,7 @@ test('keeps clear of the notch and the home indicator', async ({
     .dispatchEvent('click');
   await inside('.shell-detail-header');
   await tab(page, '월드컵').tap();
-  await inside('[role=dialog] button, dialog button >> nth=0');
+  await inside('.wcm .wcw-button');
   // The fixtures have no basis switch and no status chip.
   await routes(page);
   await page.goto('/');
@@ -230,21 +230,24 @@ test('keeps clear of the notch and the home indicator', async ({
   await inside('.weekly-report__row >> nth=0');
 });
 
-test('closes the worldcup of a shared link with the back button, once', async ({
+test('leaves the page, not the worldcup of a shared link, on back', async ({
   page,
 }) => {
   await routes(page);
   await page.goto('/design-system');
   await page.goto('/?worldcup=start');
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toBeVisible();
+  // A tab like the ranking, so there is nothing to take back first.
+  await expect(tab(page, '월드컵')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('.wcm')).toBeVisible();
   await expect(page).toHaveURL('/');
-  await page.goBack();
-  await expect(dialog).toHaveCount(0);
-  await expect(page).toHaveURL('/');
-  await expect(tab(page, '지도')).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL('/design-system');
+  await page.goForward();
+  await expect(page).toHaveURL('/');
+  await expect(tab(page, '지도')).toHaveAttribute('aria-current', 'page');
+  await page.reload();
+  await expect(tab(page, '지도')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('.wcm')).toHaveCount(0);
 });
 
 test('needs no second press on back after a sheet was closed', async ({

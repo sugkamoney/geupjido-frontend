@@ -1,0 +1,714 @@
+/* The worldcup of a phone: the screen of a tab, 390 wide in Figma. It draws
+   the parts of the window one under the other, so what is placed by hand in
+   window.css and results.css flows here. */
+.wcm {
+  /* As tall as the tab bar of the shell, whose own variable ends at the shell. */
+  --wcm-tabs: calc(58px + env(safe-area-inset-bottom, 0px));
+  position: fixed;
+  inset: 0 0 var(--wcm-tabs);
+  z-index: 35;
+  overflow: hidden;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: var(--type-body-13-medium);
+  word-break: keep-all;
+}
+.wcm h2:focus-visible {
+  outline: none;
+}
+.wcm button:focus-visible {
+  outline: 3px solid var(--control-focus);
+  outline-offset: 2px;
+}
+.wcm-screen {
+  position: relative;
+  height: 100%;
+}
+.wcm-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: calc(16px + env(safe-area-inset-top, 0px))
+    calc(16px + env(safe-area-inset-right, 0px)) 16px
+    calc(16px + env(safe-area-inset-left, 0px));
+}
+.wcm-page > * {
+  flex-shrink: 0;
+}
+.wcm-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+}
+.wcm-head > strong {
+  font: var(--type-body-17-bold);
+}
+.wcm-head > span {
+  color: var(--text-secondary);
+}
+.wcm-box {
+  height: 96px;
+  margin-top: 12px;
+  border-radius: var(--radius-12);
+  background: var(--bg-panel);
+}
+.wcm-box[data-empty] {
+  background: none;
+}
+.wcm-box > .wcw-cells {
+  grid-template-columns: repeat(10, 29px);
+  justify-content: start;
+  gap: 4px;
+  padding: 19px 16px 0;
+}
+.wcm-box > .wcw-cells > span {
+  width: 29px;
+  height: 29px;
+}
+.wcm-box > p {
+  margin: 13px 16px 0;
+  color: var(--text-secondary);
+  font: var(--type-caption-12-medium);
+}
+
+/* The track of the day, 326 wide in its box. */
+.wct {
+  position: relative;
+  height: 96px;
+  margin: 0 16px;
+}
+.wct > span {
+  position: absolute;
+  bottom: 39px;
+}
+.wct-thirty {
+  left: calc(50% - 20px);
+}
+.wct-sixty {
+  right: 0;
+}
+.wct img {
+  display: block;
+}
+.wct b {
+  position: absolute;
+  top: 17px;
+  left: 0;
+  width: 100%;
+  color: var(--text-secondary);
+  font: var(--type-body-15-bold);
+  text-align: center;
+}
+.wct-sixty > b {
+  top: 14px;
+  font: var(--type-title-20-bold);
+}
+.wct-thirty:not([data-house='none']) > b {
+  top: 18px;
+  color: var(--text-primary);
+  font: var(--type-body-13-bold);
+}
+.wct-thirty[data-house='same'] > b,
+.wct-thirty[data-house='both'] > b {
+  color: var(--text-on-action);
+}
+.wct > [data-pop='true'] {
+  transform-origin: 50% 100%;
+  animation: wcw-big-pop 0.5s cubic-bezier(0.3, 1.2, 0.5, 1) both;
+}
+.wct > .wct-bar {
+  position: absolute;
+  top: 57px;
+  left: 0;
+  width: calc(50% - 2px);
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-4);
+  background: var(--border-default);
+}
+.wct > .wct-bar + .wct-bar {
+  left: calc(50% + 2px);
+}
+.wct > .wct-bar > b {
+  position: static;
+  display: block;
+  height: 8px;
+  border-radius: var(--radius-4);
+  background: var(--action-primary);
+  transition: width 0.4s ease-out;
+}
+.wct > small {
+  position: absolute;
+  top: 69px;
+  left: 0;
+  color: var(--text-secondary);
+  font: var(--type-caption-12-medium);
+}
+.wct > small:nth-of-type(2) {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.wct > small:nth-of-type(3) {
+  right: 0;
+  left: auto;
+}
+.wct > small[data-on='true'] {
+  color: var(--action-primary-hover);
+  font: var(--type-caption-12-semibold);
+}
+
+/* The match. */
+.wcm .wcw-main {
+  position: relative;
+  inset: auto;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  width: auto;
+  height: auto;
+  margin-top: 24px;
+}
+.wcm .wcw-main > * {
+  flex-shrink: 0;
+}
+.wcm .wcw-main > h2 {
+  font: var(--type-title-20-bold);
+}
+.wcm .wcw-sub {
+  position: static;
+  margin-top: 2px;
+  color: var(--text-secondary);
+  white-space: normal;
+}
+.wcm .wcw-match {
+  position: relative;
+  top: auto;
+  display: grid;
+  gap: 12px;
+  width: auto;
+  height: auto;
+  margin-top: 24px;
+}
+.wcm-screen[data-motion='leave'] .wcw-match {
+  animation: wcw-leave 0.18s ease-in both;
+}
+.wcm-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 168px;
+  padding: 20px 109px 20px 20px;
+  border: 0;
+  border-radius: var(--radius-12);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font: var(--type-body-13-medium);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.18s ease-out,
+    background-color 0.18s,
+    box-shadow 0.18s,
+    opacity 0.25s;
+}
+.wcm-card b {
+  color: var(--text-primary);
+}
+.wcm-card[aria-disabled='true'] {
+  cursor: default;
+}
+.wcm-card[aria-disabled='false']:active {
+  transform: scale(0.975);
+}
+.wcm-zone {
+  max-width: 100%;
+  overflow: hidden;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wcm-zone b {
+  font: var(--type-body-15-semibold);
+}
+.wcm-name {
+  width: 100%;
+  margin-top: 4px;
+  color: var(--text-primary);
+  font: var(--type-title-20-bold);
+  overflow-wrap: anywhere;
+}
+.wcm-name[data-long='true'] {
+  font: var(--type-body-17-bold);
+}
+.wcm-price {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+.wcm-price b {
+  font: var(--type-body-17-bold);
+}
+.wcm-facts {
+  margin-top: auto;
+  white-space: nowrap;
+}
+.wcm-card > .wcw-house {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  width: 77px;
+  height: 90px;
+}
+.wcm-unknown,
+.wcm-tier {
+  position: absolute;
+  inset: 29px 0 auto;
+  color: var(--text-tertiary);
+  font: var(--type-title-26-bold);
+}
+.wcm-tier {
+  top: 20px;
+  color: var(--text-primary);
+  font: var(--type-caption-12-semibold);
+}
+.wcm-tier b {
+  display: block;
+  margin-top: -3px;
+  font: var(--type-title-26-bold);
+}
+.wcm-ratio {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 12px;
+  border-radius: var(--radius-8);
+  background: var(--bg-surface);
+  font: var(--type-body-15-bold);
+  animation: wcw-pop 0.42s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.wcm-card[data-picked='true'] {
+  background: var(--bg-selected-subtle);
+  box-shadow: 0 0 0 2px var(--border-selected-subtle);
+}
+.wcm-card[data-picked='true'] > .wcm-ratio {
+  background: var(--action-primary);
+  color: var(--text-on-action);
+}
+.wcm-card[data-dimmed='true'] {
+  opacity: 0.45;
+}
+.wcm .wcw-vs {
+  top: calc(50% - 16px);
+  left: calc(50% - 16px);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-float-2);
+  font: var(--type-caption-12-semibold);
+  font-weight: 700;
+  line-height: 32px;
+}
+.wcm .wcw-button {
+  position: static;
+  width: 100%;
+  margin-top: 16px;
+}
+.wcm .wcw-note {
+  position: static;
+  order: 1;
+  max-width: none;
+  margin-top: 12px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+.wcm .wcw-message {
+  position: static;
+  width: auto;
+  height: auto;
+  min-height: 348px;
+  margin-top: 24px;
+}
+.wcm .worldcup-say {
+  bottom: 20px;
+}
+.wcm .wcw-toast {
+  /* 12 and not the 13 of the design, which would touch the box of the track. */
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 0;
+  width: 100%;
+}
+/* Over the page of a phone, clear of its tab bar. */
+:where(html[data-layout='mobile']) .worldcup-say[data-page='true'] {
+  bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+}
+
+/* The three steps of the explanation. */
+.wcm .wcw-intro {
+  position: static;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+.wcm .wcw-intro h2,
+.wcm .wcw-intro-body {
+  position: static;
+  width: auto;
+}
+.wcm .wcw-intro h2 {
+  font: var(--type-title-24-bold);
+}
+.wcm .wcw-intro-body {
+  /* Two lines, so the picture stays in its place between the steps. */
+  min-height: 44px;
+  margin-top: 12px;
+}
+.wcm .wcw-intro > div:nth-child(2) {
+  display: grid;
+  flex: 1 0 auto;
+  /* Not as wide as the picture, which may reach into the margins. */
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: 24px 0;
+}
+.wcm .wcw-dots {
+  position: static;
+  margin-bottom: 16px;
+}
+.wcm .wcw-map-art,
+.wcm .wcw-examples,
+.wcm .wcw-type {
+  position: relative;
+  inset: auto;
+  width: 340px;
+}
+.wcm .wcw-map-art {
+  height: auto;
+}
+/* The letters between its cards, which the drawing would make too small. */
+.wcm .wcw-map-art > text:last-of-type {
+  font-size: 27px;
+}
+.wcm .wcw-examples {
+  height: 152px;
+}
+.wcm .wcw-examples > span {
+  top: 66px;
+  left: 152px;
+  width: 36px;
+  font: var(--type-body-13-bold);
+}
+.wcm .wcw-example {
+  width: 152px;
+  height: 152px;
+  border-radius: 8px;
+}
+.wcm .wcw-example[data-picked='true'] {
+  box-shadow: 0 0 0 1px var(--border-selected-subtle);
+}
+.wcm .wcw-example > span:first-child {
+  top: 13px;
+  left: 13px;
+  font: var(--type-caption-12-medium);
+}
+.wcm .wcw-example b {
+  font: var(--type-caption-12-semibold);
+}
+.wcm .wcw-example > strong {
+  top: 31px;
+  left: 13px;
+  font: var(--type-body-14-bold);
+}
+.wcm .wcw-example > i {
+  top: 119px;
+  left: 13px;
+  width: 20px;
+  height: 20px;
+}
+.wcm .wcw-example > i > svg {
+  width: 13px;
+  height: 13px;
+}
+.wcm .wcw-example .wcw-house {
+  top: 75px;
+  left: 73px;
+  width: 66px;
+  height: 77px;
+  font: var(--type-title-26-bold);
+}
+.wcm .wcw-example .wcw-house > span {
+  inset: 22px 0 auto;
+}
+.wcm .wcw-type {
+  height: 211px;
+}
+.wcm .wcw-type > span {
+  top: 17px;
+  left: 17px;
+  font: var(--type-caption-12-semibold);
+}
+.wcm .wcw-type > strong {
+  top: 37px;
+  left: 17px;
+  font: var(--type-title-26-bold);
+}
+.wcm .wcw-type > p {
+  top: 78px;
+  left: 17px;
+  font: var(--type-caption-12-medium);
+}
+.wcm .wcw-type > img {
+  top: 9px;
+  left: 173px;
+  width: 150px;
+  height: 129px;
+}
+.wcm .wcw-type > .wcw-facts {
+  top: 138px;
+  left: 10px;
+  width: 320px;
+  height: 63px;
+}
+@media (max-width: 359px) {
+  .wcm .wcw-intro > div:nth-child(2) > * {
+    transform: scale(0.84);
+  }
+}
+
+/* The screens after a finished set. Their pictures stand behind the text. */
+.wcm .wcw-set-art,
+.wcm .wcw-party-art {
+  top: 94px;
+  left: calc(50% - 179px);
+  width: 358px;
+  height: auto;
+}
+.wcm .wcw-party-art {
+  top: 49px;
+}
+.wcm .wcw-set-house,
+.wcm .wcw-party-house {
+  top: 109px;
+  left: calc(50% - 26px);
+  width: 52px;
+  height: 61px;
+}
+.wcm .wcw-party-house {
+  top: 106px;
+  left: calc(50% - 31px);
+  width: 62px;
+  height: 73px;
+}
+.wcm .wcw-main > .wcw-end-title,
+.wcm .wcw-end-text,
+.wcm .wcw-countdown,
+.wcm .wcw-countdown-bar {
+  position: relative;
+  inset: auto;
+  width: auto;
+}
+.wcm .wcw-main > .wcw-end-title {
+  margin-top: 176px;
+  font: var(--type-title-26-bold);
+}
+.wcm .wcw-party > .wcw-end-title {
+  margin-top: 189px;
+}
+.wcm .wcw-end-text {
+  margin-top: -2px;
+  font: var(--type-body-13-medium);
+}
+.wcm .wcw-countdown {
+  margin-top: 143px;
+}
+.wcm .wcw-countdown-bar {
+  display: block;
+  margin-top: 13px;
+}
+/* The way on from a screen without a match is at its foot. */
+.wcm .wcw-end-title ~ .wcw-button,
+.wcm .wcr-sub ~ .wcw-button {
+  margin-top: auto;
+}
+
+/* The results. */
+.wcm .wcr-sub > strong {
+  display: block;
+}
+.wcm .wcr-card {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 16px 0;
+  padding: 20px;
+  overflow: visible;
+}
+.wcm .wcr-card > h3,
+.wcm .wcr-card > p {
+  position: static;
+  font: var(--type-title-20-bold);
+  white-space: pre-line;
+}
+.wcm .wcr-card > p {
+  font: var(--type-body-13-medium);
+}
+.wcm .wcr-house {
+  position: relative;
+  inset: auto;
+  width: 132px;
+  height: 155px;
+}
+.wcm .wcr-house > img {
+  width: 100%;
+  height: 100%;
+}
+.wcm .wcr-house > :not(img) {
+  top: 58px;
+}
+.wcm .wcr-house > strong {
+  top: 78px;
+}
+.wcm .wcr-stats {
+  position: relative;
+  inset: auto;
+  width: auto;
+}
+.wcm .wcr-thirty > p {
+  margin-top: 8px;
+}
+.wcm .wcr-thirty > .wcr-house {
+  margin: 12px auto 0;
+}
+.wcm .wcr-sixty {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+}
+.wcm .wcr-tag {
+  position: static;
+  align-self: end;
+  justify-self: start;
+}
+.wcm .wcr-sixty > h3 {
+  grid-column: 1;
+  margin-top: 8px;
+}
+.wcm .wcr-sixty[data-typed='true'] > h3 {
+  font: var(--type-title-26-bold);
+}
+.wcm .wcr-sixty[data-typed='false'] > h3 {
+  grid-row: 1 / 3;
+  align-self: center;
+  margin-top: 0;
+}
+.wcm .wcr-art,
+.wcm .wcr-sixty > .wcr-house {
+  position: relative;
+  inset: auto;
+  grid-area: 1 / 2 / 3;
+  width: 96px;
+  height: 83px;
+}
+.wcm .wcr-sixty > .wcr-house {
+  width: 70px;
+}
+.wcm .wcr-sixty > .wcr-house > strong {
+  top: 28px;
+  font: var(--type-title-26-bold);
+}
+.wcm .wcr-sixty > p {
+  grid-column: 1 / 3;
+  margin-top: 16px;
+}
+.wcm .wcr-sixty > .wcr-stats {
+  display: grid;
+  grid-column: 1 / 3;
+  grid-template-columns: 1fr 1fr;
+  row-gap: 16px;
+  height: auto;
+  margin-top: 20px;
+  padding: 16px 0;
+}
+.wcm .wcr-sixty > .wcr-stats > :nth-child(odd) {
+  border-left: 0;
+}
+/* Without a share sheet: the two buttons of the window, in the same place. */
+.wcm .wcr-share-fallback {
+  margin-top: auto;
+}
+.wcm .wcr-share {
+  position: static;
+  gap: 8px;
+}
+.wcm .wcr-share > button {
+  flex: 1;
+  justify-content: center;
+  height: 48px;
+  background: var(--bg-subtle);
+  font: var(--type-body-15-semibold);
+}
+
+/* A note below the button would be out of sight, so it takes the place of the
+   line under the question. */
+@media (max-height: 749px) {
+  .wcm .wcw-note {
+    position: absolute;
+    inset: 30px 0 auto;
+    margin: 0;
+    background: var(--bg-surface);
+    text-align: left;
+  }
+}
+/* Both cards and the button in the 606px that a small phone has left. */
+@media (max-height: 731px) {
+  .wcm .wcw-main {
+    margin-top: 12px;
+  }
+  .wcm .wcw-match {
+    margin-top: 12px;
+  }
+  .wcm-card {
+    min-height: 152px;
+  }
+  .wcm .wcw-button {
+    margin-top: 8px;
+  }
+  .wcm .wcw-countdown {
+    margin-top: 100px;
+  }
+  .wcm .wcw-message {
+    min-height: 316px;
+    margin-top: 12px;
+  }
+  .wcm-page {
+    padding-bottom: 8px;
+  }
+}
+/* A phone on its side: the words come before the pictures. */
+@media (max-height: 500px) {
+  .wcm .wcw-set-art,
+  .wcm .wcw-party-art,
+  .wcm .wcw-set-house,
+  .wcm .wcw-party-house {
+    display: none;
+  }
+  .wcm .wcw-main > .wcw-end-title {
+    margin-top: 0;
+  }
+  .wcm .wcw-countdown {
+    margin-top: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wcm *:not(.wcw-countdown-bar > b) {
+    animation: none !important;
+    transition: none !important;
+  }
+}

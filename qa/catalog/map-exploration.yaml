@@ -44,7 +44,7 @@
 
 - id: UC-MAP-002
   title: 모바일 랭킹에서 연 권역을 지도에서 본다
-  status: draft
+  status: approved
   kind: main
   sources:
     - figma: VB4hekcKLXEAyuFPu4zhVU#1246:15030

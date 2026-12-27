@@ -5,19 +5,21 @@ import {
   cards,
   expectRound,
   isCompact,
+  kind,
   nextGameResponse,
   nextStartResponse,
   openGeneralWithGame,
   pick,
+  play,
   railCount,
   type GameRecord,
 } from '../helpers/worldcup';
 
 // 10판을 마친 뒤의 흐름. 진행은 백엔드 제어 API(progress)로 만든다.
-// 새 창(1101px 이상)은 10판에서 한 번 멈추고 20·40·50판은 알림만 띄운다. 1100px 이하는 끊지 않는다.
+// 새 창(1101px 이상)과 모바일은 10판에서 한 번 멈추고 20·40·50판은 알림만 띄운다. 768~1100px은 끊지 않는다.
 
 const heading = (page: Page, name: string) =>
-  page.getByRole('dialog').getByRole('heading', { name, exact: true });
+  play(page).getByRole('heading', { name, exact: true });
 
 /** 새로 시작한 게임의 첫 판이 보이는지 확인한다. */
 async function expectNextSet(
@@ -29,7 +31,8 @@ async function expectNextSet(
   const game = (await res.json()) as GameRecord;
   expect(game.nextRoundNumber).toBe(1);
   await expectRound(page, game.matchups[0]);
-  if (!isCompact(page)) await expect(railCount(page)).toHaveText('0 / 10');
+  if (kind(page) === 'window')
+    await expect(railCount(page)).toHaveText('0 / 10');
 }
 
 test(
@@ -46,7 +49,7 @@ test(
       await expect(heading(page, '10판 완료!')).toBeVisible();
       await expect(cards(page)).toHaveCount(0);
     }
-    // 새 창도 버튼 없이 3초 뒤 저절로 넘어간다.
+    // 버튼 없이 3초 뒤 저절로 넘어간다.
     await expectNextSet(page, started);
     await expect(heading(page, '10판 완료!')).toHaveCount(0);
   },
@@ -81,10 +84,9 @@ for (const [done, notice] of [
   [50, '10판만 더 하면 60판 결과가 나와요'],
 ] as const)
   test(
-    `UC-WC-006-E2 새 창은 ${done}판째에 멈추지 않고 알림만 띄운다`,
+    `UC-WC-006-E2 ${done}판째에 멈추지 않고 알림만 띄운다`,
     uc('UC-WC-006-E2'),
     async ({ page, isMobile }) => {
-      test.skip(isMobile, '1101px 이상 새 창의 동작');
       await page.goto('/');
       await setProgress(page, done - 1);
       await openGeneralWithGame(page, isMobile);

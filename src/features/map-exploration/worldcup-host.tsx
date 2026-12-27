@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useBackLayer } from '../../components/app-shell/back-layer';
 import type { AppShellProps } from '../../components/app-shell/types';
 import {
   RecordDialog,
@@ -7,7 +6,10 @@ import {
 } from '../worldcup/my-record/record-dialog';
 import { RecordPanel } from '../worldcup/my-record/record-panel';
 import type { Choice, Match, WorldcupSource } from '../worldcup/source';
-import { hasWorldcupWindow, useWorldcupWindow } from '../worldcup/use-media';
+import {
+  currentWorldcupSurface,
+  useWorldcupWindow,
+} from '../worldcup/use-media';
 import { WorldcupDialog } from '../worldcup/worldcup-dialog';
 import type { Zone, ZoneDetail } from './types';
 
@@ -33,6 +35,8 @@ export function useWorldcupHost({
   onPick: (match: Match, choice: Exclude<Choice, 'skip'>) => void;
 }): {
   open: (origin: HTMLElement, zone?: Zone) => void;
+  /** On a phone the worldcup is the screen of a tab, not a window. */
+  worldcupTab: AppShellProps['worldcupTab'];
   record?: AppShellProps['record'];
   /** Grows whenever the visitor's own numbers may have changed. */
   revision: number;
@@ -56,7 +60,7 @@ export function useWorldcupHost({
   const [picks, setPicks] = useState(0);
   const open = (origin: HTMLElement, zone?: Zone) => {
     if (
-      hasWorldcupWindow() &&
+      currentWorldcupSurface() !== 'legacy' &&
       zone &&
       detail?.zone.id === zone.id &&
       detail.apartments.length === 1
@@ -71,7 +75,6 @@ export function useWorldcupHost({
     setWorldcup(null);
     setRevision((n) => n + 1);
   };
-  useBackLayer(!!worldcup, close);
   // The windows of my record need the desktop width.
   const hasRecord = useWorldcupWindow();
   const [recordWindow, setRecordWindow] = useState<{
@@ -92,6 +95,7 @@ export function useWorldcupHost({
   );
   return {
     open,
+    worldcupTab: { open: !!worldcup, onClose: close },
     record: hasRecord ? record : undefined,
     revision,
     screens: (

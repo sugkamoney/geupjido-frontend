@@ -14,7 +14,7 @@ import {
   zoneSelectionRecord,
 } from '../src/features/worldcup/api/test-data';
 import outlineFile from '../src/features/worldcup/selection-map/zone-outlines.json' with { type: 'json' };
-import { passIntroduction, worldcupUi } from './helpers/worldcup-ui';
+import { kindOf, passIntroduction, worldcupUi } from './helpers/worldcup-ui';
 
 /** The window does not open for a zone with a single complex. */
 const pairDetail = {
@@ -131,21 +131,12 @@ test('live general game resumes, votes, skips, refreshes read models and survive
   });
   await page.goto('/');
   await open(page, isMobile);
-  const dialog = page.getByRole('dialog');
-  const ui = worldcupUi(page, isMobile);
+  const ui = worldcupUi(page, kindOf(isMobile));
+  const dialog = ui.root;
   await expect(ui.cards).toHaveCount(2);
-  if (isMobile) {
-    await expect(
-      dialog.getByText('대표 거래 15.00억', { exact: true }),
-    ).toHaveCount(2);
-    await expect(
-      dialog.getByText('계약일 2026-10-01', { exact: true }),
-    ).toHaveCount(2);
-  } else
-    await expect(dialog.locator('.wcw-price')).toHaveText([
-      '최근 거래15.0억',
-      '최근 거래15.0억',
-    ]);
+  await expect(
+    dialog.locator(isMobile ? '.wcm-price' : '.wcw-price'),
+  ).toHaveText(['최근 거래15.0억', '최근 거래15.0억']);
   await page.screenshot({
     path: test.info().outputPath('live-worldcup.png'),
     fullPage: true,
@@ -164,7 +155,7 @@ test('live general game resumes, votes, skips, refreshes read models and survive
   await ui.skip.click();
   await expect(ui.today(2)).toBeVisible();
   await expect(ui.picks(1, 2)).toBeVisible();
-  await dialog.getByRole('button', { name: '월드컵 닫기' }).click();
+  await ui.close.click();
   await page.reload();
   await open(page, isMobile);
   await expect(ui.pick('왼쪽단지')).toBeEnabled();
@@ -172,9 +163,8 @@ test('live general game resumes, votes, skips, refreshes read models and survive
   await expect(ui.today(3)).toBeVisible();
   expect(writes).toBe(3);
   expect(methods.filter((m) => m.startsWith('POST'))).toHaveLength(1);
-  // The window counts on from one read a visit.
-  if (isMobile) expect(progressReads).toBeGreaterThan(2);
-  else expect(progressReads).toBe(2);
+  // It counts on from one read a visit.
+  expect(progressReads).toBe(2);
   expect(timelineReads).toBeGreaterThan(2);
 });
 
@@ -182,7 +172,7 @@ test('zone comparison offers server alternatives and uses a separate vote route'
   page,
   isMobile,
 }) => {
-  await mapRoutes(page, isMobile ? detailRecord : pairDetail);
+  await mapRoutes(page, pairDetail);
   let scope = 'zone-a';
   const writes: string[] = [];
   await page.route('**/api/v1/worldcup/**', (route) => {
@@ -232,25 +222,18 @@ test('zone comparison offers server alternatives and uses a separate vote route'
     page.getByText('이 권역은 비교할 단지가 아직 부족해요.'),
   ).toBeVisible();
   await page.getByRole('button', { name: '예시구 대안권역 비교하기' }).click();
-  const ui = worldcupUi(page, isMobile);
+  const ui = worldcupUi(page, kindOf(isMobile));
   await ui.pick('왼쪽단지').click();
-  await expect(ui.picks(1)).toBeVisible();
+  await expect(ui.root.locator('[data-state=picked]')).toHaveCount(1);
   expect(writes).toEqual([
     '/api/v1/worldcup/zones/zone-b/games/current/rounds/1/vote',
   ]);
   // A zone comparison never counts toward the general rounds.
-  if (isMobile) await expect(ui.today(0)).toBeVisible();
-  else {
-    await expect(page.getByText(/하루 60판에서 빠져요/)).toBeVisible();
-    await expect(page.getByText(/판 결과까지/)).toHaveCount(0);
-  }
+  await expect(page.getByText(/하루 60판에서 빠져요/)).toBeVisible();
+  await expect(page.getByText(/판 결과까지| 60판$/)).toHaveCount(0);
 });
 
-test('a zone with a single complex only says so on desktop', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, '1100px 이하는 창을 열어 대체 권역을 안내함');
+test('a zone with a single complex only says so', async ({ page }) => {
   await mapRoutes(page);
   const requests: string[] = [];
   await page.route('**/api/v1/worldcup/**', (route) => {
@@ -265,7 +248,7 @@ test('a zone with a single complex only says so on desktop', async ({
   await page.getByRole('button', { name: '이 권역 단지 비교하기' }).click();
   const notice = page.getByText('아직 이 권역에는 비교할 단지가 한 곳뿐이에요');
   await expect(notice).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('dialog, .wcm')).toHaveCount(0);
   await expect(notice).toHaveCount(0);
   expect(requests.filter((path) => !path.endsWith('/timeline'))).toEqual([]);
 });
@@ -319,7 +302,7 @@ test('the tenth round continues into a new set and the daily cap has a clear end
   });
   await page.goto('/');
   await open(page, isMobile);
-  const ui = worldcupUi(page, isMobile);
+  const ui = worldcupUi(page, kindOf(isMobile));
   await ui.pick('왼쪽단지').click();
   await expect(ui.pick('다음세트단지')).toBeEnabled();
   for (let n = 1; n <= 10; n++) {
@@ -361,7 +344,15 @@ test('conflicts resync without a new pick and a lost vote response is recovered 
   await page.route('**/api/v1/worldcup/**', (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/progress'))
-      return route.fulfill({ json: progressRecord });
+      return route.fulfill({
+        json: {
+          ...progressRecord,
+          completedRounds: game.selections.length + game.skips.length,
+          remainingRounds: 60 - game.selections.length - game.skips.length,
+          roundsUntilNextMilestone:
+            30 - game.selections.length - game.skips.length,
+        },
+      });
     if (path.endsWith('/timeline'))
       return route.fulfill({ json: { items: [] } });
     if (route.request().method() === 'PUT') {
@@ -380,7 +371,7 @@ test('conflicts resync without a new pick and a lost vote response is recovered 
   });
   await page.goto('/');
   await open(page, isMobile);
-  const ui = worldcupUi(page, isMobile);
+  const ui = worldcupUi(page, kindOf(isMobile));
   await ui.pick('오른쪽단지').click();
   await expect(
     page.getByText('다른 요청으로 진행이 바뀌어 최신 대진을 불러왔어요.'),
@@ -395,7 +386,7 @@ test('conflicts resync without a new pick and a lost vote response is recovered 
   expect(writes).toBe(2);
 });
 
-test('live cards remain usable in a short mobile viewport and return focus after closing', async ({
+test('live cards remain usable in a short mobile viewport and close for another tab', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 460 });
@@ -412,21 +403,21 @@ test('live cards remain usable in a short mobile viewport and return focus after
   });
   await page.goto('/');
   await open(page, true);
-  const dialog = page.getByRole('dialog');
-  await expect(dialog.locator('.worldcup-card')).toHaveCount(2);
-  await dialog
-    .getByRole('button', { name: '잘 모르겠어요' })
-    .scrollIntoViewIfNeeded();
-  await expect(
-    dialog.getByRole('button', { name: '잘 모르겠어요' }),
-  ).toBeVisible();
-  expect(
-    await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth),
-  ).toBe(true);
-  await dialog.getByRole('button', { name: '월드컵 닫기' }).click();
-  await expect(
-    page.getByRole('button', { name: '월드컵', exact: true }),
-  ).toBeFocused();
+  const ui = worldcupUi(page, 'screen');
+  await expect(ui.cards).toHaveCount(2);
+  await ui.skip.scrollIntoViewIfNeeded();
+  await expect(ui.skip).toBeInViewport({ ratio: 1 });
+  // The cards slide in from the right first.
+  await expect
+    .poll(() =>
+      page
+        .locator('.wcm-page')
+        .evaluate((node) => node.scrollWidth <= node.clientWidth),
+    )
+    .toBe(true);
+  await ui.close.click();
+  await expect(ui.root).toHaveCount(0);
+  await expect(ui.close).toHaveAttribute('aria-current', 'page');
 });
 
 test('live timeline preserves scroll across zone changes and resets only when a filter chip changes', async ({
@@ -660,23 +651,14 @@ test('fractional fifth-grade matchups load and reveal the server tier after voti
   });
   await page.goto('/');
   await open(page, isMobile);
-  const ui = worldcupUi(page, isMobile);
+  const ui = worldcupUi(page, kindOf(isMobile));
   await expect(ui.pick('왼쪽단지')).toBeEnabled();
   await ui.pick('왼쪽단지').click();
-  if (isMobile) {
-    await expect(
-      page.getByLabel('권역 급지 5.8', { exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByLabel('권역 급지 5.9', { exact: true }),
-    ).toBeVisible();
-  } else {
-    await expect(page.locator('.wcw-tier')).toHaveText([
-      '초기 급지5.6',
-      '초기 급지5.7',
-    ]);
-    await expect(page.locator('[data-house][data-tone="5"]')).toHaveCount(2);
-  }
+  await expect(page.locator(isMobile ? '.wcm-tier' : '.wcw-tier')).toHaveText([
+    '초기 급지5.6',
+    '초기 급지5.7',
+  ]);
+  await expect(page.locator('[data-house][data-tone="5"]')).toHaveCount(2);
 });
 
 test('opening a scoped comparison keeps its detail and focus when an older timeline request is delayed', async ({
@@ -825,7 +807,9 @@ test('keyboard search reopening cancels a timeline selection started while searc
 for (const path of ['/', '/map-exploration'])
   test(`the shared link opens the worldcup once on ${path}`, async ({
     page,
+    isMobile,
   }) => {
+    const ui = worldcupUi(page, kindOf(isMobile));
     await mapRoutes(page);
     await page.route('**/api/v1/worldcup/**', (route) =>
       route.fulfill({
@@ -837,32 +821,34 @@ for (const path of ['/', '/map-exploration'])
       }),
     );
     await page.goto(`${path}?from=a%20b&worldcup=start#place`);
-    await expect(page.getByRole('dialog')).toHaveCount(1);
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(ui.root).toHaveCount(1);
+    await expect(ui.root).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`${path}\\?from=a%20b#place$`));
-    await page.getByRole('button', { name: '월드컵 닫기' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    // The page itself had no button to go back to.
-    expect(
-      await page.evaluate(() => {
-        const { activeElement } = document;
-        return (
-          activeElement !== document.body &&
-          !!activeElement?.getClientRects().length
-        );
-      }),
-    ).toBe(true);
+    await ui.close.click();
+    await expect(ui.root).toHaveCount(0);
+    // The page itself had no button to go back to. A tab closes the screen of
+    // a phone, and Safari does not focus what is pressed.
+    if (!isMobile)
+      expect(
+        await page.evaluate(() => {
+          const { activeElement } = document;
+          return (
+            activeElement !== document.body &&
+            !!activeElement?.getClientRects().length
+          );
+        }),
+      ).toBe(true);
     await page.reload();
     await expect(
       page.getByRole('button', { name: '월드컵', exact: true }),
     ).toBeVisible();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(ui.root).toHaveCount(0);
     await page.goto('about:blank');
     await page.goBack();
     await expect(
       page.getByRole('button', { name: '월드컵', exact: true }),
     ).toBeVisible();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(ui.root).toHaveCount(0);
   });
 
 test('the selection map of the live page downloads its outlines again after a failure', async ({

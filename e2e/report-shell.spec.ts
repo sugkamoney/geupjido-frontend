@@ -207,7 +207,7 @@ test.describe('desktop report panel', () => {
     await compare.click();
     const dialog = page.getByRole('dialog');
     await passIntroduction(page);
-    await expect(worldcupUi(page, false).cards).toHaveCount(2);
+    await expect(worldcupUi(page, 'window').cards).toHaveCount(2);
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(compare).toBeFocused();
