@@ -133,10 +133,10 @@ export function useWorldcupHost(options): {
 
 **Files:** Modify `playwright.config.ts`, `playwright.usecase.config.ts`, `docs/architecture/{auto-qa,app-shell}.md`, `docs/product/{platform-support,design-handoff,map-status-card,weekly-report-panel}.md`, `docs/product/specs/{app-shell,map-exploration,worldcup}/*` · Create `docs/history/ADR-017-mobile-tablet-layouts.md` · Test `e2e/tablet.spec.ts`
 
-- [ ] 두 설정에 `tablet-chromium`(1024×768, `hasTouch: true`, `testMatch: /tablet.*\.spec/`)을 더한다. 세로는 같은 프로젝트에서 768×1024로 바꿔 확인한다. 다른 프로젝트는 `tablet.*\.spec`을 돌리지 않는다. 첫 테스트는 레일이 보이고 탭 바가 없다는 것이다.
-- [ ] 문서의 "모바일 시안이 없어 보류"와 "768~1100px 시안 없음"을 새 폭 구간 표와 PR별 적용 시점으로 바꾼다. 아직 만들지 않은 화면을 지원한다고 적지 않는다.
-- [ ] 플랫폼 문서에 눕힌 휴대폰은 모바일 화면을 넓혀 쓴다고, 뒤로 가기 규칙과 함께 적는다. ADR에는 폭 기준, 뒤로 가기를 주소가 아니라 기록 칸으로 만든 이유, 두 단계로 경계를 옮기는 이유를 남긴다.
-- [ ] `pnpm check`와 E2E 뒤 커밋한다.
+- [x] 두 설정에 `tablet-chromium`(1024×768, `hasTouch: true`, `testMatch: /tablet.*\.spec/`)을 더한다. 세로는 같은 프로젝트에서 768×1024로 바꿔 확인한다. 다른 프로젝트는 `tablet.*\.spec`을 돌리지 않는다. 첫 테스트는 레일이 보이고 탭 바가 없다는 것이다.
+- [x] 문서의 "모바일 시안이 없어 보류"와 "768~1100px 시안 없음"을 새 폭 구간 표와 PR별 적용 시점으로 바꾼다. 아직 만들지 않은 화면을 지원한다고 적지 않는다.
+- [x] 플랫폼 문서에 눕힌 휴대폰은 모바일 화면을 넓혀 쓴다고, 뒤로 가기 규칙과 함께 적는다. ADR에는 폭 기준, 뒤로 가기를 주소가 아니라 기록 칸으로 만든 이유, 두 단계로 경계를 옮기는 이유를 남긴다.
+- [x] `pnpm check`와 E2E 뒤 커밋한다.
 
 ---
 

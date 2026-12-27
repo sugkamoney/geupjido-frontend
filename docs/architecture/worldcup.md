@@ -32,7 +32,7 @@
 - `use-live-data.ts`, `live-data.tsx`: 진행·타임라인 읽기, scope별 취소, 오류·빈 목록·재시도, 타임라인 이동의 로컬 취소·오류 UI를 담당한다. 실제 상세 조회·이동의 권위와 최신 탐색 취소는 ExplorationPage가 소유한다. 페이지 성공 revision·재진입·1분 주기·window focus에서 재조회한다. 전체 선택5건 미만이면 타임라인 영역을 숨긴다.
 - `window/window-dialog.tsx`: 월드컵 창과 내 기록 창이 함께 쓰는 native dialog다. 열기·닫기, 화면 잠금, Tab 순환, 한글 조합 중 Escape, 닫은 뒤 포커스 복귀를 맡는다. 창에는 제목 `#worldcup-title`이 있어야 한다.
 - `worldcup-dialog.tsx`: `WindowDialog` 안에서 처음 설명을 맡고, 설명 뒤에는 진행 hook을 한 번만 만든다. 1101px 이상이면 `WorldcupWindow`, 아니면 `CompactPlay`를 그리므로 폭이 바뀌어도 게임을 다시 읽지 않는다.
-- `use-media.ts`: 새 창을 쓰는 폭(`min-width: 1101px`)과 reduced motion을 읽는다. 폭 기준은 이 파일 한 곳에만 둔다(CSS는 dialog가 붙인 `data-window`를 본다).
+- `use-media.ts`: 새 창을 쓰는지와 reduced motion을 읽는다. 폭 기준은 셸의 `layout.ts`(`desktop` 배치)를 따른다(CSS는 dialog가 붙인 `data-window`를 본다). 창의 상태와 휴대폰 뒤로 가기는 지도 페이지의 `worldcup-host.tsx`가 맡는다.
 - `compact-play.tsx`: 1100px 이하의 기존 설명·대진·My Picks다. 실제 카드에 대표 거래·계약일을 표시하고 예시 역·소개는 표시하지 않는다.
 - `window/`: 새 창이다. `worldcup-window.tsx`가 hook의 상태를 화면으로 옮기고, `progress-rail`·`match-cards`·`house`·`window-button`·`intro-steps`·`end-screens`가 부분을 그린다. 그림 자료는 `art-data.ts`(움직이는 조각의 좌표·색)와 `public/assets/worldcup/`에 있다.
 - `window/use-scene.ts`: 판이 끝난 카드를 0.18초 더 그려 밀려나는 움직임을 만든다. 20·40·50판 뒤에는 그 전에 10칸이 0.52초 물결친다. 끝 화면으로 갈 때와 reduced motion에서는 기다리지 않는다. hook의 진행은 이 움직임을 기다리지 않는다.

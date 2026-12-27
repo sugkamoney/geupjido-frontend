@@ -25,6 +25,7 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop-chromium',
+      testIgnore: /tablet.*\.spec/,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },
@@ -32,7 +33,18 @@ export default defineConfig({
     },
     {
       name: 'mobile-chromium',
+      testIgnore: /tablet.*\.spec/,
       use: { ...devices['Pixel 7'] },
+    },
+    {
+      // 가로 1024×768. 세로(768×1024)는 테스트가 창 크기를 바꿔 확인한다.
+      name: 'tablet-chromium',
+      testMatch: /tablet.*\.spec/,
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1024, height: 768 },
+        hasTouch: true,
+      },
     },
   ],
   webServer: {

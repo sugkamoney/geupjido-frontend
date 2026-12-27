@@ -23,7 +23,12 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop-chromium',
-      testIgnore: [/naver-error/, /usecases\//, /smoothness\//],
+      testIgnore: [
+        /naver-error/,
+        /tablet.*\.spec/,
+        /usecases\//,
+        /smoothness\//,
+      ],
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 720 },
@@ -31,13 +36,34 @@ export default defineConfig({
     },
     {
       name: 'mobile-chromium',
-      testIgnore: [/naver-error/, /usecases\//, /smoothness\//],
+      testIgnore: [
+        /naver-error/,
+        /tablet.*\.spec/,
+        /usecases\//,
+        /smoothness\//,
+      ],
       use: { ...devices['Pixel 7'] },
     },
     {
       name: 'mobile-webkit',
-      testIgnore: [/naver-error/, /usecases\//, /smoothness\//],
+      testIgnore: [
+        /naver-error/,
+        /tablet.*\.spec/,
+        /usecases\//,
+        /smoothness\//,
+      ],
       use: { ...devices['iPhone 13'] },
+    },
+    {
+      // 가로 1024×768. 세로(768×1024)는 테스트가 창 크기를 바꿔 확인한다.
+      name: 'tablet-chromium',
+      testMatch: /tablet.*\.spec/,
+      testIgnore: [/usecases\//, /smoothness\//],
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1024, height: 768 },
+        hasTouch: true,
+      },
     },
     {
       name: 'naver-error-chromium',
