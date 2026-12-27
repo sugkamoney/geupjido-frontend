@@ -134,58 +134,68 @@ it('only says so when the zone has a single complex', async () => {
   expect(question()).toBeNull();
   expect(sheet()).toBeVisible();
 });
+const press = (name: string) => () => screen.getByRole('button', { name });
 it.each([
-  ['its button', () => screen.getByRole('button', { name: '비교하기' })],
-  ['its tab', () => tab('월드컵')],
-])('leaves the ranking and a raised sheet behind for %s', (_, opener) => {
-  function Page() {
-    const [zone, setZone] = useState(false);
-    const [open, setOpen] = useState(false);
-    return (
-      <AppShell
-        map={() => <p>지도</p>}
-        ranking={({ onZoneSelected }) => (
-          <button
-            onClick={() => {
-              setZone(true);
-              onZoneSelected();
-            }}
-          >
-            압구정 줄
-          </button>
-        )}
-        detail={
-          zone
-            ? {
-                id: 'zone',
-                title: '압구정',
-                location: '',
-                content: (
-                  <button onClick={() => setOpen(true)}>비교하기</button>
-                ),
-              }
-            : undefined
-        }
-        onDetailClose={() => setZone(false)}
-        search={{ value: '', onValueChange: () => {} }}
-        worldcupTab={{ open, onClose: () => setOpen(false) }}
-        onWorldcupStart={() => setOpen(true)}
-      />
+  ['its button', press('비교하기'), 'its own end', press('지도 보기')],
+  ['its button', press('비교하기'), 'the map tab', () => tab('지도')],
+  ['its tab', () => tab('월드컵'), 'its own end', press('지도 보기')],
+  ['its tab', () => tab('월드컵'), 'the map tab', () => tab('지도')],
+])(
+  'opened by $0 and closed by $2, leaves the ranking for the map',
+  (...way) => {
+    const [, opener, , closer] = way;
+    function Page() {
+      const [zone, setZone] = useState(false);
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <AppShell
+            map={() => <p>지도</p>}
+            ranking={({ onZoneSelected }) => (
+              <button
+                onClick={() => {
+                  setZone(true);
+                  onZoneSelected();
+                }}
+              >
+                압구정 줄
+              </button>
+            )}
+            detail={
+              zone
+                ? {
+                    id: 'zone',
+                    title: '압구정',
+                    location: '',
+                    content: (
+                      <button onClick={() => setOpen(true)}>비교하기</button>
+                    ),
+                  }
+                : undefined
+            }
+            onDetailClose={() => setZone(false)}
+            search={{ value: '', onValueChange: () => {} }}
+            worldcupTab={{ open, onClose: () => setOpen(false) }}
+            onWorldcupStart={() => setOpen(true)}
+          />
+          {/* The end screen only closes the worldcup; no tab is pressed. */}
+          {open && <button onClick={() => setOpen(false)}>지도 보기</button>}
+        </>
+      );
+    }
+    render(<Page />);
+    fireEvent.click(tab('랭킹'));
+    fireEvent.click(screen.getByRole('button', { name: '압구정 줄' }));
+    fireEvent.click(screen.getByRole('button', { name: '상세 펼치기' }));
+    fireEvent.click(opener());
+    expect(tab('월드컵')).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(closer());
+    expect(screen.queryByText('압구정 줄')).toBeNull();
+    expect(tab('지도')).toHaveAttribute('aria-current', 'page');
+    // On the map it starts at its first height, below the search.
+    expect(screen.getByRole('region', { name: '압구정' })).toHaveAttribute(
+      'data-expanded',
+      'false',
     );
-  }
-  render(<Page />);
-  fireEvent.click(tab('랭킹'));
-  fireEvent.click(screen.getByRole('button', { name: '압구정 줄' }));
-  fireEvent.click(screen.getByRole('button', { name: '상세 펼치기' }));
-  fireEvent.click(opener());
-  expect(tab('월드컵')).toHaveAttribute('aria-current', 'page');
-  // Its end closes it without a tab being pressed.
-  fireEvent.click(tab('지도'));
-  expect(screen.queryByRole('region', { name: '랭킹' })).toBeNull();
-  expect(tab('지도')).toHaveAttribute('aria-current', 'page');
-  // On the map it starts at its first height, below the search.
-  expect(screen.getByRole('region', { name: '압구정' })).toHaveAttribute(
-    'data-expanded',
-    'false',
-  );
-});
+  },
+);
