@@ -340,8 +340,15 @@ describe('the selection map after sixty rounds', () => {
   });
   it('returns to the result when its tab is pressed again', async () => {
     await open();
+    // The tab is outside the screen, and a visitor who pressed it stays there.
+    const tab = document.body.appendChild(document.createElement('button'));
+    tab.getClientRects = () => [{}] as unknown as DOMRectList;
+    tab.focus();
     act(() => void closeTopLayer());
     expect(result()).toBeVisible();
     expect(map()).toBeNull();
+    await act(async () => {});
+    expect(tab).toHaveFocus();
+    tab.remove();
   });
 });

@@ -30,7 +30,16 @@ export function WorldcupScreen({
 }) {
   const root = useRef<HTMLElement>(null);
   const [mapOpen, setMapOpen] = useState(false);
-  const closeMap = () => setMapOpen(false);
+  /** The tab that closed the map, which keeps the focus. */
+  const pressed = useRef<HTMLElement>(null);
+  const closeMap = () => {
+    const active = document.activeElement as HTMLElement | null;
+    pressed.current =
+      active === document.body || root.current?.contains(active)
+        ? null
+        : active;
+    setMapOpen(false);
+  };
   useBackLayer(mapOpen, closeMap);
   const { view, motion, cells, zoneName, picked, frame } = usePlayView(
     play,
@@ -46,9 +55,10 @@ export function WorldcupScreen({
   useEffect(() => {
     // After the effects of the result that is back, which look for its title.
     if (wasMapOpen.current && !mapOpen)
-      root.current
-        ?.querySelector<HTMLElement>('.wcr-actions > :last-child')
-        ?.focus({ preventScroll: true });
+      (
+        pressed.current ??
+        root.current?.querySelector<HTMLElement>('.wcr-actions > :last-child')
+      )?.focus({ preventScroll: true });
     wasMapOpen.current = mapOpen;
   }, [mapOpen]);
   return (
