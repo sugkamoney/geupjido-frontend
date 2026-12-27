@@ -356,50 +356,30 @@
   width: var(--shell-search);
   max-width: 100%;
 }
+/* Figma Level Toggle/Vertical: 40×80, two 40×40 cells, radius 8. */
 .shell-level-toggle {
   position: relative;
   z-index: 20;
   display: flex;
-  flex-shrink: 0;
-  gap: 2px;
-  padding: var(--space-4);
-  border-radius: var(--radius-12);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-float-2);
-}
-.shell-level-toggle button {
-  width: 51px;
-  min-height: 36px;
-  border-radius: var(--radius-8);
-  font: var(--type-body-14-medium);
-  color: var(--text-secondary);
-}
-.shell-level-toggle button[aria-pressed='true'] {
-  background: var(--bg-selected-subtle);
-  color: var(--text-primary);
-  font: var(--type-body-14-semibold);
-}
-/* Figma Level Toggle/Vertical: 40×80, two 40×40 cells, radius 8. */
-.shell-level-toggle[data-orientation='vertical'] {
   flex-direction: column;
-  gap: 0;
-  padding: 0;
+  flex-shrink: 0;
   overflow: hidden;
   border-radius: var(--radius-8);
   background: var(--bg-panel);
   box-shadow: var(--shadow-float-2);
 }
-.shell-level-toggle[data-orientation='vertical'] button {
+.shell-level-toggle button {
   width: var(--size-40);
   height: var(--size-40);
-  min-height: 0;
-  border-radius: 0;
   font: var(--type-body-13-medium);
+  color: var(--text-secondary);
 }
-.shell-level-toggle[data-orientation='vertical'] button + button {
+.shell-level-toggle button + button {
   border-top: var(--stroke-1) solid var(--border-default);
 }
-.shell-level-toggle[data-orientation='vertical'] button[aria-pressed='true'] {
+.shell-level-toggle button[aria-pressed='true'] {
+  background: var(--bg-selected-subtle);
+  color: var(--text-primary);
   font: var(--type-body-13-semibold);
 }
 .shell-search-results {
@@ -435,8 +415,8 @@
     }
   }
 }
-/* Figma: level toggle 12 above zoom-in, fit 16 below zoom-out. Desktop only:
-   compact hides the zoom controls and keeps the fit button in place. */
+/* Figma: level toggle 12 above zoom-in, fit 16 below zoom-out. A phone has
+   no zoom controls. */
 :where(html[data-layout='tablet'], html[data-layout='desktop']) {
   .shell-map-controls > .shell-level-toggle + .shell-zoom-controls {
     margin-top: var(--space-12);
@@ -492,11 +472,6 @@
   .shell-level-toggle button:hover,
   .shell-text-button:hover {
     background: var(--bg-hover);
-  }
-}
-@media (pointer: coarse) {
-  .shell-level-toggle button {
-    min-height: var(--control-touch-target);
   }
 }
 /* Review placement, awaiting the next design review; not a support minimum. */

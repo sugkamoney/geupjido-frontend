@@ -69,3 +69,7 @@
     min-height: 44px;
   }
 }
+/* Figma 454:924 */
+:where(html[data-layout='mobile']) .search-group-title {
+  padding: 12px 12px 4px;
+}

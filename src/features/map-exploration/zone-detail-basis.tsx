@@ -1,3 +1,4 @@
+import { useLayout } from '../../components/app-shell/layout';
 import { GradeCard } from '../../components/ui';
 import type { Apartment, Zone } from './types';
 import {
@@ -6,43 +7,73 @@ import {
   type MapBasis,
 } from '../map-basis/model';
 
-/** Figma Grade Card: one card for the detail's basis; collecting is gray. */
-export function ZoneGradeCard({
-  zone,
-  basis,
-}: {
-  zone: Zone;
-  basis: MapBasis;
-}) {
+type Props = { zone: Zone; basis: MapBasis };
+
+/** What the card and the tile say about the zone on a basis. */
+function gradeOf({ zone, basis }: Props) {
   const view = zone.views?.[basis];
-  if (!zone.live || !view)
-    return (
-      <GradeCard
-        grade={zone.grade}
-        value={zone.value}
-        label={zone.live ? '초기 급지' : undefined}
-        icon={zone.live ? 'initial' : 'vote'}
-        rankText={
-          zone.live ? zone.detail : '검토용 예시 · 실제 급지·순위 미연결'
-        }
-      />
-    );
+  if (zone.live && view)
+    return { ...view, icon: basis, label: basisLabel[basis] };
+  return {
+    grade: zone.grade,
+    value: zone.value,
+    collecting: false,
+    detail: zone.live ? zone.detail : '검토용 예시 · 실제 급지·순위 미연결',
+    icon: zone.live ? ('initial' as const) : ('vote' as const),
+    label: zone.live ? '초기 급지' : '민심급지',
+  };
+}
+
+/** The phone has the small tile where the desktop has the card. */
+export function ZoneGrade(props: Props) {
+  return useLayout() === 'mobile' ? (
+    <ZoneGradeTile {...props} />
+  ) : (
+    <ZoneGradeCard {...props} />
+  );
+}
+
+/** Figma Grade Card: one card for the detail's basis; collecting is gray. */
+export function ZoneGradeCard(props: Props) {
+  const { grade, value, collecting, detail, icon, label } = gradeOf(props);
   return (
     <GradeCard
-      grade={view.grade}
+      grade={grade}
       value={
-        view.collecting
+        collecting
           ? '모으는 중'
           : // 칩은 `—`(디자인 QA L1), 큰 급지 카드는 글자로 알린다.
-            view.value === COLLECTING_VALUE
+            value === COLLECTING_VALUE
             ? '정보 없음'
-            : view.value
+            : value
       }
-      label={basisLabel[basis]}
-      icon={basis}
-      rankText={view.detail}
-      data-collecting={view.collecting || undefined}
+      label={label}
+      icon={icon}
+      rankText={detail}
+      data-collecting={collecting || undefined}
     />
+  );
+}
+
+/** Figma 1362:903, in the sheet of a phone: 56×56, `초기 급지 · 2급지`. */
+export function ZoneGradeTile(props: Props) {
+  const { grade, value, detail, icon, label } = gradeOf(props);
+  return (
+    <div className="ui-grade zone-grade-tile" data-grade={grade}>
+      <span className="zone-grade-tile-value">{value}</span>
+      <div>
+        <p>
+          <span
+            className="ui-grade-card-icon"
+            data-icon={icon}
+            aria-hidden="true"
+          />
+          {label}
+          {grade && ` · ${grade}급지`}
+        </p>
+        <small>{detail}</small>
+      </div>
+    </div>
   );
 }
 

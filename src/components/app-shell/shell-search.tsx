@@ -5,15 +5,17 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from 'react';
-import { CloseButton, SearchField } from '../ui';
-import { LevelToggle } from './level-toggle';
+import { SearchField } from '../ui';
 import { useBackLayer } from './back-layer';
 import { useNarrowDesktop } from './layout';
-import type { DisplayLevel, ShellSearch } from './types';
+import type { ShellSearch } from './types';
 
 /** Figma 1209:8989: a field under 200 wide shortens its placeholder. */
-function useShortField(input: RefObject<HTMLInputElement | null>) {
-  const narrow = useNarrowDesktop();
+function useShortField(
+  input: RefObject<HTMLInputElement | null>,
+  compact: boolean,
+) {
+  const narrow = useNarrowDesktop() || compact;
   const [short, setShort] = useState(false);
   useLayoutEffect(() => {
     const field = input.current?.closest('.ui-search-field');
@@ -33,8 +35,6 @@ export function ShellSearchRow({
   editing,
   onEditingChange,
   onSelection,
-  level,
-  onLevelChange,
   inputRef,
 }: {
   search: ShellSearch;
@@ -42,12 +42,11 @@ export function ShellSearchRow({
   editing: boolean;
   onEditingChange: (open: boolean) => void;
   onSelection: () => void;
-  level: DisplayLevel;
-  onLevelChange: (level: DisplayLevel) => void;
   inputRef: RefObject<HTMLInputElement | null>;
 }) {
   const suppressOpen = useRef(false);
-  const shortField = useShortField(inputRef);
+  const opening = useRef(false);
+  const shortField = useShortField(inputRef, compact);
   const close = () => {
     onEditingChange(false);
     search.onResultsOpenChange?.(false);
@@ -104,12 +103,15 @@ export function ShellSearchRow({
       }}
     >
       <div className="shell-search-input-row">
-        {compact && (
-          <img
-            className="shell-search-symbol"
-            src="/assets/images/shell-symbol.svg"
-            alt=""
-          />
+        {editing && (
+          <button
+            type="button"
+            className="ui-control shell-search-back"
+            aria-label="검색 닫기"
+            onClick={close}
+          >
+            <img src="/assets/icons/back.svg" width={24} height={24} alt="" />
+          </button>
         )}
         <SearchField
           placeholder={shortField ? '권역, 단지 검색' : undefined}
@@ -139,19 +141,21 @@ export function ShellSearchRow({
             }
           }}
           onPointerDown={() => {
+            opening.current = compact && !editing;
             search.onResultsOpenChange?.(true);
             if (compact) onEditingChange(true);
           }}
+          onClick={(event) => {
+            // The field moved under the finger, which chose no place in it.
+            if (opening.current)
+              event.currentTarget.setSelectionRange(
+                search.value.length,
+                search.value.length,
+              );
+            opening.current = false;
+          }}
         />
-        {editing && <CloseButton label="검색 닫기" onClick={close} />}
       </div>
-      {compact && !editing && (
-        <LevelToggle
-          level={level}
-          onLevelChange={onLevelChange}
-          orientation="horizontal"
-        />
-      )}
       {(search.resultsOpen ?? (editing || !!search.value)) && (
         <div
           className="shell-search-results"

@@ -1,0 +1,39 @@
+/* Not in a cascade layer, as the styles of the switch and the chip that it
+   places. The measures are in app-shell-mobile.css. */
+.exploration-mobile-bar .map-basis-switch {
+  position: absolute;
+  z-index: 6;
+  top: var(--shell-top);
+  right: var(--shell-right);
+  width: 158px;
+}
+.exploration-mobile-bar .map-basis-option {
+  flex: 1;
+  padding: 0;
+}
+.exploration-mobile-bar .map-basis-toast-region {
+  z-index: 6;
+  top: calc(var(--shell-top) + 56px);
+  max-width: calc(100% - 16px);
+  translate: -50% 0;
+}
+.exploration-mobile-bar .map-basis-toast-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.exploration-mobile-bar .map-status[data-chip] {
+  position: absolute;
+  z-index: 5;
+  bottom: var(--shell-bottom);
+  left: var(--shell-left);
+  inline-size: max-content;
+}
+/* A raised sheet has the screen to itself. */
+.app-shell[data-sheet-full] .exploration-mobile-bar {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .exploration-mobile-bar .map-status[data-chip] {
+    transition: bottom 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}

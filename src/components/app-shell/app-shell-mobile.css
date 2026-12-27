@@ -6,8 +6,22 @@
     --shell-rail: 0px;
     /* Figma Tab Bar: 58 above the home indicator, its top line included. */
     --shell-tab-bar: calc(58px + env(safe-area-inset-bottom, 0px));
+    /* What stands at the top of the map, and what stands above the tab bar. */
+    --shell-top: calc(8px + env(safe-area-inset-top, 0px));
+    --shell-bottom: calc(var(--shell-tab-bar) + 16px);
+    --shell-left: max(16px, env(safe-area-inset-left, 0px));
+    --shell-right: max(16px, env(safe-area-inset-right, 0px));
+    /* The sheet of a zone: its first height, and how far up it can go. */
+    --shell-sheet: min(
+      372px,
+      var(--shell-viewport-height, 100dvh) - var(--shell-tab-bar) - 120px
+    );
+    --shell-sheet-top: calc(73px + env(safe-area-inset-top, 0px));
     height: var(--shell-viewport-height, 100dvh);
     top: var(--shell-viewport-top, 0px);
+  }
+  .app-shell[data-detail-open='true'] {
+    --shell-bottom: calc(var(--shell-tab-bar) + var(--shell-sheet) + 12px);
   }
   .shell-navigation {
     inset: auto 0 0;
@@ -42,31 +56,39 @@
     color: var(--action-primary-hover);
     font: var(--type-caption-11-bold);
   }
+  /* Beside it is the basis switch: 158 wide, 8 apart. */
   .shell-search-row,
   .app-shell[data-detail-open='true'] .shell-search-row {
-    left: max(12px, env(safe-area-inset-left, 0px));
-    right: max(12px, env(safe-area-inset-right, 0px));
-    top: max(12px, env(safe-area-inset-top));
+    top: var(--shell-top);
+    left: var(--shell-left);
+    right: calc(var(--shell-right) + 158px + 8px);
     max-width: none;
     flex-direction: column;
+    gap: var(--space-12);
   }
   .shell-search-input-row {
     width: 100%;
     min-width: 0;
-    padding-left: var(--space-8);
-    border-radius: var(--radius-12);
-    background: var(--bg-surface);
-    box-shadow: var(--shadow-float-2);
-  }
-  .shell-search-symbol {
-    width: 22px;
-    height: 24px;
+    gap: var(--space-12);
   }
   .shell-search-input-row .ui-search-field {
-    width: 100%;
     flex: 1;
     min-width: 0;
-    box-shadow: none;
+  }
+  /* 44 to press, its cross at the 12 of the design. */
+  .ui-search-clear {
+    margin-right: calc(-1 * var(--space-12));
+  }
+  .app-shell .shell-search-back {
+    position: relative;
+    width: 24px;
+    min-width: 0;
+    height: 44px;
+  }
+  .shell-search-back::after {
+    content: '';
+    position: absolute;
+    inset: 0 -10px;
   }
   .shell-map-placeholder {
     align-items: start;
@@ -92,50 +114,94 @@
     width: 100%;
     padding-inline: env(safe-area-inset-left, 0px)
       env(safe-area-inset-right, 0px);
-    height: min(42%, 340px);
+    height: var(--shell-sheet);
+    /* Also read by useMapFrame. */
+    min-height: var(--shell-sheet);
     border-radius: var(--radius-16) var(--radius-16) 0 0;
     box-shadow: var(--shadow-sheet);
   }
   .shell-detail[data-expanded='true'] {
-    height: calc(100% - 127px - var(--shell-tab-bar));
+    height: calc(100% - var(--shell-tab-bar) - var(--shell-sheet-top));
   }
+  /* Figma: 20 high. Its press reaches into the empty top of the header. */
   .app-shell .shell-sheet-handle {
+    position: relative;
+    z-index: 1;
     display: grid;
     place-items: center;
     width: 100%;
-    min-height: 44px;
+    height: 20px;
     flex-shrink: 0;
     touch-action: none;
+  }
+  .shell-sheet-handle::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 -20px;
   }
   .shell-sheet-handle span {
     width: 36px;
     height: 4px;
     border-radius: var(--radius-full);
-    background: var(--border-default);
+    background: var(--text-tertiary);
   }
   .shell-detail-header {
-    padding-top: 0;
-  }
-  .shell-detail:not([data-expanded='true']) .shell-detail-summary {
     max-height: none;
-    flex: 1;
+    overflow: visible;
+    touch-action: none;
+    user-select: none;
+  }
+  .shell-detail-header[data-scrolled] {
+    box-shadow: 0 1px 0 var(--border-default);
+  }
+  .shell-detail-header h2 {
+    font: var(--type-title-24);
+  }
+  /* 44 to press, its cross where the 32 of the design has it. */
+  .shell-detail-header .ui-close {
+    width: var(--control-touch-target);
+    height: var(--control-touch-target);
+    margin: -8px -12px -8px 0;
+  }
+  /* Everything below the name scrolls as one. */
+  .shell-detail-body {
+    display: block;
     overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .shell-detail-summary {
+    max-height: none;
+    overflow: visible;
+  }
+  .shell-detail .shell-list-title {
+    padding-bottom: var(--space-8);
     border: 0;
   }
-  .shell-detail:not([data-expanded='true']) .shell-list-title,
-  .shell-detail:not([data-expanded='true']) .shell-panel-list {
-    display: none;
-  }
-  .shell-detail[data-expanded='true'] .shell-detail-summary {
-    max-height: 55%;
+  .shell-detail .shell-panel-list {
+    overflow: visible;
+    scrollbar-gutter: auto;
   }
   .shell-map-controls {
-    right: max(16px, env(safe-area-inset-right, 0px));
-    bottom: calc(var(--shell-tab-bar) + 16px);
+    right: var(--shell-right);
+    bottom: var(--shell-bottom);
+    gap: var(--space-8);
   }
-  .app-shell[data-detail-open='true'] .shell-map-controls {
-    bottom: auto;
-    top: 130px;
+  .app-shell[data-detail-open='true'] .shell-level-toggle {
+    display: none;
+  }
+  .app-shell .shell-map-controls .ui-map-control {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+  }
+  .shell-map-controls .ui-map-control::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+  }
+  /* A raised sheet has the screen to itself. */
+  .app-shell[data-sheet-full] :is(.shell-search-row, .shell-map-controls) {
+    visibility: hidden;
   }
   .shell-zoom-controls {
     display: none;
@@ -149,8 +215,7 @@
   .app-shell .shell-search-row[data-editing='true'] {
     inset: 0;
     z-index: 50;
-    padding: max(12px, env(safe-area-inset-top))
-      max(12px, env(safe-area-inset-right, 0px))
+    padding: var(--shell-top) var(--shell-right)
       max(12px, env(safe-area-inset-bottom))
       max(12px, env(safe-area-inset-left, 0px));
     background: var(--bg-surface);
@@ -158,9 +223,14 @@
   .shell-search-row[data-editing='true'] .shell-search-input-row {
     flex: none;
   }
-  .shell-search-row[data-editing='true'] .shell-search-results {
+  .app-shell .shell-search-row[data-editing='true'] .shell-search-results {
     position: relative;
     top: auto;
+    /* From the 12 of the back button to the 16 of the results. */
+    margin-left: 4px;
+    width: calc(100% - 4px);
+    padding: 0;
+    border-radius: 0;
     flex: 1;
     min-height: 0;
     max-height: none;
@@ -205,8 +275,12 @@
     .shell-dim {
       animation: sheet-dim 0.2s;
     }
-    .shell-detail[data-above] {
+    .shell-detail {
       animation: sheet-rise 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+      transition: height 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .shell-map-controls {
+      transition: bottom 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
   }
 }
@@ -223,6 +297,8 @@
 }
 /* bottom-sheet.tsx: over the whole screen, the tab bar as well. */
 .bottom-sheet {
+  /* Whatever holds it may let presses through to the map. */
+  pointer-events: auto;
   position: fixed;
   inset: 0;
   width: 100%;
@@ -276,27 +352,7 @@
 }
 /* A phone on its side, or with little room left. */
 @media (max-height: 500px) {
-  :where(html[data-layout='mobile']) {
-    .shell-detail,
-    .shell-detail[data-expanded='true'] {
-      height: calc(100% - 130px);
-    }
-    .shell-detail-header {
-      max-height: 35%;
-    }
-    .app-shell .shell-sheet-handle {
-      min-height: 32px;
-    }
-    .shell-detail[data-expanded='true'] {
-      height: calc(100% - var(--shell-tab-bar));
-    }
-    .shell-detail[data-expanded='true'] .shell-detail-body {
-      display: grid;
-      grid-template-rows: minmax(0, 1fr) auto minmax(65px, 1fr);
-    }
-    .shell-detail[data-expanded='true'] .shell-detail-summary {
-      min-height: 0;
-      max-height: none;
-    }
+  :where(html[data-layout='mobile']) .app-shell {
+    --shell-sheet-top: calc(8px + env(safe-area-inset-top, 0px));
   }
 }

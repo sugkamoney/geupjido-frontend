@@ -86,3 +86,12 @@ it('stays for a press inside, a short drag and a drag that is cut off', async ()
   await settle();
   expect(dialog()).toBeVisible();
 });
+
+it('stays when a press starts inside and ends on the dim', () => {
+  const inside = screen.getByRole('button', { name: '안의 버튼' });
+  fireEvent.pointerDown(inside);
+  fireEvent.pointerUp(dialog()!);
+  // The browser sends the click to what holds both ends: the dialog.
+  fireEvent.click(dialog()!);
+  expect(dialog()).toBeVisible();
+});

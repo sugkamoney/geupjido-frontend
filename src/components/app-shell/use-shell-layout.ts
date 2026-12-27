@@ -31,7 +31,6 @@ export function useMapFrame(
   compact: boolean,
   activePanel: ShellPanelName | null,
   detailId: string | undefined,
-  sheetExpanded: boolean,
   searchHasContent: boolean,
   /** Another tab covers the map, which must be the same when it is back. */
   covered: boolean,
@@ -66,8 +65,19 @@ export function useMapFrame(
       ]) {
         const box = rect(selector);
         if (!box || (compact && selector === '.shell-left-panel')) continue;
-        if (compact) bottom = Math.min(bottom, box.top);
-        else left = Math.max(left, box.right + 8);
+        if (!compact) left = Math.max(left, box.right + 8);
+        // Raised or still moving, a sheet leaves the map as at its first
+        // height, which is the least that it has.
+        else if (selector === '.shell-detail')
+          bottom = Math.min(
+            bottom,
+            app.getBoundingClientRect().bottom -
+              (rect('.shell-navigation')?.height ?? 0) -
+              parseFloat(
+                getComputedStyle(app.querySelector(selector)!).minHeight,
+              ),
+          );
+        else bottom = Math.min(bottom, box.top);
       }
       // Narrow-desktop search can sit wholly inside a detail's occluded strip.
       for (const selector of ['.shell-search-row', '.shell-search-results']) {
@@ -76,7 +86,9 @@ export function useMapFrame(
           top = Math.max(top, box.bottom + 8);
       }
       const controls = rect('.shell-map-controls');
+      // A phone centers across its whole width, beside two small buttons.
       if (
+        !compact &&
         controls &&
         controls.top < bottom &&
         controls.bottom > top &&
@@ -106,15 +118,6 @@ export function useMapFrame(
       observer.observe(child);
     measure();
     return () => observer.disconnect();
-  }, [
-    root,
-    map,
-    compact,
-    activePanel,
-    detailId,
-    sheetExpanded,
-    searchHasContent,
-    covered,
-  ]);
+  }, [root, map, compact, activePanel, detailId, searchHasContent, covered]);
   return frame;
 }

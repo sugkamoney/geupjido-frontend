@@ -58,8 +58,7 @@
 .exploration-map:focus-visible,
 .exploration-label:focus-visible,
 .exploration-pin:focus-visible,
-.exploration-rank-row:focus-visible,
-.exploration-selected-summary:focus-visible {
+.exploration-rank-row:focus-visible {
   outline: 2px solid var(--control-focus);
   outline-offset: 3px;
 }
@@ -508,16 +507,6 @@
   margin: 0;
   font: var(--type-caption-12-medium);
 }
-.exploration-selected-summary {
-  display: none;
-  width: 100%;
-  padding: 8px;
-  border-radius: var(--radius-8);
-  background: var(--bg-selected-subtle);
-  font: var(--type-caption-12-medium);
-  text-align: left;
-  cursor: pointer;
-}
 :where(html[data-layout='mobile']) {
   /* The map reaches under the notch; its frame does not know of it. */
   .exploration-fixture-notice,
@@ -525,7 +514,7 @@
     margin-left: max(0px, calc(env(safe-area-inset-left, 0px) - 12px));
   }
   .exploration-fixture-notice {
-    top: 116px;
+    top: calc(var(--shell-top) + 52px);
     padding: 4px 8px;
     bottom: auto;
     display: flex;
@@ -544,9 +533,6 @@
   }
   .exploration-fixture-notice p {
     font-size: 11px;
-  }
-  .shell-detail:not([data-expanded='true']) .exploration-selected-summary {
-    display: block;
   }
   .exploration-hover-card {
     display: none;
@@ -597,6 +583,53 @@
   .exploration-basis-slot {
     display: none;
   }
+  .app-shell[data-sheet-full] .exploration-fixture-notice {
+    visibility: hidden;
+  }
+  .shell-detail .exploration-data-note {
+    color: var(--text-secondary);
+    font: var(--type-paragraph-12);
+  }
+  .shell-detail .exploration-rank-list {
+    padding-inline: var(--space-16);
+  }
+}
+
+/* Figma 1362:903 */
+.zone-grade-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+.zone-grade-tile-value {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-8);
+  background: var(--grade-color);
+  color: var(--grade-text);
+  font: var(--type-title-20-bold);
+}
+.zone-grade-tile > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.zone-grade-tile p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font: var(--type-body-15-semibold);
+}
+.zone-grade-tile .ui-grade-card-icon {
+  color: var(--text-secondary);
+}
+.zone-grade-tile small {
+  color: var(--text-secondary);
+  font: var(--type-body-13-regular);
 }
 
 /* Figma Panel/List Title: the complex count sits gray at the title's right end. */
