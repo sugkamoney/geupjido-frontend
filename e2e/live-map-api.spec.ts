@@ -199,7 +199,9 @@ test('map and viewport updates preserve manual list scrolling after selection', 
   });
   await selected.click();
   await expect(selected).toHaveAttribute('aria-pressed', 'true');
-  const list = page.locator('.shell-panel-list');
+  const list = page.locator(
+    isMobile ? '.shell-detail-body' : '.shell-panel-list',
+  );
   await expect
     .poll(() => list.evaluate((node) => node.scrollHeight - node.clientHeight))
     .toBeGreaterThan(500);
@@ -256,9 +258,11 @@ test('existing map uses server search, real detail and list selection on desktop
   await expect(
     page.getByRole('heading', { name: '예시권역', exact: true }),
   ).toBeVisible();
-  await expect(page.locator('.ui-grade-card .ui-grade-title')).toHaveText(
-    '초기 급지',
-  );
+  await expect(
+    page.locator(
+      isMobile ? '.zone-grade-tile p' : '.ui-grade-card .ui-grade-title',
+    ),
+  ).toHaveText(isMobile ? '초기 급지 · 2급지' : '초기 급지');
   const row = page.getByRole('button', {
     name: '목록 단지 예시단지',
     exact: true,
@@ -301,14 +305,13 @@ test('existing map uses server search, real detail and list selection on desktop
   await expect(
     page.getByText("'없는검색'에 맞는 권역, 구, 단지가 없어요"),
   ).toBeVisible();
-  if (isMobile) {
-    await expect(page.locator('.exploration-status-card-slot')).toHaveCount(0);
-    expect(statusRequests).toBe(0);
-  }
+  // The card on a desktop, the chip on a phone.
+  expect(statusRequests).toBe(1);
 });
 
 test('missing initial tier keeps a neutral detail card instead of the first tier gradient', async ({
   page,
+  isMobile,
 }) => {
   await page.route('**/api/v1/map/search?*', (route) =>
     route.fulfill({
@@ -330,8 +333,11 @@ test('missing initial tier keeps a neutral detail card instead of the first tier
   await page.goto('/');
   await page.getByRole('combobox', { name: '지역 검색' }).fill('예시권역');
   await page.getByRole('option').first().click();
-  const card = page.locator('.ui-grade-card');
-  await expect(card.getByText('정보 없음', { exact: true })).toBeVisible();
+  // The small tile of a phone has no room for the words.
+  const card = page.locator(
+    isMobile ? '.zone-grade-tile-value' : '.ui-grade-card',
+  );
+  await expect(card).toContainText(isMobile ? '—' : '정보 없음');
   const colors = await card.evaluate((node) => {
     const probe = document.createElement('div');
     probe.style.background = 'var(--map-grade-1)';
@@ -341,9 +347,11 @@ test('missing initial tier keeps a neutral detail card instead of the first tier
     return {
       firstTierColor,
       gradient: getComputedStyle(node, '::before').backgroundImage,
+      background: getComputedStyle(node).backgroundColor,
     };
   });
   expect(colors.gradient).not.toContain(colors.firstTierColor);
+  expect(colors.background).not.toBe(colors.firstTierColor);
 });
 
 test('initial API failure offers retry and does not silently show fixture cities', async ({

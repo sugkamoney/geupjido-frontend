@@ -61,6 +61,20 @@
   display: none;
 }
 
+/* Figma 1246:12364: the popover's content, as wide as the sheet of a phone. */
+.map-status-sheet {
+  inline-size: 100%;
+  max-block-size: none;
+}
+.map-status-sheet .map-status-panel {
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+.map-status-sheet .map-status-panel:focus {
+  outline: none;
+}
+
 .map-status-trigger {
   display: grid;
   inline-size: 100%;

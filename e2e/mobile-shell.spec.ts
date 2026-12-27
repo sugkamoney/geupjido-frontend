@@ -214,6 +214,12 @@ test('keeps clear of the notch and the home indicator', async ({
   await inside('.shell-detail-header');
   await tab(page, '월드컵').tap();
   await inside('.wcm .wcw-button');
+  // The fixtures have no basis switch and no status chip.
+  await routes(page);
+  await page.goto('/');
+  await inside('.shell-search-input-row');
+  await inside('.exploration-mobile-bar .map-basis-switch');
+  await inside('.exploration-mobile-bar .map-status[data-chip]');
 });
 
 test('leaves the page, not the worldcup of a shared link, on back', async ({

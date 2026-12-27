@@ -20,6 +20,8 @@ import { parseCities, parseZoneDetail, parseZones } from './api/validation';
 import { readCachedCities, writeCachedCities } from './api/city-cache';
 import { FixtureMapAdapter } from './fixture-adapter';
 import type { MapStatusCardProps } from './map-status-slot';
+import { mapStatusFixture } from '../map-status/map-status-card.fixture';
+import { stubViewport } from '../../test/viewport';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -189,27 +191,26 @@ describe('live exploration route', () => {
     expect(cities).toHaveBeenCalledOnce();
   });
 
-  it('skips the status observer in the compact shell', async () => {
-    vi.stubGlobal('matchMedia', () => ({
-      matches: true,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }));
-    const request = vi.fn(async (url: string) =>
-      Response.json({ items: [], url }),
+  it('asks for the status once in the mobile layout as well', async () => {
+    stubViewport(390, 844);
+    const request = vi.fn<typeof fetch>(async (url) =>
+      String(url).endsWith('/map/status')
+        ? Response.json(mapStatusFixture)
+        : Response.json({ items: [] }),
     );
     vi.stubGlobal('fetch', request);
-    const client = mount(
+    mount(
       { ...createMapApi(), cities: async () => parseCities([cityRecord]) },
       undefined,
       StatusProbe,
     );
-    await screen.findByRole('region', { name: /^지도$/ });
-    expect(screen.queryByTestId('status-probe')).not.toBeInTheDocument();
-    expect(client.getQueryState(['map', 'status'])).toBeUndefined();
-    expect(request.mock.calls.map(([url]) => url)).not.toContain(
-      '/api/v1/map/status',
-    );
+    const probe = await screen.findByTestId('status-probe');
+    await waitFor(() => expect(probe).toHaveTextContent('initial ready 5'));
+    fireEvent.click(screen.getByRole('radio', { name: '민심 급지' }));
+    expect(probe).toHaveTextContent('vote ready 5');
+    expect(
+      request.mock.calls.filter(([url]) => String(url).endsWith('/map/status')),
+    ).toHaveLength(1);
   });
 
   it('offers initial failure retry and never falls back to example data', async () => {

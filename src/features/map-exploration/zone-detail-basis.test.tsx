@@ -1,6 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { DataNote, RankingNote, ZoneGradeCard } from './zone-detail-basis';
+import {
+  DataNote,
+  RankingNote,
+  ZoneGradeCard,
+  ZoneGradeTile,
+} from './zone-detail-basis';
 import { toZone } from './api/live-source';
 import { parseZones } from './api/validation';
 import { zoneRecord } from './api/test-data';
@@ -49,4 +54,29 @@ it('names the ranking the server used', () => {
   expect(screen.getByText('넓이당 가격이 높은 순이에요.')).toBeInTheDocument();
   rerender(<RankingNote zone={zone('VOTE')} />);
   expect(screen.getByText('투표 점수가 높은 순이에요.')).toBeInTheDocument();
+});
+
+it.each([
+  ['initial', 2.1, '2.1', '초기 급지 · 2급지10곳 중 2위'],
+  ['initial', null, '—', '초기 급지초기 급지 순위 정보 없음'],
+  ['vote', 2.1, '—', '민심 급지표가 더 모이면 급지가 나와요'],
+] as const)('draws the %s tile of a tier %s', (basis, tier, value, text) => {
+  const zone = toZone(
+    parseZones([
+      {
+        ...zoneRecord,
+        initialTier: tier,
+        ...(tier === null ? { initialRank: null } : {}),
+      },
+    ])[0]!,
+  );
+  const { container } = render(<ZoneGradeTile zone={zone} basis={basis} />);
+  expect(container).toHaveTextContent(value + text);
+  expect(container.firstElementChild!.hasAttribute('data-grade')).toBe(
+    value !== '—',
+  );
+  expect(container.querySelector('[data-icon]')).toHaveAttribute(
+    'data-icon',
+    basis,
+  );
 });
