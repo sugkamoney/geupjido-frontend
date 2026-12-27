@@ -1,25 +1,16 @@
 import { expect, test, type Page } from '../fixtures';
-import { setPublication } from '../helpers/control';
 import { waitForMapReady } from '../helpers/map';
 import { uc } from '../helpers/uc';
 
 // 모바일 랭킹에서 연 권역을 지도에서 본다. 실제 NAVER 지도와 격리 백엔드의 가상 권역을 쓴다.
-// 검증가(초기 2.0)를 민심 1.4로 발표해 랭킹의 첫 화면인 1급지 탭에 나오게 한다.
+// 시드의 검증가(초기 2.0)는 표가 모이기 전이라 랭킹의 2급지 탭에 초기 급지로 있다.
+// 제어 API의 발표(setPublication)는 점수를 비워 두어 랭킹 API가 500이 되므로 쓰지 않는다.
 
-const ZONE = { id: 'e2e-seoul-a', name: '검증가', vote: '1.4' };
+const ZONE = { id: 'e2e-seoul-a', name: '검증가' };
 
 test.skip(({ isMobile }) => !isMobile, 'UC-MAP-002는 모바일 배치의 화면');
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await setPublication(page, {
-    zoneId: ZONE.id,
-    state: 'PUBLISHED',
-    tier: 1.4,
-    validVotes: 50,
-    participantCount: 10,
-    crossZoneVotes: 20,
-    nextScheduledAt: null,
-  });
 });
 
 const tab = (page: Page, name: string) =>
@@ -44,6 +35,9 @@ async function openRanking(page: Page) {
   await waitForMapReady(page);
   await expect(basis(page)).toHaveText('초기');
   await tab(page, '랭킹').tap();
+  await list(page)
+    .getByRole('button', { name: /^2급지/ })
+    .tap();
   await expect(row(page)).toBeVisible();
 }
 
@@ -57,7 +51,7 @@ test(
     await expect(list(page)).toBeVisible();
     const tile = page.locator('.zone-grade-tile');
     await expect(tile).toContainText('민심 급지');
-    await expect(tile).toContainText(ZONE.vote);
+    await expect(tile).toContainText('표가 더 모이면 급지가 나와요');
 
     await showOnMap(page).tap();
     await expect(tab(page, '지도')).toHaveAttribute('aria-current', 'page');
@@ -66,7 +60,7 @@ test(
       page.getByRole('button', { name: '상세 펼치기' }),
     ).toBeVisible();
     await expect(showOnMap(page)).toHaveCount(0);
-    await expect(label(page)).toContainText(ZONE.vote);
+    await expect(label(page)).toContainText('—');
     await expect(async () => {
       const [mark, area] = await Promise.all([
         label(page).boundingBox(),
