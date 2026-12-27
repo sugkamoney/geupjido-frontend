@@ -377,3 +377,76 @@ test('keeps the pressed row in place when the note about its location comes and 
     expect(await box(row(page, index))).toEqual(before);
   }
 });
+
+const field = (page: Page) => page.getByRole('combobox', { name: '지역 검색' });
+/** The map alone: no search over it, and no field that brings the keyboard. */
+async function expectMap(page: Page) {
+  await expect(sheet(page)).toHaveCount(0);
+  await page.waitForTimeout(200);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(field(page)).not.toBeFocused();
+}
+async function searchZone(page: Page) {
+  await page.goto('/design-system');
+  await page.goto('/map-exploration/fixtures');
+  await field(page).tap();
+  await field(page).fill('압구정');
+  await page.getByRole('option', { name: '압구정 강남구', exact: true }).tap();
+  await expect(sheet(page)).toBeVisible();
+}
+
+for (const way of ['back', 'button'] as const)
+  test(`shows the map after a zone of the search is closed with the ${way}`, async ({
+    page,
+  }) => {
+    await searchZone(page);
+    if (way === 'back') await page.goBack();
+    else await page.getByRole('button', { name: '권역 상세 닫기' }).tap();
+    await expectMap(page);
+    await page.goBack();
+    await expect(page).toHaveURL('/design-system');
+  });
+
+test('shows the map after another zone was chosen from a searched one', async ({
+  page,
+}) => {
+  await searchZone(page);
+  await page
+    .getByRole('button', { name: '권역 청담', exact: true })
+    .dispatchEvent('click');
+  await expect(page.getByRole('heading', { name: '청담' })).toBeVisible();
+  await page.goBack();
+  await expectMap(page);
+  await page.goBack();
+  await expect(page).toHaveURL('/design-system');
+});
+
+test('leaves a closed search closed when the focus comes back to its field', async ({
+  page,
+}) => {
+  await openMap(page);
+  await page.route('**/api/v1/map/search?*', (route) =>
+    route.fulfill({ json: { cities: [], complexes: [], zones: [] } }),
+  );
+  await field(page).tap();
+  await field(page).fill('없는곳');
+  await expect(page.getByText(/에 맞는 권역/)).toBeVisible();
+  await page.goBack();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toHaveCount(0);
+  // The status sheet, then another app, give the focus back to the field.
+  await chip(page).tap();
+  await expect(dialog).toBeVisible();
+  await page.goBack();
+  await expect(dialog).toHaveCount(0);
+  await field(page).evaluate((node) => {
+    node.blur();
+    node.focus();
+  });
+  await page.waitForTimeout(200);
+  await expect(dialog).toHaveCount(0);
+  await expect(field(page)).toHaveValue('없는곳');
+  await field(page).tap();
+  await expect(page.getByRole('dialog', { name: '지역 검색' })).toBeVisible();
+  await expect(page.getByText(/에 맞는 권역/)).toBeVisible();
+});

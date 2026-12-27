@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 const field = (page: Page) => page.getByRole('combobox', { name: '지역 검색' });
+/** A closed zone of a phone leaves the search closed and the keyboard down. */
+const mapTab = (page: Page) =>
+  page
+    .getByRole('navigation')
+    .getByRole('button', { name: '지도', exact: true });
 const map = (page: Page) => page.getByRole('region', { name: '검토용 지도' });
 async function centered(page: Page, name: string) {
   await expect
@@ -50,7 +55,7 @@ test('group limits, highlighting, keyboard wrap and zone focus restoration', asy
   ).toBeFocused();
   await centered(page, '권역 압구정');
   await page.getByRole('button', { name: '권역 상세 닫기' }).click();
-  await expect(field(page)).toBeFocused();
+  await expect(isMobile ? mapTab(page) : field(page)).toBeFocused();
 });
 test('no results, whitespace, clear, IME and two-stage Escape', async ({
   page,
@@ -150,7 +155,7 @@ test('district fit and apartment outside viewport use the authoritative selectio
   await expect(map(page)).toHaveAttribute('data-zoom', '15');
   await centered(page, '지도 단지 청담 검토 단지');
   await page.getByRole('button', { name: '권역 상세 닫기' }).click();
-  await expect(field(page)).toBeFocused();
+  await expect(isMobile ? mapTab(page) : field(page)).toBeFocused();
 });
 test('touch selection does not leak its click to the map underneath', async ({
   page,
@@ -328,7 +333,7 @@ for (const action of ['type', 'arrow'] as const) {
     await expect(page.getByRole('listbox')).toBeVisible();
     await page.getByRole('button', { name: '검색 닫기' }).tap();
     await page.getByRole('button', { name: '권역 상세 닫기' }).tap();
-    await expect(field(page)).toBeFocused();
+    await expect(mapTab(page)).toBeFocused();
     await page.setViewportSize({ width: 1280, height: 720 });
     await expect(page.locator('.app-shell')).toHaveAttribute(
       'data-compact',
@@ -344,6 +349,14 @@ for (const action of ['type', 'arrow'] as const) {
       0,
     );
     await expect(field(page)).toHaveAttribute('aria-expanded', 'false');
+    // The focus alone opens nothing.
+    await field(page).focus();
+    await field(page).evaluate((node: HTMLInputElement) =>
+      node.setSelectionRange(node.value.length, node.value.length),
+    );
+    await expect(page.getByRole('dialog', { name: '지역 검색' })).toHaveCount(
+      0,
+    );
     await field(page).press(action === 'type' ? 'Backspace' : 'ArrowDown');
     await expect(page.getByRole('dialog', { name: '지역 검색' })).toBeVisible();
     await expect(page.getByRole('listbox')).toBeVisible();

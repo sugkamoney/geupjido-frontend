@@ -135,10 +135,10 @@ export function ShellSearchRow({
             if (compact) onEditingChange(true);
           }}
           onFocus={() => {
-            if (!suppressOpen.current) {
+            // On a phone a press or a key opens the search: the focus alone
+            // may only be back from a closed sheet or another app.
+            if (!suppressOpen.current && (!compact || editing))
               search.onResultsOpenChange?.(true);
-              if (compact) onEditingChange(true);
-            }
           }}
           onPointerDown={() => {
             opening.current = compact && !editing;
@@ -146,6 +146,11 @@ export function ShellSearchRow({
             if (compact) onEditingChange(true);
           }}
           onClick={(event) => {
+            // Assistive technology may press without a pointer.
+            if (compact && !editing) {
+              search.onResultsOpenChange?.(true);
+              onEditingChange(true);
+            }
             // The field moved under the finger, which chose no place in it.
             if (opening.current)
               event.currentTarget.setSelectionRange(

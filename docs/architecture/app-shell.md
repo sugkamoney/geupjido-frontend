@@ -54,6 +54,8 @@ NAVER SDK, 네트워크 API, 검색 결과 알고리즘, 월드컵 모달은 추
   탭을 옮기면 열림이 끝나므로 따로 지울 상태가 없다. `ShellDetail.onShowOnMap`을 넘기면 [지도에서 보기]가 나오고 셸이 지도 탭으로 옮긴다.
 - **뒤로 가기:** `useBackLayer(open, onBack)`가 열린 것마다 기록 한 칸을 맡는다. 상세·검색은 셸이, 월드컵 창은 `worldcup-host.tsx`가 쓴다.
   새 시트나 화면을 더할 때도 이것을 쓴다. [ADR-017](../history/ADR-017-mobile-tablet-layouts.md)
+- **검색 열기:** 모바일의 검색은 누르기와 글쇠로만 열린다. `onFocus`로 열면 시트를 닫거나 다른 앱에서 돌아와 초점이 돌아올 때 다시 열린다.
+  상세를 열기 전 자리가 검색 입력이면 닫을 때 지도 탭으로 초점을 보내 키보드가 뜨지 않게 한다. 데스크톱은 입력으로 돌아간다.
 - **시트 부품:** `BottomSheet`는 탭 바까지 덮는 모달 시트다. 어두운 곳, 손잡이를 40px 넘게 내림, Escape, 뒤로 가기로 닫힌다. 지도의 상태 시트가 쓴다. 누르기 시작한 곳이 어두운 곳일 때만 닫는다.
 - **자리 변수:** 지도 위에 고정하는 것은 `app-shell-mobile.css`의 `--shell-top`·`--shell-bottom`·`--shell-left`·`--shell-right`로 놓는다. 상세가 열리면
   `--shell-bottom`이 시트 위 12로 바뀌므로 칩과 전체 보기가 함께 올라간다. 시트의 처음 높이는 `--shell-sheet`, 끝까지 올린 위쪽은 `--shell-sheet-top`이다.

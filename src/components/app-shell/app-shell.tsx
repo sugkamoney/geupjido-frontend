@@ -230,6 +230,8 @@ export function AppShell({
     const origin = detailOrigin.current;
     if (
       origin?.isConnected &&
+      // The field of a phone would bring the keyboard over the map.
+      !(compact && origin === inputRef.current) &&
       !origin.closest('[inert], [hidden]') &&
       !hasHiddenAncestor(origin)
     )
@@ -238,7 +240,7 @@ export function AppShell({
       (mobileRanking ? rankingButtonRef : mapButtonRef).current?.focus({
         preventScroll: true,
       });
-  }, [detail, mobileRanking]);
+  }, [detail, mobileRanking, compact]);
 
   const closeDetail = (restoreFocus = true) => {
     setSheetExpanded(false);
