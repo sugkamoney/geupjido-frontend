@@ -545,13 +545,3 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
-.shell-ranking-toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  flex-shrink: 0;
-  justify-content: flex-end;
-  padding: max(var(--space-8), env(safe-area-inset-top)) var(--space-16) 0;
-  background: var(--bg-surface);
-}

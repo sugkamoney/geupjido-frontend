@@ -1145,6 +1145,30 @@
       ]
     },
     {
+      "name": "Shadow/Sheet",
+      "effects": [
+        {
+          "type": "DROP_SHADOW",
+          "visible": true,
+          "radius": 10,
+          "boundVariables": {},
+          "color": {
+            "r": 0.06300000101327896,
+            "g": 0.07100000232458115,
+            "b": 0.0860000029206276,
+            "a": 0.14000000059604645
+          },
+          "offset": {
+            "x": 0,
+            "y": -2
+          },
+          "spread": 0,
+          "blendMode": "NORMAL",
+          "showShadowBehindNode": true
+        }
+      ]
+    },
+    {
       "name": "Shadow/Panel",
       "effects": [
         {

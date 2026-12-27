@@ -4,6 +4,7 @@ import { LevelToggle } from './level-toggle';
 import { ShellNavigation } from './shell-navigation';
 import { DetailPanel, RailPanel, TimelinePanel } from './shell-panels';
 import { ShellSearchRow } from './shell-search';
+import { closeTopLayer, useBackLayer } from './back-layer';
 import { useLayout, useLayoutChange } from './layout';
 import { useMapFrame, useShellViewport } from './use-shell-layout';
 import type {
@@ -30,6 +31,7 @@ const railPanels = {
 export function AppShell({
   map,
   desktopMapOverlay,
+  mobileMapOverlay,
   ranking,
   report,
   record,
@@ -37,6 +39,7 @@ export function AppShell({
   timelineHeader,
   timelineVisible = true,
   onWorldcupStart,
+  worldcupTab,
   detail,
   onDetailClose,
   search,
@@ -62,6 +65,8 @@ export function AppShell({
     !railSession.controller.signal.aborted
       ? railSession
       : null;
+  /** The opening of a mobile list that the detail lies on as a sheet. */
+  const [detailOn, setDetailOn] = useState<AbortController | null>(null);
   const [lastPanel, setLastPanel] = useState<ShellPanelName>('timeline');
   const railReturnFocus = useRef<{
     panel: RailPanelName;
@@ -111,6 +116,13 @@ export function AppShell({
   // The level toggle is swapped (vertical ↔ horizontal) at the breakpoint.
   const levelFocus = useRef<string | null>(null);
   const compact = useLayout() === 'mobile';
+  const mobileRanking = compact && activeRail?.panel === 'ranking';
+  const mobileWorldcup = compact && !!worldcupTab?.open;
+  const detailAbove =
+    mobileRanking && !!detail && detailOn === activeRail.controller;
+  // The sheet of the map waits there while another tab is open.
+  const covered = mobileWorldcup || (mobileRanking && !detailAbove);
+  const shownDetail = covered ? undefined : detail;
   useLayoutChange((layout, previous) => {
     const next = layout === 'mobile';
     // The tablet and the desktop still share one shell.
@@ -141,7 +153,11 @@ export function AppShell({
           ?.contains(active) ||
         active === handleRef.current);
     closeRail(
-      activeRail?.panel === 'ranking' || desktopRailFocused ? 'menu' : null,
+      detailRef.current?.contains(active) && detailAbove
+        ? 'detail'
+        : activeRail?.panel === 'ranking' || desktopRailFocused
+          ? 'menu'
+          : null,
     );
     if (
       !activeRail &&
@@ -168,7 +184,6 @@ export function AppShell({
     // Hidden while compact search is being edited: fall back to the input.
     (button ?? inputRef.current)?.focus({ preventScroll: true });
   }, [compact]);
-  const mobileRanking = compact && activeRail?.panel === 'ranking';
   const editing = compact && searchEditing;
   const panelOpen = !compact && (timelineOpen || !!activeRail);
   const activePanel: ShellPanelName | null =
@@ -202,9 +217,10 @@ export function AppShell({
     mapRef,
     compact,
     activePanel,
-    detail?.id,
+    shownDetail?.id,
     sheetExpanded,
     (search.resultsOpen ?? !!search.value) || editing,
+    covered,
   );
 
   useEffect(() => {
@@ -219,6 +235,10 @@ export function AppShell({
     }
     previousDetail.current = detail?.id;
   }, [detail]);
+  // The zone may be the one that the map had open.
+  useEffect(() => {
+    if (detailAbove) closeRef.current?.focus({ preventScroll: true });
+  }, [detailAbove]);
 
   // Restore after selection overlays have been removed from the committed tree.
   useLayoutEffect(() => {
@@ -231,8 +251,11 @@ export function AppShell({
       !hasHiddenAncestor(origin)
     )
       origin.focus({ preventScroll: true });
-    else mapButtonRef.current?.focus({ preventScroll: true });
-  }, [detail]);
+    else
+      (mobileRanking ? rankingButtonRef : mapButtonRef).current?.focus({
+        preventScroll: true,
+      });
+  }, [detail, mobileRanking]);
 
   useLayoutEffect(() => {
     if (!detail || !compact || sheetExpanded) return;
@@ -255,15 +278,21 @@ export function AppShell({
   const closeDetail = (restoreFocus = true) => {
     setSheetExpanded(false);
     restoreDetailFocus.current = restoreFocus;
+    setDetailOn(null);
     onDetailClose?.();
   };
+  useBackLayer(!!shownDetail, () => closeDetail());
   const changeLevel = (next: DisplayLevel) => {
     setLevel(next);
     if (next === 'gu' && detail) closeDetail(false);
     onLevelChange?.(next);
   };
   const openRail = (panel: RailPanelName) => {
-    if (activeRail?.panel === panel) return;
+    if (mobileWorldcup) worldcupTab?.onClose();
+    if (activeRail?.panel === panel) {
+      if (compact) closeTopLayer();
+      return;
+    }
     // Switching panels cancels the previous panel's in-flight work.
     activeRail?.controller.abort();
     setLastPanel(panel);
@@ -286,7 +315,19 @@ export function AppShell({
     if (!timelineOpen && restorableRail) openRail(restorableRail);
     else setTimelineOpen((open) => !open);
   };
+  const openMap = () => {
+    if (mobileWorldcup) worldcupTab?.onClose();
+    else if (compact && !activeRail) closeTopLayer();
+    if (detailAbove) setSheetExpanded(false);
+    closeRail();
+    setTimelineOpen(false);
+    setMobileNotice(false);
+  };
   const worldcup = (origin: HTMLElement) => {
+    if (mobileWorldcup) {
+      closeTopLayer();
+      return;
+    }
     closeRail();
     setLastPanel('timeline');
     if (compact && onWorldcupStart) onWorldcupStart(origin);
@@ -300,32 +341,44 @@ export function AppShell({
       className="app-shell"
       data-panel-open={panelOpen}
       data-active-panel={activePanel ?? undefined}
-      data-detail-open={!!detail}
+      data-detail-open={!!shownDetail}
       data-compact={compact}
       onFocusCapture={(event) => {
         lastFocused.current = event.target;
-        if (!detail && event.target instanceof HTMLElement)
+        if (!shownDetail && event.target instanceof HTMLElement)
           interactionOrigin.current = event.target;
       }}
       onPointerDownCapture={(event) => {
-        if (!detail && event.target instanceof Element)
+        if (!shownDetail && event.target instanceof Element)
           interactionOrigin.current = event.target.closest('.shell-search-row')
             ? inputRef.current
             : event.target.closest<HTMLElement>('button, a, input, [tabindex]');
+      }}
+      onKeyDown={(event) => {
+        if (
+          !detailAbove ||
+          event.key !== 'Escape' ||
+          event.defaultPrevented ||
+          event.nativeEvent.isComposing
+        )
+          return;
+        event.preventDefault();
+        closeDetail();
       }}
     >
       <div
         ref={mapRef}
         className="shell-map-slot"
-        inert={editing || mobileRanking}
+        inert={editing || mobileRanking || mobileWorldcup}
         data-layout-region
       >
         {map({ frame, level: detail ? 'zone' : level })}
-        {!compact && desktopMapOverlay}
+        {compact ? mobileMapOverlay : desktopMapOverlay}
       </div>
-      <div inert={editing || mobileRanking}>
+      <div inert={editing}>
         <ShellNavigation
-          activePanel={activePanel}
+          tabs={compact}
+          activePanel={mobileWorldcup ? 'timeline' : activePanel}
           onRanking={ranking ? () => openRail('ranking') : undefined}
           rankingButtonRef={rankingButtonRef}
           onReport={slotOf('report') ? () => openRail('report') : undefined}
@@ -334,11 +387,7 @@ export function AppShell({
           recordButtonRef={recordButtonRef}
           review={review}
           mapButtonRef={mapButtonRef}
-          onMap={() => {
-            closeRail();
-            setTimelineOpen(false);
-            setMobileNotice(false);
-          }}
+          onMap={openMap}
           onWorldcup={worldcup}
         />
         {activePanel === 'timeline' && (
@@ -365,12 +414,30 @@ export function AppShell({
             onClick={collapse}
           />
         )}
-        {detail && (
+        {detailAbove && (
+          <div
+            className="shell-dim"
+            aria-hidden="true"
+            onClick={() => closeDetail()}
+          />
+        )}
+        {shownDetail && (
           <DetailPanel
-            key={detail.id}
+            key={shownDetail.id}
             panelRef={detailRef}
-            detail={detail}
+            detail={shownDetail}
             compact={compact}
+            above={detailAbove}
+            onShowOnMap={
+              detailAbove && shownDetail.onShowOnMap
+                ? () => {
+                    // The button goes away with the list.
+                    closeRef.current?.focus({ preventScroll: true });
+                    openMap();
+                    shownDetail.onShowOnMap?.();
+                  }
+                : undefined
+            }
             expanded={sheetExpanded}
             onExpandedChange={setSheetExpanded}
             onClose={() => closeDetail()}
@@ -379,6 +446,7 @@ export function AppShell({
         )}
         <div
           className="shell-map-controls"
+          inert={mobileRanking || mobileWorldcup}
           data-layout-region
           aria-label="지도 조작"
         >
@@ -414,7 +482,7 @@ export function AppShell({
           </div>
         )}
       </div>
-      <div inert={mobileRanking}>
+      <div inert={mobileRanking || mobileWorldcup}>
         <ShellSearchRow
           search={search}
           compact={compact}
@@ -434,16 +502,22 @@ export function AppShell({
           key={activeRail.panel}
           {...railPanels[activeRail.panel]}
           compact={compact}
+          inert={detailAbove || mobileWorldcup}
           onClose={() => closeRail('menu')}
           content={activeContent}
           signal={activeRail.controller.signal}
           onZoneSelected={() => {
             if (activeRail.controller.signal.aborted) return;
+            if (compact) {
+              // Back to the row, which stays in its place under the sheet.
+              detailOrigin.current = interactionOrigin.current;
+              setDetailOn(activeRail.controller);
+              return;
+            }
             const menu = railButtons[activeRail.panel].current;
             interactionOrigin.current = menu;
             detailOrigin.current = menu;
-            if (compact) closeRail('detail');
-            else closeRef.current?.focus({ preventScroll: true });
+            closeRef.current?.focus({ preventScroll: true });
           }}
         />
       )}

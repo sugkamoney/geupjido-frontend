@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useBackLayer } from '../../components/app-shell/back-layer';
 import type { AppShellProps } from '../../components/app-shell/types';
 import {
   RecordDialog,
@@ -66,6 +67,11 @@ export function useWorldcupHost({
     onOpen();
     setWorldcup({ zone, origin });
   };
+  const close = () => {
+    setWorldcup(null);
+    setRevision((n) => n + 1);
+  };
+  useBackLayer(!!worldcup, close);
   // The windows of my record need the desktop width.
   const hasRecord = useWorldcupWindow();
   const [recordWindow, setRecordWindow] = useState<{
@@ -103,10 +109,7 @@ export function useWorldcupHost({
             zone={worldcup.zone}
             count={picks}
             origin={worldcup.origin}
-            onClose={() => {
-              setWorldcup(null);
-              setRevision((n) => n + 1);
-            }}
+            onClose={close}
             onSuccess={(match, choice) => {
               if (choice === 'skip') return;
               setPicks((n) => n + 1);

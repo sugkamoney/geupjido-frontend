@@ -18,14 +18,44 @@ const NARROW_DESKTOP = `${DESKTOP} and (max-width: 1919px)`;
 
 const matches = (query: string) => window.matchMedia?.(query).matches ?? false;
 
+function layoutOfWindow(): Layout {
+  if (!window.matchMedia || (!matches(MOBILE) && matches(DESKTOP)))
+    return 'desktop';
+  return matches(MOBILE) ? 'mobile' : 'tablet';
+}
+
+/** Inputs that open no keyboard. */
+const PRESSED = /^(button|checkbox|color|file|image|radio|range|reset|submit)$/;
+function isTyping() {
+  const node = document.activeElement;
+  return node instanceof HTMLInputElement
+    ? !PRESSED.test(node.type)
+    : node instanceof HTMLTextAreaElement ||
+        (node instanceof HTMLElement && node.isContentEditable);
+}
+
+/** The layout in use, and the window that it was chosen for. */
+let used: { layout: Layout; width: number; height: number } | undefined;
+/** The keyboard of a tablet has made the window as low as a phone. */
+let held = false;
+/** The focus leaves before the keyboard gives the height back. */
+const KEYBOARD_CLOSES_MS = 300;
+
+/**
+ * Most browsers keep the window as it is under a keyboard (`index.html` asks
+ * for that); in the others only the height shrinks while a field is edited.
+ */
 export function currentLayout(): Layout {
-  const layout = !window.matchMedia
-    ? 'desktop'
-    : matches(MOBILE)
-      ? 'mobile'
-      : matches(DESKTOP)
-        ? 'desktop'
-        : 'tablet';
+  const { innerWidth: width, innerHeight: height } = window;
+  const layout = layoutOfWindow();
+  held =
+    !!used &&
+    used.layout !== layout &&
+    used.width === width &&
+    used.height > height &&
+    (held || isTyping());
+  if (used && held) return used.layout;
+  used = { layout, width, height };
   // Written on every read, so the styles never disagree with the components.
   const root = document.documentElement;
   if (root.dataset.layout !== layout) root.dataset.layout = layout;
@@ -58,9 +88,25 @@ function listen() {
   const queries = [MOBILE, DESKTOP, NARROW_DESKTOP].map((query) =>
     window.matchMedia?.(query),
   );
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const release = () => {
+    if (!held) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (isTyping()) return;
+      held = false;
+      notify();
+    }, KEYBOARD_CLOSES_MS);
+  };
   for (const query of queries) query?.addEventListener('change', notify);
+  // Also between the layouts: the keyboard is told apart by the last size.
+  window.addEventListener('resize', notify);
+  document.addEventListener('focusout', release);
   return () => {
+    clearTimeout(timer);
     for (const query of queries) query?.removeEventListener('change', notify);
+    window.removeEventListener('resize', notify);
+    document.removeEventListener('focusout', release);
   };
 }
 

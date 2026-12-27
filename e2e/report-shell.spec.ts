@@ -257,9 +257,10 @@ test('mobile web keeps the existing shell without the report menu', async ({
   await expect(menu.getByRole('button', { name: '랭킹' })).toBeVisible();
   await expect(menu.getByRole('button', { name: /리포트/ })).toHaveCount(0);
   await menu.getByRole('button', { name: '랭킹' }).click();
-  await expect(page.getByRole('dialog', { name: '랭킹' })).toBeVisible();
-  await page.getByRole('button', { name: '랭킹 닫기' }).click();
-  await expect(menu.getByRole('button', { name: '랭킹' })).toBeFocused();
+  const ranking = page.locator('#shell-ranking');
+  await expect(ranking).toBeVisible();
+  await menu.getByRole('button', { name: '지도' }).click();
+  await expect(ranking).toHaveCount(0);
   expect(requests.filter((path) => path.startsWith('/api/v1/reports'))).toEqual(
     [],
   );

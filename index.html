@@ -2,7 +2,12 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The page reaches under the notch and pads it with env(safe-area-inset-*).
+         A keyboard covers the page instead of making it lower (layout.ts). -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-visual"
+    />
     <meta name="theme-color" content="#1578fb" />
     <title>급지도</title>
   </head>

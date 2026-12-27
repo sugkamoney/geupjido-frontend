@@ -33,6 +33,8 @@ export function useMapFrame(
   detailId: string | undefined,
   sheetExpanded: boolean,
   searchHasContent: boolean,
+  /** Another tab covers the map, which must be the same when it is back. */
+  covered: boolean,
 ) {
   const [frame, setFrame] = useState<MapFrame>({
     x: 0,
@@ -43,7 +45,7 @@ export function useMapFrame(
   useLayoutEffect(() => {
     const app = root.current;
     const mapNode = map.current;
-    if (!app || !mapNode || !window.ResizeObserver) return;
+    if (covered || !app || !mapNode || !window.ResizeObserver) return;
     const measure = () => {
       const bounds = mapNode.getBoundingClientRect();
       let left = bounds.left;
@@ -112,6 +114,7 @@ export function useMapFrame(
     detailId,
     sheetExpanded,
     searchHasContent,
+    covered,
   ]);
   return frame;
 }

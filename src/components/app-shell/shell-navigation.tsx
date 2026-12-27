@@ -2,6 +2,7 @@ import type { RefObject } from 'react';
 import type { ShellPanelName } from './types';
 
 export function ShellNavigation({
+  tabs,
   activePanel,
   onRanking,
   rankingButtonRef,
@@ -14,6 +15,8 @@ export function ShellNavigation({
   onWorldcup,
   mapButtonRef,
 }: {
+  /** The mobile tab bar: each item is a screen, not a panel to press open. */
+  tabs: boolean;
   activePanel: ShellPanelName | null;
   onRanking?: () => void;
   rankingButtonRef: RefObject<HTMLButtonElement | null>;
@@ -26,6 +29,10 @@ export function ShellNavigation({
   onWorldcup: (origin: HTMLElement) => void;
   mapButtonRef: RefObject<HTMLButtonElement | null>;
 }) {
+  const state = (selected: boolean) =>
+    tabs
+      ? { 'aria-current': selected ? ('page' as const) : undefined }
+      : { 'aria-pressed': selected };
   return (
     <nav className="shell-navigation" aria-label="주 메뉴" data-layout-region>
       <div className="shell-logo">
@@ -35,7 +42,7 @@ export function ShellNavigation({
         <button
           ref={mapButtonRef}
           className="shell-nav-item"
-          aria-pressed={activePanel === null}
+          {...state(activePanel === null)}
           onClick={onMap}
         >
           <span className="shell-nav-icon shell-nav-map" aria-hidden="true" />
@@ -43,7 +50,7 @@ export function ShellNavigation({
         </button>
         <button
           className="shell-nav-item"
-          aria-pressed={activePanel === 'timeline'}
+          {...state(activePanel === 'timeline')}
           onClick={(event) => onWorldcup(event.currentTarget)}
         >
           <span
@@ -58,7 +65,7 @@ export function ShellNavigation({
             className="shell-nav-item"
             disabled={!onRanking}
             aria-label={onRanking ? undefined : '랭킹 · 노출 미정'}
-            aria-pressed={onRanking ? activePanel === 'ranking' : undefined}
+            {...(onRanking ? state(activePanel === 'ranking') : {})}
             onClick={onRanking}
           >
             <span
@@ -72,7 +79,7 @@ export function ShellNavigation({
           <button
             ref={reportButtonRef}
             className="shell-nav-item"
-            aria-pressed={activePanel === 'report'}
+            {...state(activePanel === 'report')}
             onClick={onReport}
           >
             <span
@@ -100,7 +107,7 @@ export function ShellNavigation({
           <button
             ref={recordButtonRef}
             className="shell-nav-item"
-            aria-pressed={activePanel === 'record'}
+            {...state(activePanel === 'record')}
             onClick={onRecord}
           >
             <span

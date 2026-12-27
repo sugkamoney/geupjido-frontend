@@ -14,6 +14,8 @@ export type ShellDetail = {
   /** Fixed below the scrollable summary when the mobile sheet is collapsed. */
   collapsedSelection?: ReactNode;
   actions?: ReactNode;
+  /** Shows [지도에서 보기] in a sheet above a list; the shell goes to the map. */
+  onShowOnMap?: () => void;
   listTitle?: ReactNode;
   content: ReactNode;
 };
@@ -48,6 +50,7 @@ export type RailPanelName = 'ranking' | 'report' | 'record';
 export type ShellPanelName = 'timeline' | RailPanelName;
 export type AppShellProps = {
   desktopMapOverlay?: ReactNode;
+  mobileMapOverlay?: ReactNode;
   map: (context: { frame: MapFrame; level: DisplayLevel }) => ReactNode;
   ranking?: (context: RailPanelContext) => ReactNode;
   /** Desktop-only rail panel; the menu is hidden in the compact shell. */
@@ -58,6 +61,8 @@ export type AppShellProps = {
   timelineHeader?: ReactNode;
   timelineVisible?: boolean;
   onWorldcupStart?: (origin: HTMLElement) => void;
+  /** A worldcup that the host draws as the screen of its tab, mobile only. */
+  worldcupTab?: { open: boolean; onClose: () => void };
   detail?: ShellDetail;
   onDetailClose?: () => void;
   search: ShellSearch;
