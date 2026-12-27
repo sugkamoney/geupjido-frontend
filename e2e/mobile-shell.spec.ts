@@ -181,6 +181,41 @@ test('scrolls the whole ranking when the phone lies on its side', async ({
   ).toBeInViewport({ ratio: 1 });
 });
 
+test('keeps clear of the notch and the home indicator', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Only CDP can set the safe area.');
+  const cdp = await page.context().newCDPSession(page);
+  const insets = { left: 47, right: 47, bottom: 21 };
+  // Playwright's types do not know this command yet.
+  await cdp.send(
+    'Emulation.setSafeAreaInsetsOverride' as 'Page.enable',
+    { insets } as never,
+  );
+  await page.setViewportSize(LANDSCAPE);
+  await page.goto('/map-exploration/fixtures');
+  expect((await box(page, '.shell-navigation')).height).toBe(58 + 21);
+  const inside = async (selector: string) => {
+    const area = await box(page, selector);
+    expect(area.x, selector).toBeGreaterThanOrEqual(47);
+    expect(area.x + area.width, selector).toBeLessThanOrEqual(863 - 47);
+  };
+  await inside('.shell-search-input-row');
+  await inside('.exploration-fixture-notice');
+  await inside('.shell-map-controls');
+  await page
+    .getByRole('button', { name: '구 서초구', exact: true })
+    .dispatchEvent('click');
+  await page
+    .getByRole('button', { name: /^권역 / })
+    .first()
+    .dispatchEvent('click');
+  await inside('.shell-detail-header');
+  await tab(page, '월드컵').tap();
+  await inside('[role=dialog] button, dialog button >> nth=0');
+});
+
 test('closes the worldcup of a shared link with the back button, once', async ({
   page,
 }) => {

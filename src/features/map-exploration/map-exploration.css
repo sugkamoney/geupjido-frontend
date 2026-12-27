@@ -519,6 +519,11 @@
   cursor: pointer;
 }
 :where(html[data-layout='mobile']) {
+  /* The map reaches under the notch; its frame does not know of it. */
+  .exploration-fixture-notice,
+  .exploration-data-state {
+    margin-left: max(0px, calc(env(safe-area-inset-left, 0px) - 12px));
+  }
   .exploration-fixture-notice {
     top: 116px;
     padding: 4px 8px;
