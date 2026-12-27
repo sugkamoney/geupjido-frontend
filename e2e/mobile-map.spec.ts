@@ -99,7 +99,7 @@ test('puts the controls where the design has them', async ({ page }) => {
   const status = await box(chip(page));
   near(status.x, 16);
   near(status.height, 44);
-  near(status.y + status.height, tabs - 16);
+  near(status.y + status.height, tabs - 12);
   await expect(chip(page)).toHaveText('초기 급지');
   const all = await box(fit(page));
   expect(all).toEqual({ x: 334, y: tabs - 56, width: 40, height: 40 });
@@ -188,9 +188,12 @@ test('raises and lowers the sheet of a zone', async ({ page }) => {
   const first = { x: 0, y: tabs - 372, width: 390, height: 372 };
   expect(await box(sheet(page))).toEqual(first);
   await expect(level(page)).toBeHidden();
-  for (const target of [chip(page), fit(page)]) {
+  for (const [target, gap] of [
+    [chip(page), 8],
+    [fit(page), 12],
+  ] as const) {
     const { y, height } = await box(target);
-    expect(Math.abs(y + height - (first.y - 12))).toBeLessThanOrEqual(1);
+    expect(Math.abs(y + height - (first.y - gap))).toBeLessThanOrEqual(1);
   }
   const center = () => page.locator('[data-frame]').getAttribute('data-frame');
   const frame = await center();

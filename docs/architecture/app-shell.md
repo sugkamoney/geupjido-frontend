@@ -58,7 +58,7 @@ NAVER SDK, 네트워크 API, 검색 결과 알고리즘, 월드컵 모달은 추
   상세를 열기 전 자리가 검색 입력이면 닫을 때 지도 탭으로 초점을 보내 키보드가 뜨지 않게 한다. 데스크톱은 입력으로 돌아간다.
 - **시트 부품:** `BottomSheet`는 탭 바까지 덮는 모달 시트다. 어두운 곳, 손잡이를 40px 넘게 내림, Escape, 뒤로 가기로 닫힌다. 지도의 상태 시트가 쓴다. 누르기 시작한 곳이 어두운 곳일 때만 닫는다.
 - **자리 변수:** 지도 위에 고정하는 것은 `app-shell-mobile.css`의 `--shell-top`·`--shell-bottom`·`--shell-left`·`--shell-right`로 놓는다. 상세가 열리면
-  `--shell-bottom`이 시트 위 12로 바뀌므로 칩과 전체 보기가 함께 올라간다. 시트의 처음 높이는 `--shell-sheet`, 끝까지 올린 위쪽은 `--shell-sheet-top`이다.
+  `--shell-bottom`이 시트 위 12로 바뀌므로 칩과 전체 보기가 함께 올라간다. 칩은 전체 보기와 윗선을 맞추려고 이 값보다 4 아래에 둔다. 시트의 처음 높이는 `--shell-sheet`, 끝까지 올린 위쪽은 `--shell-sheet-top`이다.
 - **상세 시트:** `DetailPanel`이 두 높이와 끌기를 맡는다. 모바일은 `.shell-detail-body` 하나가 스크롤되고 데스크톱은 `.shell-panel-list`가 스크롤된다.
   손가락은 떼는 순간(`pointerup`)에 처리하고 뒤따르는 click은 무시한다. Safari가 그 click의 `pointerType`을 `mouse`로 알리므로 종류를 보지 않고
   마지막에 누른 것이 손가락인지로 가른다. 시트가 움직인 뒤 그 자리에 온 것이 눌리지 않도록 `touchend`의 기본 동작도 막는다.

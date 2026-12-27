@@ -24,7 +24,8 @@
 .exploration-mobile-bar .map-status[data-chip] {
   position: absolute;
   z-index: 5;
-  bottom: var(--shell-bottom);
+  /* Its top is level with the 40 of the map button beside it. */
+  bottom: calc(var(--shell-bottom) - 4px);
   left: var(--shell-left);
   inline-size: max-content;
 }
