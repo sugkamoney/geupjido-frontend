@@ -61,6 +61,19 @@ const stat = (name: string) =>
 const result = () => screen.getByRole('button', { name: /^60판 결과/ });
 const go = (name = '비교 계속하기') => screen.getByRole('button', { name });
 
+it('has no close button where it is the screen of a tab', async () => {
+  render(
+    <RecordPanel
+      api={{ ...createFixtureWorldcupApi(), myRecord: async () => past }}
+      revision={0}
+      onContinue={vi.fn()}
+      onResult={vi.fn()}
+    />,
+  );
+  await pass();
+  expect(go()).toBeVisible();
+  expect(screen.queryByRole('button', { name: '내 기록 닫기' })).toBeNull();
+});
 it('shows who the visitor is and how far the day is', async () => {
   const { onResult, onContinue, onClose } = await open(async () => past);
   expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(

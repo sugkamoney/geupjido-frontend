@@ -492,7 +492,7 @@ describe('record shell', () => {
   });
 
   it.each(['내 기록 닫기', '패널 접기'])(
-    'moves focus from %s to the map in the compact shell',
+    'moves focus from %s to its tab in the compact shell',
     async (target) => {
       const user = userEvent.setup();
       let change: (() => void) | undefined;
@@ -513,8 +513,7 @@ describe('record shell', () => {
           change?.();
         });
         expect(panel()).toBeNull();
-        expect(screen.queryByRole('button', { name: '내 기록' })).toBeNull();
-        expect(screen.getByRole('button', { name: '지도' })).toHaveFocus();
+        expect(menu()).toHaveFocus();
       } finally {
         vi.unstubAllGlobals();
       }

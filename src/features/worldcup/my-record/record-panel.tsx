@@ -7,7 +7,7 @@ import { avatarLetter, nextUpdateLabel, resultLabel } from './labels';
 import './record-panel.css';
 
 const DAILY_LIMIT = 60;
-/** My record in the rail. Everything on it comes from one summary. */
+/** My record, in the rail or as the screen of a tab. Everything on it comes from one summary. */
 export function RecordPanel({
   api,
   revision,
@@ -19,7 +19,8 @@ export function RecordPanel({
   api: WorldcupApi;
   /** Changes when a worldcup may have added rounds. */
   revision: number;
-  onClose: () => void;
+  /** Without it there is no close button, as in a tab. */
+  onClose?: () => void;
   onContinue: (origin: HTMLElement) => void;
   onResult: (origin: HTMLElement) => void;
   /** Without it there is no tile for the selection map. */
@@ -59,7 +60,7 @@ export function RecordPanel({
             </p>
           )}
         </div>
-        <CloseButton label="내 기록 닫기" onClick={onClose} />
+        {onClose && <CloseButton label="내 기록 닫기" onClick={onClose} />}
       </header>
       {data ? (
         <Summary {...data} onResult={onResult} onMap={onMap} />

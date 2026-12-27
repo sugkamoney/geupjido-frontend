@@ -114,14 +114,18 @@ export function AppShell({
   const interactionOrigin = useRef<HTMLElement | null>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
   const compact = useLayout() === 'mobile';
-  const mobileRanking = compact && activeRail?.panel === 'ranking';
+  /** What is the screen of its tab. The report has none on a phone. */
+  const mobileList =
+    compact && activeRail && activeRail.panel !== 'report'
+      ? activeRail.panel
+      : null;
   const mobileWorldcup = compact && !!worldcupTab?.open;
   // A comparison opened above the ranking ends on the map.
   if (mobileWorldcup && railSession) setRailSession(null);
   const detailAbove =
-    mobileRanking && !!detail && detailOn === activeRail.controller;
+    !!mobileList && !!detail && detailOn === activeRail?.controller;
   // The sheet of the map waits there while another tab is open.
-  const covered = mobileWorldcup || (mobileRanking && !detailAbove);
+  const covered = mobileWorldcup || (!!mobileList && !detailAbove);
   const shownDetail = covered ? undefined : detail;
   // A sheet that leaves its list for the map starts there at its first height,
   // whichever tab or button took the list away.
@@ -139,26 +143,22 @@ export function AppShell({
       document.activeElement === document.body
         ? lastFocused.current
         : document.activeElement;
-    // The report and the record have no compact menu, so only pull focus out
-    // of them when the user was inside or on their menu; ranking keeps its
-    // mobile menu as the return target.
+    // The report has no compact menu, so only pull focus out of it when the
+    // user was inside or on its menu; the others keep their menus as the return
+    // target.
     const desktopMenuFocused =
-      next &&
-      !!active &&
-      (active === reportButtonRef.current ||
-        active === recordButtonRef.current);
+      next && !!active && active === reportButtonRef.current;
     const desktopRailFocused =
-      !!activeRail &&
-      activeRail.panel !== 'ranking' &&
+      activeRail?.panel === 'report' &&
       (desktopMenuFocused ||
         !!rootRef.current
-          ?.querySelector(`#${railPanels[activeRail.panel].id}`)
+          ?.querySelector(`#${railPanels.report.id}`)
           ?.contains(active) ||
         active === handleRef.current);
     closeRail(
       detailRef.current?.contains(active) && detailAbove
         ? 'detail'
-        : activeRail?.panel === 'ranking' || desktopRailFocused
+        : activeRail?.panel !== 'report' || desktopRailFocused
           ? 'menu'
           : null,
     );
@@ -191,7 +191,7 @@ export function AppShell({
   useLayoutEffect(() => {
     if (activeRail || !railReturnFocus.current) return;
     const { panel, target } = railReturnFocus.current;
-    // Only the ranking menu is in the compact shell; fall back to the map.
+    // The report has no menu in the compact shell; fall back to the map.
     const menu =
       {
         ranking: rankingButtonRef,
@@ -253,11 +253,16 @@ export function AppShell({
       !hasHiddenAncestor(origin)
     )
       origin.focus({ preventScroll: true });
-    else
-      (mobileRanking ? rankingButtonRef : mapButtonRef).current?.focus({
-        preventScroll: true,
-      });
-  }, [detail, mobileRanking, compact]);
+    else {
+      const menu =
+        mobileList === 'ranking'
+          ? rankingButtonRef
+          : mobileList === 'record'
+            ? recordButtonRef
+            : mapButtonRef;
+      menu.current?.focus({ preventScroll: true });
+    }
+  }, [detail, mobileList, compact]);
 
   const closeDetail = (restoreFocus = true) => {
     setSheetExpanded(false);
@@ -284,9 +289,9 @@ export function AppShell({
     setMobileNotice(false);
     setRailSession({ panel, controller: new AbortController() });
   };
-  /** Only the ranking is in the compact shell. */
+  /** The report is not in the compact shell yet. */
   const slotOf = (panel: RailPanelName) =>
-    compact && panel !== 'ranking' ? undefined : railSlots[panel];
+    compact && panel === 'report' ? undefined : railSlots[panel];
   const activeContent = activeRail && slotOf(activeRail.panel);
   const restorableRail =
     lastPanel !== 'timeline' && slotOf(lastPanel) ? lastPanel : null;
@@ -353,7 +358,7 @@ export function AppShell({
       <div
         ref={mapRef}
         className="shell-map-slot"
-        inert={editing || mobileRanking || mobileWorldcup}
+        inert={editing || !!mobileList || mobileWorldcup}
         data-layout-region
       >
         {map({ frame, level: detail ? 'zone' : level })}
@@ -429,7 +434,7 @@ export function AppShell({
         )}
         <div
           className="shell-map-controls"
-          inert={mobileRanking || mobileWorldcup}
+          inert={!!mobileList || mobileWorldcup}
           data-layout-region
           aria-label="지도 조작"
         >
@@ -462,7 +467,7 @@ export function AppShell({
           </div>
         )}
       </div>
-      <div inert={mobileRanking || mobileWorldcup}>
+      <div inert={!!mobileList || mobileWorldcup}>
         <ShellSearchRow
           search={search}
           compact={compact}
