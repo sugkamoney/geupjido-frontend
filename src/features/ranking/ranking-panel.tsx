@@ -248,18 +248,21 @@ export function RankingPanel({
   selectedZoneId,
 }: RankingPanelProps) {
   const { region, tab, sort } = query;
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+  // On a phone everything under the title scrolls as one, else only the list.
+  const scroller = () =>
+    currentLayout() === 'mobile' ? panelRef.current : listRef.current;
   useLayoutEffect(() => {
-    const scroll = scrollRef.current;
+    const scroll = scroller();
     if (scroll) scroll.scrollTop = 0;
   }, [tab]);
   // Sort and region keep the reader's place. The new list may be shorter, or
   // empty while it loads, so hold the scroll height that this place needs.
   const [keptTop, setKeptTop] = useState(0);
   const changeList = (next: RankingPanelQuery) => {
-    const scroll = scrollRef.current;
-    if (scroll && currentLayout() === 'mobile') scroll.scrollTop = 0;
-    setKeptTop(scroll?.scrollTop ?? 0);
+    setKeptTop(scroller()?.scrollTop ?? 0);
     onQueryChange(next);
   };
 
@@ -282,7 +285,13 @@ export function RankingPanel({
   const publication = regionResult?.lastCompletedAt;
 
   return (
-    <section className="ranking-panel" aria-label="랭킹">
+    <section
+      ref={panelRef}
+      className="ranking-panel"
+      aria-label="랭킹"
+      data-scrolled={scrolled || undefined}
+      onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 0)}
+    >
       <div className="ranking-header">
         <div className="ranking-heading">
           <h2>랭킹</h2>
@@ -355,7 +364,7 @@ export function RankingPanel({
       </div>
 
       {onRetrySelection && (
-        <div className="ranking-status">
+        <div className="ranking-status ranking-selection-error">
           <p role="alert">권역 정보를 불러오지 못했어요.</p>
           <Button variant="Outline" onClick={onRetrySelection}>
             권역 다시 시도
@@ -363,7 +372,7 @@ export function RankingPanel({
         </div>
       )}
 
-      <div className="ranking-scroll" ref={scrollRef}>
+      <div className="ranking-scroll" ref={listRef}>
         {keptTop > 0 && (
           <div
             className="ranking-scroll-keep"

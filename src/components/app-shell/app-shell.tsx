@@ -114,11 +114,8 @@ export function AppShell({
   const interactionOrigin = useRef<HTMLElement | null>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
   const compact = useLayout() === 'mobile';
-  /** What is the screen of its tab. The report has none on a phone. */
-  const mobileList =
-    compact && activeRail && activeRail.panel !== 'report'
-      ? activeRail.panel
-      : null;
+  /** The panel that is the screen of its tab. */
+  const mobileList = compact && activeRail ? activeRail.panel : null;
   const mobileWorldcup = compact && !!worldcupTab?.open;
   // A comparison opened above the ranking ends on the map.
   if (mobileWorldcup && railSession) setRailSession(null);
@@ -143,31 +140,13 @@ export function AppShell({
       document.activeElement === document.body
         ? lastFocused.current
         : document.activeElement;
-    // The report has no compact menu, so only pull focus out of it when the
-    // user was inside or on its menu; the others keep their menus as the return
-    // target.
-    const desktopMenuFocused =
-      next && !!active && active === reportButtonRef.current;
-    const desktopRailFocused =
-      activeRail?.panel === 'report' &&
-      (desktopMenuFocused ||
-        !!rootRef.current
-          ?.querySelector(`#${railPanels.report.id}`)
-          ?.contains(active) ||
-        active === handleRef.current);
     closeRail(
-      detailRef.current?.contains(active) && detailAbove
-        ? 'detail'
-        : activeRail?.panel !== 'report' || desktopRailFocused
-          ? 'menu'
-          : null,
+      detailRef.current?.contains(active) && detailAbove ? 'detail' : 'menu',
     );
     if (
       !activeRail &&
       next &&
-      (panelRef.current?.contains(active) ||
-        active === handleRef.current ||
-        desktopMenuFocused)
+      (panelRef.current?.contains(active) || active === handleRef.current)
     )
       mapButtonRef.current?.focus({ preventScroll: true });
     // An open sheet hides the level toggle.
@@ -191,7 +170,7 @@ export function AppShell({
   useLayoutEffect(() => {
     if (activeRail || !railReturnFocus.current) return;
     const { panel, target } = railReturnFocus.current;
-    // The report has no menu in the compact shell; fall back to the map.
+    // The host takes my record away with the width; fall back to the map.
     const menu =
       {
         ranking: rankingButtonRef,
@@ -257,9 +236,11 @@ export function AppShell({
       const menu =
         mobileList === 'ranking'
           ? rankingButtonRef
-          : mobileList === 'record'
-            ? recordButtonRef
-            : mapButtonRef;
+          : mobileList === 'report'
+            ? reportButtonRef
+            : mobileList === 'record'
+              ? recordButtonRef
+              : mapButtonRef;
       menu.current?.focus({ preventScroll: true });
     }
   }, [detail, mobileList, compact]);
@@ -289,12 +270,9 @@ export function AppShell({
     setMobileNotice(false);
     setRailSession({ panel, controller: new AbortController() });
   };
-  /** The report is not in the compact shell yet. */
-  const slotOf = (panel: RailPanelName) =>
-    compact && panel === 'report' ? undefined : railSlots[panel];
-  const activeContent = activeRail && slotOf(activeRail.panel);
+  const activeContent = activeRail && railSlots[activeRail.panel];
   const restorableRail =
-    lastPanel !== 'timeline' && slotOf(lastPanel) ? lastPanel : null;
+    lastPanel !== 'timeline' && railSlots[lastPanel] ? lastPanel : null;
   const collapse = () => {
     if (activeRail) {
       closeRail('menu');
@@ -370,9 +348,9 @@ export function AppShell({
           activePanel={mobileWorldcup ? 'timeline' : activePanel}
           onRanking={ranking ? () => openRail('ranking') : undefined}
           rankingButtonRef={rankingButtonRef}
-          onReport={slotOf('report') ? () => openRail('report') : undefined}
+          onReport={report ? () => openRail('report') : undefined}
           reportButtonRef={reportButtonRef}
-          onRecord={slotOf('record') ? () => openRail('record') : undefined}
+          onRecord={record ? () => openRail('record') : undefined}
           recordButtonRef={recordButtonRef}
           review={review}
           mapButtonRef={mapButtonRef}

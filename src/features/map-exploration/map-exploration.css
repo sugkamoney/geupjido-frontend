@@ -586,6 +586,14 @@
   .app-shell[data-sheet-full] .exploration-fixture-notice {
     visibility: hidden;
   }
+  .exploration-unknown-zone {
+    font: var(--type-paragraph-14);
+  }
+  .exploration-unknown-zone button {
+    min-height: var(--control-touch-target);
+    color: var(--text-brand);
+    font: var(--type-body-14-semibold);
+  }
   .shell-detail .exploration-data-note {
     color: var(--text-secondary);
     font: var(--type-paragraph-12);

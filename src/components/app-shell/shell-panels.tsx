@@ -228,15 +228,19 @@ export function DetailPanel({
         })}
       >
         <div className="shell-detail-summary">
+          {onShowOnMap && (
+            <button
+              type="button"
+              className="shell-show-on-map"
+              onClick={onShowOnMap}
+            >
+              지도에서 보기
+            </button>
+          )}
           {detail.summary ?? (
             <p className="shell-empty">권역 정보를 준비하고 있어요.</p>
           )}
           {detail.actions}
-          {onShowOnMap && (
-            <Button variant="Outline" className="w-full" onClick={onShowOnMap}>
-              지도에서 보기
-            </Button>
-          )}
         </div>
         <header className="shell-list-title">
           {detail.listTitle ?? (

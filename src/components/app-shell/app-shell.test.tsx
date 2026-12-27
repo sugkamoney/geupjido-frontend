@@ -326,7 +326,7 @@ describe('report shell', () => {
     expect(signals.report.at(-1)?.aborted).toBe(true);
   });
 
-  it('keeps the report menu out of the compact shell and closes it at the breakpoint', async () => {
+  it('closes the report at the breakpoint and moves the focus to its menu', async () => {
     const user = userEvent.setup();
     let change: (() => void) | undefined;
     const media = {
@@ -356,8 +356,7 @@ describe('report shell', () => {
       });
       expect(signals.report.at(-1)?.aborted).toBe(true);
       expect(screen.queryByRole('region', { name: '리포트 패널' })).toBeNull();
-      expect(screen.queryByRole('button', { name: /리포트/ })).toBeNull();
-      expect(screen.getByRole('button', { name: '지도' })).toHaveFocus();
+      expect(screen.getByRole('button', { name: '리포트' })).toHaveFocus();
       expect(screen.getByRole('button', { name: '랭킹' })).toBeEnabled();
     } finally {
       vi.unstubAllGlobals();
@@ -368,7 +367,7 @@ describe('report shell', () => {
     ['open', true],
     ['closed', false],
   ])(
-    'moves focus off the report menu itself at the breakpoint while %s',
+    'keeps the focus on the report menu at the breakpoint while %s',
     async (_state, open) => {
       const user = userEvent.setup();
       let change: (() => void) | undefined;
@@ -395,8 +394,10 @@ describe('report shell', () => {
           media.matches = true;
           change?.();
         });
-        expect(screen.queryByRole('button', { name: /리포트/ })).toBeNull();
-        expect(screen.getByRole('button', { name: '지도' })).toHaveFocus();
+        expect(
+          screen.queryByRole('region', { name: '리포트 패널' }),
+        ).toBeNull();
+        expect(report).toHaveFocus();
       } finally {
         vi.unstubAllGlobals();
       }
