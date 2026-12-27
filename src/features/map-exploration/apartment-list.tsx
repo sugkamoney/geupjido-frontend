@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { isCompactLayout } from '../../components/app-shell/use-shell-layout';
+import { currentLayout } from '../../components/app-shell/layout';
 import { formatArea, formatPrice } from './model';
 import type { Apartment } from './types';
 
@@ -34,7 +34,7 @@ export function ApartmentList({
         behavior: 'instant',
       });
     };
-    if (!fromList || isCompactLayout()) centerRow();
+    if (!fromList || currentLayout() === 'mobile') centerRow();
     let width = list.clientWidth;
     let height = list.clientHeight;
     const observer =
@@ -50,7 +50,7 @@ export function ApartmentList({
             height = nextHeight;
             // The mobile sheet resizes the list when it opens and closes. On
             // desktop only the notes above it do, so the place is kept.
-            if (wasHidden || isCompactLayout()) centerRow();
+            if (wasHidden || currentLayout() === 'mobile') centerRow();
           })
         : undefined;
     observer?.observe(list);

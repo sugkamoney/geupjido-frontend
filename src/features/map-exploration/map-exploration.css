@@ -206,24 +206,26 @@
   transform: translate(-50%, -50%);
   justify-content: center;
 }
-@media (hover: hover) and (min-width: 768px) {
-  .exploration-label:hover {
-    z-index: 5;
-  }
-  .exploration-label:not([data-selected='true']):hover
-    .exploration-label-house {
-    filter: drop-shadow(0 2px 2.5px rgb(16 18 22 / 32%));
-  }
-  .exploration-label:not([data-selected='true']):hover .exploration-dot {
-    transform: scale(1.25);
-  }
-  .exploration-pin:hover {
-    z-index: 6;
-  }
-  .exploration-pin:hover .exploration-pin-name {
-    display: block;
-    max-width: none;
-    border: 1px solid var(--action-primary);
+@media (hover: hover) {
+  :where(html[data-layout='tablet'], html[data-layout='desktop']) {
+    .exploration-label:hover {
+      z-index: 5;
+    }
+    .exploration-label:not([data-selected='true']):hover
+      .exploration-label-house {
+      filter: drop-shadow(0 2px 2.5px rgb(16 18 22 / 32%));
+    }
+    .exploration-label:not([data-selected='true']):hover .exploration-dot {
+      transform: scale(1.25);
+    }
+    .exploration-pin:hover {
+      z-index: 6;
+    }
+    .exploration-pin:hover .exploration-pin-name {
+      display: block;
+      max-width: none;
+      border: 1px solid var(--action-primary);
+    }
   }
 }
 .exploration-pin {
@@ -516,7 +518,12 @@
   text-align: left;
   cursor: pointer;
 }
-@media (max-width: 767px) {
+:where(html[data-layout='mobile']) {
+  /* The map reaches under the notch; its frame does not know of it. */
+  .exploration-fixture-notice,
+  .exploration-data-state {
+    margin-left: max(0px, calc(env(safe-area-inset-left, 0px) - 12px));
+  }
   .exploration-fixture-notice {
     top: 116px;
     padding: 4px 8px;
@@ -585,7 +592,7 @@
   pointer-events: auto;
 }
 
-@media (max-width: 767px) {
+:where(html[data-layout='mobile']) {
   .exploration-status-card-slot,
   .exploration-basis-slot {
     display: none;

@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   isNarrowDesktop,
   useNarrowDesktop,
-} from '../../components/app-shell/use-shell-layout';
+} from '../../components/app-shell/layout';
 import { mapStatusQueryOptions } from '../map-status/query';
 import type { MapStatus } from '../map-status/validation';
 import {

@@ -83,14 +83,19 @@ export function TimelinePanel({
 export function DetailPanel({
   detail,
   compact,
+  above = false,
   expanded,
   onExpandedChange,
+  onShowOnMap,
   onClose,
   closeRef,
   panelRef,
 }: {
   detail: ShellDetail;
   compact: boolean;
+  /** Over a list, which stays in its place under the dim. */
+  above?: boolean;
+  onShowOnMap?: () => void;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
   onClose: () => void;
@@ -105,6 +110,7 @@ export function DetailPanel({
       className="shell-detail"
       aria-labelledby="shell-detail-title"
       data-expanded={expanded}
+      data-above={above || undefined}
       data-layout-region
     >
       {compact && (
@@ -166,6 +172,11 @@ export function DetailPanel({
           )}
           {(!compact || expanded) && detail.expandedSummary}
           {detail.actions}
+          {onShowOnMap && (
+            <Button variant="Outline" className="w-full" onClick={onShowOnMap}>
+              지도에서 보기
+            </Button>
+          )}
         </div>
         {compact && !expanded && detail.collapsedSelection && (
           <div className="shell-detail-selection">
@@ -200,6 +211,7 @@ export function RailPanel({
   signal,
   onZoneSelected,
   compact,
+  inert,
   onClose,
 }: {
   id: string;
@@ -208,11 +220,13 @@ export function RailPanel({
   content: (context: RailPanelContext & RecordPanelContext) => ReactNode;
   signal: AbortSignal;
   onZoneSelected: () => void;
+  /** The screen of a tab: another tab replaces it, nothing closes it. */
   compact: boolean;
+  /** Under a sheet. */
+  inert: boolean;
   onClose: () => void;
 }) {
   const panelRef = useRef<HTMLElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
 
   useLayoutEffect(() => {
     const panel = panelRef.current;
@@ -221,15 +235,23 @@ export function RailPanel({
       panel.focus({ preventScroll: true });
       return;
     }
-
-    closeRef.current?.focus({ preventScroll: true });
     // Async slot content can remove a focused control without dispatching blur.
+    let last: Element | null = null;
+    const remember = (event: FocusEvent) => {
+      last = event.target as Element;
+    };
     const observer = new MutationObserver(() => {
+      if (!last || last.isConnected) return;
+      last = null;
       if (document.activeElement === document.body)
-        closeRef.current?.focus({ preventScroll: true });
+        panel.focus({ preventScroll: true });
     });
+    panel.addEventListener('focusin', remember);
     observer.observe(panel, { childList: true, subtree: true });
-    return () => observer.disconnect();
+    return () => {
+      panel.removeEventListener('focusin', remember);
+      observer.disconnect();
+    };
   }, [compact]);
 
   return (
@@ -239,47 +261,21 @@ export function RailPanel({
       tabIndex={-1}
       className={`shell-left-panel ${className}`}
       aria-label={label}
-      role={compact ? 'dialog' : undefined}
-      aria-modal={compact || undefined}
+      inert={inert}
       data-layout-region
       onKeyDown={(event) => {
         if (
+          compact ||
+          event.key !== 'Escape' ||
           event.defaultPrevented ||
           event.nativeEvent.isComposing ||
           event.nativeEvent.keyCode === 229
         )
           return;
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          onClose();
-        }
-        if (!compact || event.key !== 'Tab') return;
-        const controls = Array.from(
-          event.currentTarget.querySelectorAll<HTMLElement>(
-            'button, a[href], input, select, textarea, [tabindex]',
-          ),
-        ).filter(
-          (node) =>
-            node.tabIndex >= 0 &&
-            !node.matches(':disabled') &&
-            !node.closest('[hidden], [inert]') &&
-            (node.checkVisibility?.({ visibilityProperty: true }) ?? true),
-        );
-        const edge = event.shiftKey ? controls[0] : controls.at(-1);
-        if (document.activeElement !== edge) return;
         event.preventDefault();
-        (event.shiftKey ? controls.at(-1) : controls[0])?.focus();
+        onClose();
       }}
     >
-      {compact && (
-        <div className="shell-ranking-toolbar">
-          <CloseButton
-            ref={closeRef}
-            label={`${label} 닫기`}
-            onClick={onClose}
-          />
-        </div>
-      )}
       {content({ signal, onZoneSelected, onClose })}
     </section>
   );

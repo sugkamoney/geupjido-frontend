@@ -7,7 +7,8 @@ import {
 } from 'react';
 import { CloseButton, SearchField } from '../ui';
 import { LevelToggle } from './level-toggle';
-import { useNarrowDesktop } from './use-shell-layout';
+import { useBackLayer } from './back-layer';
+import { useNarrowDesktop } from './layout';
 import type { DisplayLevel, ShellSearch } from './types';
 
 /** Figma 1209:8989: a field under 200 wide shortens its placeholder. */
@@ -56,6 +57,7 @@ export function ShellSearchRow({
       suppressOpen.current = false;
     });
   };
+  useBackLayer(editing, close);
   const finishSelection = () => {
     onSelection();
     close();

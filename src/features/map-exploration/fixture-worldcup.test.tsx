@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -6,6 +7,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { stubViewport } from '../../test/viewport';
 import { ExplorationPage } from './exploration-page';
 import { FixtureMapAdapter } from './fixture-adapter';
 
@@ -60,4 +62,19 @@ it('plays the example worldcup without the server and links the own pick to its 
   fireEvent.click(screen.getByRole('button', { name: '청담만' }));
   expect(screen.getByText('나', { exact: true })).toBeVisible();
   expect(fetcher).not.toHaveBeenCalled();
+});
+
+it('closes the worldcup of a phone with the back button', async () => {
+  const settle = () =>
+    act(() => new Promise<void>((resolve) => setTimeout(resolve, 30)));
+  stubViewport(390, 844);
+  history.pushState({ spot: 'page' }, '');
+  render(<ExplorationPage adapter={new FixtureMapAdapter()} />);
+  fireEvent.click(screen.getByRole('button', { name: '월드컵' }));
+  expect(screen.getByRole('dialog')).toBeVisible();
+  await settle();
+  history.back();
+  await settle();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(history.state).toMatchObject({ spot: 'page' });
 });

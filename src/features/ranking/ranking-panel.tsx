@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { isCompactLayout } from '../../components/app-shell/use-shell-layout';
+import { currentLayout } from '../../components/app-shell/layout';
 import {
   Button,
   formatTier,
@@ -258,7 +258,7 @@ export function RankingPanel({
   const [keptTop, setKeptTop] = useState(0);
   const changeList = (next: RankingPanelQuery) => {
     const scroll = scrollRef.current;
-    if (scroll && isCompactLayout()) scroll.scrollTop = 0;
+    if (scroll && currentLayout() === 'mobile') scroll.scrollTop = 0;
     setKeptTop(scroll?.scrollTop ?? 0);
     onQueryChange(next);
   };

@@ -26,42 +26,48 @@
   --shell-search-x: calc(var(--shell-detail-x) + var(--shell-detail) + 8px);
 }
 /* Figma 1209:8504: 1440 up to the 1920 layout, then 1280. The range is also
-   in use-shell-layout.ts and ranking-panel.css. */
-@media (min-width: 1101px) and (max-width: 1919px) {
-  .app-shell {
-    --shell-panel: 340px;
-    --shell-detail: 320px;
-    --shell-search: 300px;
-    /* The design's widths. map-basis-slot.tsx raises them to the drawn ones. */
-    --shell-chip: 115px;
-    --shell-basis: 158px;
-  }
-  .app-shell[data-panel-open='true'] {
-    --shell-detail-x: calc(var(--shell-rail) + var(--shell-panel) + 16px);
-  }
-}
-@media (min-width: 1101px) and (max-width: 1439px) {
-  .app-shell {
-    --shell-panel: 320px;
-    --shell-detail: 300px;
-    --shell-search: 260px;
+   in layout.ts and ranking-panel.css. */
+@media (max-width: 1919px) {
+  :where(html[data-layout='desktop']) {
+    .app-shell {
+      --shell-panel: 340px;
+      --shell-detail: 320px;
+      --shell-search: 300px;
+      /* The design's widths. map-basis-slot.tsx raises them to the drawn ones. */
+      --shell-chip: 115px;
+      --shell-basis: 158px;
+    }
+    .app-shell[data-panel-open='true'] {
+      --shell-detail-x: calc(var(--shell-rail) + var(--shell-panel) + 16px);
+    }
   }
 }
-@media (min-width: 1101px) and (max-width: 1919px) {
-  .app-shell .shell-search-row {
-    /* Up to the chip: 8, chip, 16. */
-    --search-alone: calc(
-      100% - var(--shell-search-x) - var(--shell-chip) - 24px
-    );
-    /* Up to the switch beside it: the switch and another 8. */
-    --search-beside: calc(var(--search-alone) - var(--shell-basis) - 8px);
-    /* Under 160 the switch drops below the search (map-basis-placement.ts),
-       which then takes its room: the product is 0 or less from 160 up and
-       larger than any row below it. */
-    max-width: max(
-      var(--search-beside),
-      min(var(--search-alone), (160px - var(--search-beside)) * 9999)
-    );
+@media (max-width: 1439px) {
+  :where(html[data-layout='desktop']) {
+    .app-shell {
+      --shell-panel: 320px;
+      --shell-detail: 300px;
+      --shell-search: 260px;
+    }
+  }
+}
+@media (max-width: 1919px) {
+  :where(html[data-layout='desktop']) {
+    .app-shell .shell-search-row {
+      /* Up to the chip: 8, chip, 16. */
+      --search-alone: calc(
+        100% - var(--shell-search-x) - var(--shell-chip) - 24px
+      );
+      /* Up to the switch beside it: the switch and another 8. */
+      --search-beside: calc(var(--search-alone) - var(--shell-basis) - 8px);
+      /* Under 160 the switch drops below the search (map-basis-placement.ts),
+         which then takes its room: the product is 0 or less from 160 up and
+         larger than any row below it. */
+      max-width: max(
+        var(--search-beside),
+        min(var(--search-alone), (160px - var(--search-beside)) * 9999)
+      );
+    }
   }
 }
 .app-shell h2,
@@ -225,9 +231,11 @@
   flex-shrink: 0;
 }
 /* The 128 crop fits the 390 panel; narrower panels show the whole picture. */
-@media (min-width: 1101px) and (max-width: 1919px) {
-  .shell-timeline-intro > img {
-    height: auto;
+@media (max-width: 1919px) {
+  :where(html[data-layout='desktop']) {
+    .shell-timeline-intro > img {
+      height: auto;
+    }
   }
 }
 .shell-panel-handle {
@@ -417,17 +425,19 @@
   flex-direction: column;
 }
 /* A short field keeps readable results, clear of the vote button's 80 column. */
-@media (min-width: 1101px) and (max-width: 1919px) {
-  .shell-search-results {
-    width: min(
-      var(--shell-search),
-      calc(100vw - var(--shell-search-x) - 104px)
-    );
+@media (max-width: 1919px) {
+  :where(html[data-layout='desktop']) {
+    .shell-search-results {
+      width: min(
+        var(--shell-search),
+        calc(100vw - var(--shell-search-x) - 104px)
+      );
+    }
   }
 }
 /* Figma: level toggle 12 above zoom-in, fit 16 below zoom-out. Desktop only:
    compact hides the zoom controls and keeps the fit button in place. */
-@media (min-width: 768px) {
+:where(html[data-layout='tablet'], html[data-layout='desktop']) {
   .shell-map-controls > .shell-level-toggle + .shell-zoom-controls {
     margin-top: var(--space-12);
   }
@@ -490,7 +500,7 @@
   }
 }
 /* Review placement, awaiting the next design review; not a support minimum. */
-@media (min-width: 768px) and (max-width: 1100px) {
+:where(html[data-layout='tablet']) {
   /* Stops 8 left of the 40-wide map controls at right 16 so it never runs
      under them. */
   .shell-detail {
@@ -516,196 +526,6 @@
     z-index: 40;
   }
 }
-@media (max-width: 767px) {
-  .app-shell {
-    --shell-rail: 0px;
-    height: var(--shell-viewport-height, 100dvh);
-    top: var(--shell-viewport-top, 0px);
-  }
-  .shell-navigation {
-    inset: auto 0 0;
-    width: 100%;
-    padding: 4px 8px max(4px, env(safe-area-inset-bottom));
-    flex-direction: row;
-    background: var(--bg-surface);
-    border-right: 0;
-    border-top: var(--stroke-1) solid var(--border-default);
-  }
-  .shell-logo,
-  .shell-avatar {
-    display: none;
-  }
-  .shell-menu-items {
-    width: 100%;
-    flex-direction: row;
-  }
-  .shell-nav-item {
-    flex: 1;
-    min-width: 0;
-  }
-  .shell-search-row,
-  .app-shell[data-detail-open='true'] .shell-search-row {
-    left: 12px;
-    right: 12px;
-    top: max(12px, env(safe-area-inset-top));
-    max-width: none;
-    flex-direction: column;
-  }
-  .shell-search-input-row {
-    width: 100%;
-    min-width: 0;
-    padding-left: var(--space-8);
-    border-radius: var(--radius-12);
-    background: var(--bg-surface);
-    box-shadow: var(--shadow-float-2);
-  }
-  .shell-search-symbol {
-    width: 22px;
-    height: 24px;
-  }
-  .shell-search-input-row .ui-search-field {
-    width: 100%;
-    flex: 1;
-    min-width: 0;
-    box-shadow: none;
-  }
-  .shell-map-placeholder {
-    align-items: start;
-    padding-top: var(--space-16);
-  }
-  .shell-map-placeholder h1 {
-    font: var(--type-title-22);
-    margin-bottom: 4px;
-  }
-  .shell-map-placeholder p {
-    font: var(--type-caption-12-regular);
-  }
-  .shell-preview-actions {
-    margin-top: 8px;
-  }
-  .shell-preview-actions .ui-button {
-    width: auto;
-  }
-  .shell-detail {
-    top: auto;
-    bottom: calc(63px + env(safe-area-inset-bottom));
-    left: 0;
-    width: 100%;
-    height: min(42%, 340px);
-    border-radius: var(--radius-16) var(--radius-16) 0 0;
-  }
-  .shell-detail[data-expanded='true'] {
-    height: calc(100% - 190px - env(safe-area-inset-bottom));
-  }
-  .app-shell .shell-sheet-handle {
-    display: grid;
-    place-items: center;
-    width: 100%;
-    min-height: 44px;
-    flex-shrink: 0;
-    touch-action: none;
-  }
-  .shell-sheet-handle span {
-    width: 36px;
-    height: 4px;
-    border-radius: var(--radius-full);
-    background: var(--border-default);
-  }
-  .shell-detail-header {
-    padding-top: 0;
-  }
-  .shell-detail:not([data-expanded='true']) .shell-detail-summary {
-    max-height: none;
-    flex: 1;
-    overflow-y: auto;
-    border: 0;
-  }
-  .shell-detail:not([data-expanded='true']) .shell-list-title,
-  .shell-detail:not([data-expanded='true']) .shell-panel-list {
-    display: none;
-  }
-  .shell-detail[data-expanded='true'] .shell-detail-summary {
-    max-height: 55%;
-  }
-  .shell-map-controls {
-    bottom: calc(78px + env(safe-area-inset-bottom));
-  }
-  .app-shell[data-detail-open='true'] .shell-map-controls {
-    bottom: auto;
-    top: 130px;
-  }
-  .shell-zoom-controls {
-    display: none;
-  }
-  .shell-search-results {
-    width: 100%;
-  }
-  .shell-search-row:not([data-editing='true']) .shell-search-results {
-    display: none;
-  }
-  .app-shell .shell-search-row[data-editing='true'] {
-    inset: 0;
-    z-index: 50;
-    padding: max(12px, env(safe-area-inset-top)) 12px
-      max(12px, env(safe-area-inset-bottom));
-    background: var(--bg-surface);
-  }
-  .shell-search-row[data-editing='true'] .shell-search-input-row {
-    flex: none;
-  }
-  .shell-search-row[data-editing='true'] .shell-search-results {
-    position: relative;
-    top: auto;
-    flex: 1;
-    min-height: 0;
-    max-height: none;
-    box-shadow: none;
-  }
-  .shell-mobile-notice {
-    position: absolute;
-    z-index: 40;
-    left: 12px;
-    right: 12px;
-    bottom: calc(78px + env(safe-area-inset-bottom));
-    padding: var(--space-16);
-    background: var(--bg-surface);
-    border-radius: var(--radius-12);
-    box-shadow: var(--shadow-panel);
-    font: var(--type-paragraph-14);
-  }
-  .shell-mobile-notice button {
-    min-height: 44px;
-    color: var(--text-brand);
-  }
-}
-@media (max-width: 767px) and (max-height: 500px) {
-  .shell-detail,
-  .shell-detail[data-expanded='true'] {
-    height: calc(100% - 130px);
-    bottom: 62px;
-  }
-  .shell-detail-header {
-    max-height: 35%;
-  }
-  .app-shell .shell-sheet-handle {
-    min-height: 32px;
-  }
-}
-
-@media (max-width: 767px) and (max-height: 500px) {
-  .shell-detail[data-expanded='true'] {
-    height: calc(100% - 62px - env(safe-area-inset-bottom));
-  }
-  .shell-detail[data-expanded='true'] .shell-detail-body {
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) auto minmax(65px, 1fr);
-  }
-  .shell-detail[data-expanded='true'] .shell-detail-summary {
-    min-height: 0;
-    max-height: none;
-  }
-}
-
 .shell-nav-ranking {
   --shell-icon: url('/assets/icons/shell-ranking.svg');
 }
@@ -724,23 +544,4 @@
 .shell-record {
   overflow: auto;
   overscroll-behavior: contain;
-}
-.shell-ranking-toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  flex-shrink: 0;
-  justify-content: flex-end;
-  padding: max(var(--space-8), env(safe-area-inset-top)) var(--space-16) 0;
-  background: var(--bg-surface);
-}
-@media (max-width: 767px) {
-  .shell-ranking {
-    inset: 0;
-    z-index: 60;
-    width: 100%;
-    padding-bottom: env(safe-area-inset-bottom);
-    border: 0;
-  }
 }

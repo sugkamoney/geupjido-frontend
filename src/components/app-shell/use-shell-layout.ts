@@ -1,58 +1,5 @@
-import {
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useLayoutEffect,
-  useState,
-  useSyncExternalStore,
-  type RefObject,
-} from 'react';
+import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 import type { MapFrame, ShellPanelName } from './types';
-
-/** Mobile web shell (one-off check; components that re-render use the hook). */
-export const isCompactLayout = () =>
-  window.matchMedia?.('(max-width: 767px)').matches ?? false;
-
-export function useCompactLayout(onChange: (compact: boolean) => void) {
-  const [compact, setCompact] = useState(
-    () => window.matchMedia?.('(max-width: 767px)').matches ?? false,
-  );
-  const current = useRef(compact);
-  const notifyChange = useEffectEvent(onChange);
-  useEffect(() => {
-    const media = window.matchMedia?.('(max-width: 767px)');
-    if (!media) return;
-    const update = () => {
-      if (current.current === media.matches) return;
-      current.current = media.matches;
-      notifyChange(media.matches);
-      setCompact(media.matches);
-    };
-    media.addEventListener('change', update);
-    update();
-    return () => media.removeEventListener('change', update);
-  }, []);
-  return compact;
-}
-
-/**
- * Desktop widths that use the Figma 1440 · 1280 layout (1209:8504). The same
- * range sizes the panels in app-shell.css and ranking-panel.css. Below it the
- * undesigned 768–1100 review layout stays; the 1920 layout starts at 1920.
- */
-const narrowDesktop = '(min-width: 1101px) and (max-width: 1919px)';
-
-export const isNarrowDesktop = () =>
-  window.matchMedia?.(narrowDesktop).matches ?? false;
-
-const subscribeNarrowDesktop = (onChange: () => void) => {
-  const media = window.matchMedia?.(narrowDesktop);
-  media?.addEventListener('change', onChange);
-  return () => media?.removeEventListener('change', onChange);
-};
-
-export const useNarrowDesktop = () =>
-  useSyncExternalStore(subscribeNarrowDesktop, isNarrowDesktop);
 
 export function useShellViewport(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -86,6 +33,8 @@ export function useMapFrame(
   detailId: string | undefined,
   sheetExpanded: boolean,
   searchHasContent: boolean,
+  /** Another tab covers the map, which must be the same when it is back. */
+  covered: boolean,
 ) {
   const [frame, setFrame] = useState<MapFrame>({
     x: 0,
@@ -96,7 +45,7 @@ export function useMapFrame(
   useLayoutEffect(() => {
     const app = root.current;
     const mapNode = map.current;
-    if (!app || !mapNode || !window.ResizeObserver) return;
+    if (covered || !app || !mapNode || !window.ResizeObserver) return;
     const measure = () => {
       const bounds = mapNode.getBoundingClientRect();
       let left = bounds.left;
@@ -165,6 +114,7 @@ export function useMapFrame(
     detailId,
     sheetExpanded,
     searchHasContent,
+    covered,
   ]);
   return frame;
 }

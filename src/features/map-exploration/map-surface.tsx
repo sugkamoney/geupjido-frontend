@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { GradeChip } from '../../components/ui';
+import { currentLayout } from '../../components/app-shell/layout';
 import type { MapFrame } from '../../components/app-shell/types';
 import { MapStatusView } from './map-status';
 import { useMapBasis } from '../map-basis/context';
@@ -102,11 +103,7 @@ export function MapSurface({
     setHoverId(undefined);
   };
   const enter = (id: string, pointerType: string) => {
-    if (
-      pointerType !== 'mouse' ||
-      window.matchMedia?.('(max-width: 767px)').matches
-    )
-      return;
+    if (pointerType !== 'mouse' || currentLayout() === 'mobile') return;
     clearTimeout(timer.current);
     if (hoverCurrent.current) {
       hoverCurrent.current = id;

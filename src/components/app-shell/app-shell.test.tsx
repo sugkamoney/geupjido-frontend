@@ -213,48 +213,6 @@ describe('ranking shell', () => {
     expect(third?.aborted).toBe(true);
   });
 
-  it('blocks the background on mobile and restores focus after close or selection', async () => {
-    const user = userEvent.setup();
-    const signals: AbortSignal[] = [];
-    vi.stubGlobal('matchMedia', () => ({
-      matches: true,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
-    try {
-      render(<RankingHarness signals={signals} />);
-      const ranking = screen.getByRole('button', { name: '랭킹' });
-      const map = screen.getByText('검토 지도');
-      const search = screen.getByRole('searchbox');
-      await user.click(ranking);
-      const dialog = screen.getByRole('dialog', { name: '랭킹' });
-      expect(dialog).toHaveAttribute('aria-modal', 'true');
-      expect(map.closest('[inert]')).not.toBeNull();
-      expect(search.closest('[inert]')).not.toBeNull();
-      expect(ranking.closest('[inert]')).not.toBeNull();
-      expect(
-        within(dialog).getByRole('button', { name: '랭킹 닫기' }),
-      ).toHaveFocus();
-      await user.keyboard('{Shift>}{Tab}{/Shift}');
-      expect(
-        within(dialog).getByRole('button', { name: '권역 선택' }),
-      ).toHaveFocus();
-      await user.keyboard('{Escape}');
-      expect(signals[0]?.aborted).toBe(true);
-      expect(ranking).toHaveFocus();
-      await user.click(ranking);
-      await user.click(screen.getByRole('button', { name: '권역 선택' }));
-      expect(
-        screen.queryByRole('dialog', { name: '랭킹' }),
-      ).not.toBeInTheDocument();
-      expect(signals.at(-1)?.aborted).toBe(true);
-      expect(
-        screen.getByRole('button', { name: '권역 상세 닫기' }),
-      ).toHaveFocus();
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
   it('moves focus into the desktop ranking opened from the keyboard and closes with Escape', async () => {
     const user = userEvent.setup();
     const signals: AbortSignal[] = [];
@@ -269,49 +227,6 @@ describe('ranking shell', () => {
     ).not.toBeInTheDocument();
     expect(signals[0]?.aborted).toBe(true);
     expect(ranking).toHaveFocus();
-  });
-
-  it('restores mobile modal focus when a focused retry button disappears', async () => {
-    const user = userEvent.setup();
-    vi.stubGlobal('matchMedia', () => ({
-      matches: true,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
-    function RetryContent() {
-      const [loading, setLoading] = useState(false);
-      return loading ? (
-        <p role="status">조회 중</p>
-      ) : (
-        <button onClick={() => setLoading(true)}>다시 시도</button>
-      );
-    }
-    try {
-      render(
-        <AppShell
-          map={() => null}
-          ranking={() => <RetryContent />}
-          search={{ value: '', onValueChange: vi.fn() }}
-        />,
-      );
-      const ranking = screen.getByRole('button', { name: '랭킹' });
-      await user.click(ranking);
-      const dialog = screen.getByRole('dialog', { name: '랭킹' });
-      await user.tab();
-      expect(
-        within(dialog).getByRole('button', { name: '다시 시도' }),
-      ).toHaveFocus();
-      await user.keyboard('{Enter}');
-      expect(within(dialog).getByRole('status')).toHaveTextContent('조회 중');
-      expect(
-        within(dialog).getByRole('button', { name: '랭킹 닫기' }),
-      ).toHaveFocus();
-      await user.keyboard('{Escape}');
-      expect(dialog).not.toBeInTheDocument();
-      expect(ranking).toHaveFocus();
-    } finally {
-      vi.unstubAllGlobals();
-    }
   });
 
   it('invalidates a pending selection on breakpoint change and ignores its late callback', async () => {
@@ -351,7 +266,7 @@ describe('ranking shell', () => {
       expect(ranking).toHaveFocus();
       await user.click(ranking);
       act(() => previous?.onZoneSelected());
-      expect(screen.getByRole('dialog', { name: '랭킹' })).toBeVisible();
+      expect(screen.getByRole('region', { name: '랭킹' })).toBeVisible();
       expect(sessions.at(-1)?.signal.aborted).toBe(false);
     } finally {
       vi.unstubAllGlobals();

@@ -305,7 +305,18 @@
   text-align: center;
 }
 
-@media (max-width: 767px) {
+:where(html[data-layout='mobile']) {
+  /* The screen of a tab: its full width, the title 16 from the top. */
+  .ranking-panel {
+    max-width: none;
+    padding-top: 0;
+    border-right: 0;
+  }
+
+  .ranking-header {
+    padding-top: var(--space-16);
+  }
+
   @container (max-width: 350px) {
     .ranking-header,
     .ranking-scroll {
@@ -315,36 +326,38 @@
 }
 
 /* Figma 1209:8504: the 340 panel of 1440, then the 320 panel of 1280. */
-@media (min-width: 1101px) and (max-width: 1919px) {
-  /* The 328 retry button is wider than the panel's content. */
-  .ranking-status {
-    grid-template-columns: minmax(0, 1fr);
-  }
+@media (max-width: 1919px) {
+  :where(html[data-layout='desktop']) {
+    /* The 328 retry button is wider than the panel's content. */
+    .ranking-status {
+      grid-template-columns: minmax(0, 1fr);
+    }
 
-  .ranking-status > .ui-button {
-    max-width: 100%;
-  }
+    .ranking-status > .ui-button {
+      max-width: 100%;
+    }
 
-  .ranking-sorts {
-    gap: var(--space-4);
-  }
-
-  .ranking-sort {
-    padding-inline: var(--space-8);
-  }
-
-  .ranking-region-value,
-  .ranking-region select {
-    padding-inline-start: var(--space-8);
-  }
-
-  @container (max-width: 330px) {
     .ranking-sorts {
-      gap: 3px;
+      gap: var(--space-4);
     }
 
     .ranking-sort {
-      padding-inline: 6px;
+      padding-inline: var(--space-8);
+    }
+
+    .ranking-region-value,
+    .ranking-region select {
+      padding-inline-start: var(--space-8);
+    }
+
+    @container (max-width: 330px) {
+      .ranking-sorts {
+        gap: 3px;
+      }
+
+      .ranking-sort {
+        padding-inline: 6px;
+      }
     }
   }
 }
@@ -381,5 +394,20 @@
 @container ranking-desktop-scroll (width < 349px) {
   .ranking-sort {
     padding-inline: var(--space-8);
+  }
+}
+
+/* A phone on its side has room for one row under the header: all of it scrolls. */
+@media (max-height: 500px) {
+  :where(html[data-layout='mobile']) {
+    .ranking-panel {
+      height: auto;
+      min-height: 100%;
+    }
+
+    .ranking-scroll {
+      flex: none;
+      overflow: visible;
+    }
   }
 }

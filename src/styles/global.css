@@ -4,6 +4,7 @@
 @import '../app/design-system-page.css' layer(components);
 @import '../components/ui/ui.css' layer(components);
 @import '../components/app-shell/app-shell.css' layer(components);
+@import '../components/app-shell/app-shell-mobile.css' layer(components);
 @import '../features/map-exploration/map-exploration.css' layer(components);
 @import '../features/search/search.css' layer(components);
 @import '../features/worldcup/worldcup.css' layer(components);

@@ -16,7 +16,7 @@
 
 새 월드컵 IA(두 칸 모달, 10판 종료 화면, 30판·60판 결과, 누적 내 선택 지도, 권역별 개인 기록)는 범위에 넣었다(2026-12-19). 백엔드 계약은 확정됐고([IA 연동 안내](https://github.com/sugkamoney/geupjido-backend/blob/main/docs/architecture/worldcup-ia-frontend-handoff.md), [BE #217](https://github.com/sugkamoney/geupjido-backend/issues/217)) 12/24 디자인 핸드오프에 따라 1101px 이상의 새 창·처음 설명·10판 완료·알림·단지 비교 끝과 30판·60판 결과·공유, 내 선택 지도, 내 기록을 [요구사항](requirements.md)에 옮겼다. 1100px 이하는 기존 화면을 유지한다.
 
-태블릿·모바일의 새 월드컵 화면과 [공유하기], 링크 미리보기 이미지, 공개 주간 리포트, 지도 상태 카드·브랜드·모바일 레이아웃 개편은 범위 밖이다.
+태블릿·모바일의 새 월드컵 화면과 [공유하기](시안은 확정, [적용 시점](../../platform-support.md#화면-폭과-배치)), 링크 미리보기 이미지, 공개 주간 리포트, 지도 상태 카드·브랜드·모바일 레이아웃 개편은 범위 밖이다.
 
 - [요구사항](requirements.md), [인수 기준](acceptance-criteria.md), [결정](decisions.md)
 - [기술 구조·검증·배포 계약](../../../architecture/worldcup.md)

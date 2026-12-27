@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { isNarrowDesktop } from '../../components/app-shell/use-shell-layout';
+import { isNarrowDesktop } from '../../components/app-shell/layout';
 import { MapBasisSwitch, MapBasisToast } from '../map-basis/basis-switch';
 import type { MapBasis } from '../map-basis/model';
 import { statusChip } from './map-status-placement';

@@ -1,0 +1,302 @@
+/* The mobile shell: a tab bar at the bottom and sheets above it. The layout is
+   chosen in layout.ts. :where() adds no weight, so these rules win only by
+   coming after app-shell.css. */
+:where(html[data-layout='mobile']) {
+  .app-shell {
+    --shell-rail: 0px;
+    /* Figma Tab Bar: 58 above the home indicator, its top line included. */
+    --shell-tab-bar: calc(58px + env(safe-area-inset-bottom, 0px));
+    height: var(--shell-viewport-height, 100dvh);
+    top: var(--shell-viewport-top, 0px);
+  }
+  .shell-navigation {
+    inset: auto 0 0;
+    /* Above the sheets that stand on it, and their shadows. */
+    z-index: 38;
+    width: 100%;
+    height: var(--shell-tab-bar);
+    padding: 3px env(safe-area-inset-right, 0px)
+      env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    flex-direction: row;
+    background: var(--bg-surface);
+    border-right: 0;
+    border-top: var(--stroke-1) solid var(--border-default);
+  }
+  .shell-logo,
+  .shell-avatar {
+    display: none;
+  }
+  .shell-menu-items {
+    width: 100%;
+    flex-direction: row;
+    justify-content: space-around;
+    gap: 0;
+  }
+  .shell-nav-item {
+    height: 54px;
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+  .shell-nav-item[aria-current='page'] {
+    background: var(--bg-selected-subtle);
+    color: var(--action-primary-hover);
+    font: var(--type-caption-11-bold);
+  }
+  .shell-search-row,
+  .app-shell[data-detail-open='true'] .shell-search-row {
+    left: max(12px, env(safe-area-inset-left, 0px));
+    right: max(12px, env(safe-area-inset-right, 0px));
+    top: max(12px, env(safe-area-inset-top));
+    max-width: none;
+    flex-direction: column;
+  }
+  .shell-search-input-row {
+    width: 100%;
+    min-width: 0;
+    padding-left: var(--space-8);
+    border-radius: var(--radius-12);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-float-2);
+  }
+  .shell-search-symbol {
+    width: 22px;
+    height: 24px;
+  }
+  .shell-search-input-row .ui-search-field {
+    width: 100%;
+    flex: 1;
+    min-width: 0;
+    box-shadow: none;
+  }
+  .shell-map-placeholder {
+    align-items: start;
+    padding-top: var(--space-16);
+  }
+  .shell-map-placeholder h1 {
+    font: var(--type-title-22);
+    margin-bottom: 4px;
+  }
+  .shell-map-placeholder p {
+    font: var(--type-caption-12-regular);
+  }
+  .shell-preview-actions {
+    margin-top: 8px;
+  }
+  .shell-preview-actions .ui-button {
+    width: auto;
+  }
+  .shell-detail {
+    top: auto;
+    bottom: var(--shell-tab-bar);
+    left: 0;
+    width: 100%;
+    padding-inline: env(safe-area-inset-left, 0px)
+      env(safe-area-inset-right, 0px);
+    height: min(42%, 340px);
+    border-radius: var(--radius-16) var(--radius-16) 0 0;
+    box-shadow: var(--shadow-sheet);
+  }
+  .shell-detail[data-expanded='true'] {
+    height: calc(100% - 127px - var(--shell-tab-bar));
+  }
+  .app-shell .shell-sheet-handle {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-height: 44px;
+    flex-shrink: 0;
+    touch-action: none;
+  }
+  .shell-sheet-handle span {
+    width: 36px;
+    height: 4px;
+    border-radius: var(--radius-full);
+    background: var(--border-default);
+  }
+  .shell-detail-header {
+    padding-top: 0;
+  }
+  .shell-detail:not([data-expanded='true']) .shell-detail-summary {
+    max-height: none;
+    flex: 1;
+    overflow-y: auto;
+    border: 0;
+  }
+  .shell-detail:not([data-expanded='true']) .shell-list-title,
+  .shell-detail:not([data-expanded='true']) .shell-panel-list {
+    display: none;
+  }
+  .shell-detail[data-expanded='true'] .shell-detail-summary {
+    max-height: 55%;
+  }
+  .shell-map-controls {
+    right: max(16px, env(safe-area-inset-right, 0px));
+    bottom: calc(var(--shell-tab-bar) + 16px);
+  }
+  .app-shell[data-detail-open='true'] .shell-map-controls {
+    bottom: auto;
+    top: 130px;
+  }
+  .shell-zoom-controls {
+    display: none;
+  }
+  .shell-search-results {
+    width: 100%;
+  }
+  .shell-search-row:not([data-editing='true']) .shell-search-results {
+    display: none;
+  }
+  .app-shell .shell-search-row[data-editing='true'] {
+    inset: 0;
+    z-index: 50;
+    padding: max(12px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right, 0px))
+      max(12px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left, 0px));
+    background: var(--bg-surface);
+  }
+  .shell-search-row[data-editing='true'] .shell-search-input-row {
+    flex: none;
+  }
+  .shell-search-row[data-editing='true'] .shell-search-results {
+    position: relative;
+    top: auto;
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    box-shadow: none;
+  }
+  .shell-mobile-notice {
+    position: absolute;
+    z-index: 40;
+    left: max(12px, env(safe-area-inset-left, 0px));
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(var(--shell-tab-bar) + 16px);
+    padding: var(--space-16);
+    background: var(--bg-surface);
+    border-radius: var(--radius-12);
+    box-shadow: var(--shadow-panel);
+    font: var(--type-paragraph-14);
+  }
+  .shell-mobile-notice button {
+    min-height: 44px;
+    color: var(--text-brand);
+  }
+  /* The screen of a tab. */
+  .shell-ranking {
+    inset: 0 0 var(--shell-tab-bar);
+    z-index: 35;
+    width: 100%;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0
+      env(safe-area-inset-left, 0px);
+    border: 0;
+  }
+  /* A sheet above it leaves the tab bar in use. */
+  .shell-dim {
+    position: absolute;
+    inset: 0 0 var(--shell-tab-bar);
+    z-index: 36;
+    background: var(--bg-dim);
+  }
+  .shell-detail[data-above] {
+    z-index: 37;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .shell-dim {
+      animation: sheet-dim 0.2s;
+    }
+    .shell-detail[data-above] {
+      animation: sheet-rise 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+  }
+}
+@keyframes sheet-dim {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet-rise {
+  from {
+    transform: translateY(40%);
+    opacity: 0.6;
+  }
+}
+/* bottom-sheet.tsx: over the whole screen, the tab bar as well. */
+.bottom-sheet {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text-primary);
+  overflow: hidden;
+}
+.bottom-sheet::backdrop {
+  background: var(--bg-dim);
+}
+.bottom-sheet-panel {
+  position: absolute;
+  inset: auto 0 0;
+  max-height: calc(100% - env(safe-area-inset-top, 0px));
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-16) var(--radius-16) 0 0;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sheet);
+}
+.bottom-sheet-grabber {
+  position: sticky;
+  top: 0;
+  display: grid;
+  place-items: center;
+  height: 20px;
+  background: var(--bg-surface);
+  touch-action: none;
+}
+.bottom-sheet-grabber span {
+  width: 36px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--text-tertiary);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bottom-sheet::backdrop {
+    animation: sheet-dim 0.2s;
+  }
+  .bottom-sheet-panel {
+    animation: sheet-rise 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+/* A phone on its side, or with little room left. */
+@media (max-height: 500px) {
+  :where(html[data-layout='mobile']) {
+    .shell-detail,
+    .shell-detail[data-expanded='true'] {
+      height: calc(100% - 130px);
+    }
+    .shell-detail-header {
+      max-height: 35%;
+    }
+    .app-shell .shell-sheet-handle {
+      min-height: 32px;
+    }
+    .shell-detail[data-expanded='true'] {
+      height: calc(100% - var(--shell-tab-bar));
+    }
+    .shell-detail[data-expanded='true'] .shell-detail-body {
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto minmax(65px, 1fr);
+    }
+    .shell-detail[data-expanded='true'] .shell-detail-summary {
+      min-height: 0;
+      max-height: none;
+    }
+  }
+}
