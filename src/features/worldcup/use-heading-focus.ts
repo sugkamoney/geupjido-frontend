@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
 /**
  * Moves focus to the heading on entry, or when the focused action was disabled
@@ -25,4 +25,14 @@ export function useHeadingFocus(
     entered.current = true;
     if (!valid) node.focus({ preventScroll: true });
   }, [root, screen]);
+}
+/**
+ * Shows a new screen of the phone from its top. The button that led to it may
+ * have been at the end of a scrolled page.
+ */
+export function useFromTop(screen?: string | number) {
+  useLayoutEffect(() => {
+    const page = document.querySelector('.wcm-page');
+    if (page) page.scrollTop = 0;
+  }, [screen]);
 }

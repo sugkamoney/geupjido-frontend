@@ -1,10 +1,11 @@
 import { useRef } from 'react';
 import type { Zone } from '../../map-exploration/types';
 import { outsideOfDay } from '../flow';
+import { ShareButton } from '../results/share-button';
 import type { WorldcupSource } from '../source';
 import { Track } from '../track';
 import type { WorldcupPlay } from '../use-live-worldcup';
-import { useHeadingFocus } from '../use-heading-focus';
+import { useFromTop, useHeadingFocus } from '../use-heading-focus';
 import { useTrackResults } from '../use-track-results';
 import { PlayMain, PlayStatus } from '../window/play-view';
 import { SetCells } from '../window/progress-rail';
@@ -34,6 +35,8 @@ export function WorldcupScreen({
   const { done, phase } = view;
   const results = useTrackResults(source.api, done, view.date);
   useHeadingFocus(root, `${phase}:${view.match?.id}`);
+  // Not between the matches, where the visitor scrolled to what is needed.
+  useFromTop(view.end);
   return (
     <section
       ref={root}
@@ -67,6 +70,7 @@ export function WorldcupScreen({
           play={play}
           source={source}
           Card={MobileCard}
+          Share={ShareButton}
           onClose={onClose}
         />
       </div>

@@ -8,19 +8,26 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fixtures } from '../../map-exploration/fixtures';
 import { match, play } from '../play-test-data';
-import { fixtureWorldcupSource } from '../source';
+import { createFixtureWorldcupSource, fixtureWorldcupSource } from '../source';
 import type { WorldcupPlay } from '../use-live-worldcup';
 import { WorldcupScreen } from './worldcup-screen';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const zone = fixtures.zones[0]!;
-const show = (value: WorldcupPlay, scoped = false) => {
+const show = (
+  value: WorldcupPlay,
+  scoped = false,
+  source = fixtureWorldcupSource,
+) => {
   const onClose = vi.fn();
   render(
     <WorldcupScreen
       play={value}
-      source={fixtureWorldcupSource}
+      source={source}
       zone={scoped ? zone : undefined}
       onClose={onClose}
     />,
@@ -248,4 +255,45 @@ it('leaves the focus on a tab the visitor has moved to', () => {
   tab.focus();
   rerender(at(play({ ...match(6) })));
   expect(tab).toHaveFocus();
+});
+
+it('opens a finished set and a result from the top', async () => {
+  const value = play({ done: 59 });
+  const { rerender } = render(
+    <WorldcupScreen
+      play={value}
+      source={fixtureWorldcupSource}
+      onClose={vi.fn()}
+    />,
+  );
+  const page = document.querySelector('.wcm-page')!;
+  page.scrollTop = 120;
+  rerender(
+    <WorldcupScreen
+      play={play({ done: 60, phase: 'end', end: 'sixty', date: '2026-11-20' })}
+      source={fixtureWorldcupSource}
+      onClose={vi.fn()}
+    />,
+  );
+  expect(page.scrollTop).toBe(0);
+  page.scrollTop = 120;
+  fireEvent.click(button('내 급지 감각 보기'));
+  expect(page.scrollTop).toBe(0);
+  await act(async () => {});
+});
+
+it('shares the result of sixty rounds after its card', async () => {
+  vi.stubGlobal('navigator', { share: vi.fn() });
+  show(
+    play({ done: 60, phase: 'end', end: 'sixty', date: '2026-11-20' }),
+    false,
+    createFixtureWorldcupSource('r60'),
+  );
+  await screen.findByRole('button', { name: '공유하기' });
+  const card = document.querySelector('.wcr-card')!;
+  expect(card.compareDocumentPosition(button('공유하기'))).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+  expect(screen.queryByRole('button', { name: '이미지 저장' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '내 선택 지도' })).toBeNull();
 });

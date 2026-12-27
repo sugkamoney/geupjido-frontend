@@ -87,6 +87,13 @@ it('explains itself in the three steps of the window, once', async () => {
   await open('mixed', { introduction: true });
   expect(cards()).toHaveLength(2);
 });
+it('shows every step from its title', async () => {
+  await open('mixed', { introduction: true });
+  const page = document.querySelector('.wcm-page')!;
+  page.scrollTop = 90;
+  fireEvent.click(button('다음'));
+  expect(page.scrollTop).toBe(0);
+});
 it('stops after ten rounds and only passes a notice after twenty', async () => {
   await open('end10');
   await pick();

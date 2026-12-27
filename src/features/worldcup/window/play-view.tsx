@@ -1,7 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
 import { Button, useDelayedFlag } from '../../../components/ui';
 import { objectParticle } from '../model';
-import { SixtyEnd } from '../results/sixty-result';
+import { SixtyEnd, type ShareSlot } from '../results/sixty-result';
 import { ThirtyEnd } from '../results/thirty-result';
 import type { WorldcupSource } from '../source';
 import {
@@ -28,12 +28,14 @@ export function PlayMain({
   play,
   source,
   Card,
+  Share,
   onClose,
   onMap,
 }: PlayView & {
   play: WorldcupPlay;
   source: WorldcupSource;
   Card?: ComponentType<CardProps>;
+  Share?: ShareSlot;
   onClose: () => void;
   /** Opens the selection map. Without it the result has no way there. */
   onMap?: () => void;
@@ -60,6 +62,7 @@ export function PlayMain({
         source={source}
         date={view.date!}
         play={play}
+        Share={Share}
         onMap={onMap}
       />
     );

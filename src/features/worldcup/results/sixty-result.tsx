@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ComponentType } from 'react';
 import type { SixtyResult } from '../api/contracts';
 import type { WorldcupSource } from '../source';
 import type { WorldcupPlay } from '../use-live-worldcup';
@@ -75,13 +75,20 @@ export function SixtyResultCard({
     </div>
   );
 }
+/** What shares the result below its card, instead of the links above it. */
+export type ShareSlot = ComponentType<{
+  result: SixtyResult;
+  say: (text: string) => void;
+}>;
 function SixtyScreen({
   source,
   play,
+  Share,
   onMap,
 }: {
   source: WorldcupSource;
   play: WorldcupPlay;
+  Share?: ShareSlot;
   onMap?: () => void;
 }) {
   const { api, seen } = source;
@@ -107,8 +114,9 @@ function SixtyScreen({
     >
       {value && (
         <>
-          <ShareActions result={value} say={play.say} />
+          {!Share && <ShareActions result={value} say={play.say} />}
           <SixtyResultCard result={value} />
+          {Share && <Share result={value} say={play.say} />}
         </>
       )}
       {onMap && (
@@ -124,18 +132,20 @@ export function SixtyEnd({
   source,
   date,
   play,
+  Share,
   onMap,
 }: {
   source: WorldcupSource;
   /** The day that has its sixty rounds. */
   date: string;
   play: WorldcupPlay;
+  Share?: ShareSlot;
   /** Opens the selection map. */
   onMap?: () => void;
 }) {
   const [opened, setOpened] = useState(() => source.seen.has('sixty', date));
   return opened ? (
-    <SixtyScreen source={source} play={play} onMap={onMap} />
+    <SixtyScreen source={source} play={play} Share={Share} onMap={onMap} />
   ) : (
     <SixtyBurst onNext={() => setOpened(true)} />
   );

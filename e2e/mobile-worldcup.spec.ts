@@ -171,3 +171,123 @@ test('ends a zone comparison on the sheet of the zone', async ({ page }) => {
   ).toBeVisible();
   await expect(tab(page, '지도')).toHaveAttribute('aria-current', 'page');
 });
+test('explains itself in the three steps of the design', async ({ page }) => {
+  await page.goto('/worldcup?scenario=me');
+  await tab(page, '월드컵').tap();
+  await expectBox(page, '#worldcup-title', [16, 16, 358, 60]);
+  await expectBox(page, '.wcw-intro-body', [16, 88, 358, 44]);
+  await expectBox(page, '.wcm .wcw-button', [16, 844 - 58 - 16 - 48, 358, 48]);
+  await page.getByRole('button', { name: '다음' }).tap();
+  await expectBox(page, '.wcw-example', [25, null, 152, 152]);
+  await expectBox(page, '.wcw-example', [213, null, 152, 152], 1);
+  await page.getByRole('button', { name: '다음' }).tap();
+  await expectBox(page, '.wcw-type', [25, null, 340, 211]);
+  await page.getByRole('button', { name: '10판 시작하기' }).tap();
+  await expect(page.locator('.wcm-card')).toHaveCount(2);
+});
+test('stops after ten rounds and passes a notice after twenty', async ({
+  page,
+}) => {
+  await open(page, 'end10');
+  await page.locator('.wcm-card').first().tap();
+  await expect(page.getByRole('heading', { name: '10판 완료!' })).toBeVisible();
+  await expectBox(page, '.wcw-end-title', [16, 348, 358, 36]);
+  await expectBox(page, '.wcw-countdown-bar', [16, 598, 358, 8]);
+
+  await open(page, 'end20');
+  await page.locator('.wcm-card').first().tap();
+  const notice = page.locator('.wcw-toast > div');
+  await expect(notice).toContainText('20판 완료!');
+  const { y, height } = (await notice.boundingBox())!;
+  expect(y + height).toBeLessThanOrEqual(52);
+});
+for (const scenario of [
+  'r30',
+  'r30-few',
+  'r30-skipped',
+  'r60-early',
+  'r60-metro-area',
+  'none',
+])
+  test(`shows all of the ${scenario} result and its button`, async ({
+    page,
+  }) => {
+    await page.goto(`/worldcup?scenario=${scenario}`);
+    await tab(page, '월드컵').tap();
+    await passIntroduction(page);
+    const card = page.locator('.wcr-card');
+    await expect(card).toBeVisible();
+    const sixty = !scenario.startsWith('r30');
+    await expectBox(page, '.wcr-card', [16, sixty ? 258 : 238, 358, null]);
+    const cut = () =>
+      page.evaluate(() =>
+        Array.from(
+          document.querySelectorAll('.wcr-card, .wcr-card :is(h3, p, dd)'),
+        )
+          .filter(
+            (node) =>
+              node.scrollWidth > node.clientWidth + 1 ||
+              node.scrollHeight > node.clientHeight + 1,
+          )
+          .map((node) => node.className || node.tagName),
+      );
+    const last = page.locator('.wcm .wcw-button, .wcr-share').last();
+    await expectBox(page, '.wcm .wcw-button, .wcr-share', [16, 722, 358, 48]);
+    expect(await cut()).toEqual([]);
+    if (sixty) {
+      const places = await page
+        .locator('.wcr-stats > div')
+        .evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const { x, y } = node.getBoundingClientRect();
+            return [Math.round(x), Math.round(y)];
+          }),
+        );
+      expect(new Set(places.map(([x]) => x)).size).toBe(2);
+      expect(new Set(places.map(([, y]) => y)).size).toBe(2);
+    }
+    // On a low screen the button moves down with the card.
+    await page.setViewportSize({ width: 360, height: 640 });
+    expect(await cut()).toEqual([]);
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    const end = (await card.boundingBox())!;
+    expect((await last.boundingBox())!.y).toBeGreaterThanOrEqual(
+      end.y + end.height,
+    );
+  });
+test('shares the result of sixty rounds from the sheet of the phone', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const shared: unknown[] = [];
+    Object.assign(window, { shared });
+    navigator.canShare = () => true;
+    navigator.share = (data) => {
+      shared.push({
+        title: data?.title,
+        url: data?.url,
+        files: data?.files?.map(({ name }) => name),
+      });
+      return Promise.resolve();
+    };
+  });
+  await page.goto('/worldcup?scenario=r60');
+  // The image is drawn before the press.
+  await tab(page, '월드컵').tap();
+  await passIntroduction(page);
+  await expectBox(page, '.wcm .wcw-button', [16, 722, 358, 48]);
+  await expect(page.getByRole('button', { name: '내 선택 지도' })).toHaveCount(
+    0,
+  );
+  const last = () =>
+    page.evaluate(() => (window as unknown as { shared: unknown[] }).shared);
+  await expect(async () => {
+    await page.getByRole('button', { name: '공유하기' }).tap();
+    expect((await last()).at(-1)).toEqual({
+      title: '민심급지도',
+      url: `${new URL(page.url()).origin}/?worldcup=start`,
+      files: ['minsim-60-result.png'],
+    });
+  }).toPass();
+});

@@ -373,6 +373,8 @@
 .wcm .wcw-intro > div:nth-child(2) {
   display: grid;
   flex: 1 0 auto;
+  /* Not as wide as the picture, which may reach into the margins. */
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 24px 0;
 }
@@ -476,7 +478,6 @@
 }
 @media (max-width: 359px) {
   .wcm .wcw-intro > div:nth-child(2) > * {
-    margin: 0 -26px;
     transform: scale(0.84);
   }
 }
@@ -638,8 +639,20 @@
 .wcm .wcr-sixty > .wcr-stats > :nth-child(odd) {
   border-left: 0;
 }
+/* Without a share sheet: the two buttons of the window, in the same place. */
+.wcm .wcr-share-fallback {
+  margin-top: auto;
+}
 .wcm .wcr-share {
   position: static;
+  gap: 8px;
+}
+.wcm .wcr-share > button {
+  flex: 1;
+  justify-content: center;
+  height: 48px;
+  background: var(--bg-subtle);
+  font: var(--type-body-15-semibold);
 }
 
 /* A note below the button would be out of sight, so it takes the place of the
@@ -667,12 +680,30 @@
   .wcm .wcw-button {
     margin-top: 8px;
   }
+  .wcm .wcw-countdown {
+    margin-top: 100px;
+  }
   .wcm .wcw-message {
     min-height: 316px;
     margin-top: 12px;
   }
   .wcm-page {
     padding-bottom: 8px;
+  }
+}
+/* A phone on its side: the words come before the pictures. */
+@media (max-height: 500px) {
+  .wcm .wcw-set-art,
+  .wcm .wcw-party-art,
+  .wcm .wcw-set-house,
+  .wcm .wcw-party-house {
+    display: none;
+  }
+  .wcm .wcw-main > .wcw-end-title {
+    margin-top: 0;
+  }
+  .wcm .wcw-countdown {
+    margin-top: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

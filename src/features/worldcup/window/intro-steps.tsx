@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useFromTop } from '../use-heading-focus';
 import { House } from './house';
 import { MapArt } from './art';
 import { WindowButton } from './window-button';
@@ -102,6 +103,7 @@ export function IntroSteps({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState(0);
   const { title, body, art } = STEPS[step]!;
   const last = step === STEPS.length - 1;
+  useFromTop(step);
   return (
     <div className="wcw-intro">
       <div aria-live="polite">

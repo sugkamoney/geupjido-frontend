@@ -3,7 +3,7 @@ import type { SixtyResult } from '../api/contracts';
 import { worldcupStartUrl } from '../start-link';
 import { drawShareImage } from './share-image';
 
-const FILE_NAME = 'minsim-60-result.png';
+export const FILE_NAME = 'minsim-60-result.png';
 
 function download(blob: Blob) {
   const url = URL.createObjectURL(blob);
