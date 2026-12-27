@@ -88,8 +88,6 @@ export function AppShell({
     };
     activeRail.controller.abort();
     setRailSession(null);
-    // The map has the sheet at its first height.
-    if (detailAbove) setSheetExpanded(false);
   };
   useLayoutEffect(() => () => activeRail?.controller.abort(), [activeRail]);
   const [localLevel, setLevel] = useState<DisplayLevel>('zone');
@@ -276,7 +274,7 @@ export function AppShell({
       return;
     }
     // Switching panels cancels the previous panel's in-flight work.
-    closeRail();
+    activeRail?.controller.abort();
     setLastPanel(panel);
     setTimelineOpen(false);
     setMobileNotice(false);
@@ -300,6 +298,7 @@ export function AppShell({
   const openMap = () => {
     if (mobileWorldcup) worldcupTab?.onClose();
     else if (compact && !activeRail) closeTopLayer();
+    if (detailAbove) setSheetExpanded(false);
     closeRail();
     setTimelineOpen(false);
     setMobileNotice(false);

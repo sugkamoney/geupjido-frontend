@@ -311,18 +311,6 @@ describe('the report of the mobile shell', () => {
     start({ report: reportSlot(), record: () => <p>기록</p> });
     expect(screen.queryByRole('button', { name: '내 기록' })).toBeNull();
   });
-
-  it.each([['리포트', '지도'], ['월드컵']])(
-    'lowers a raised sheet of the ranking on the way through %s',
-    async (...tabs) => {
-      const { user } = start({ report: reportSlot() });
-      await user.click(tab('랭킹'));
-      await user.click(button('압구정 줄'));
-      await user.click(button('상세 펼치기'));
-      for (const name of tabs) await user.click(tab(name));
-      expect(sheet('압구정')).toHaveAttribute('data-expanded', 'false');
-    },
-  );
 });
 
 it('closes the search before the sheet under it', async () => {

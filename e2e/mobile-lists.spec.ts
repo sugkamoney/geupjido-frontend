@@ -348,6 +348,8 @@ test('has no way to the map in a sheet that the map opened', async ({
 });
 
 test('offers a zone that the map no longer has once more', async ({ page }) => {
+  // On its side the sheet is 182 high: the failure is the first thing in it.
+  await page.setViewportSize({ width: 863, height: 360 });
   await openReport(page);
   let gone = true;
   await page.route('**/api/v1/map/zones/zone-a', (route) =>
@@ -359,9 +361,8 @@ test('offers a zone that the map no longer has once more', async ({ page }) => {
   await expect(sheet(page)).toBeVisible();
   await expect(
     sheet(page).getByText('권역 정보를 불러오지 못했어요.'),
-  ).toBeInViewport({
-    ratio: 1,
-  });
+  ).toBeInViewport({ ratio: 1 });
+  await expect(sheet(page).getByText(/준비하고 있어요/)).toHaveCount(0);
   await expect(showOnMap(page)).toHaveCount(0);
   const retry = sheet(page).getByRole('button', { name: '다시 불러오기' });
   await expect(retry).toBeInViewport({ ratio: 1 });

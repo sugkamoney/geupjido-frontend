@@ -290,10 +290,7 @@ export function RankingPanel({
       className="ranking-panel"
       aria-label="랭킹"
       data-scrolled={scrolled || undefined}
-      onScroll={(event) => {
-        if (event.target === event.currentTarget)
-          setScrolled(event.currentTarget.scrollTop > 0);
-      }}
+      onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 0)}
     >
       <div className="ranking-header">
         <div className="ranking-heading">

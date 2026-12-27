@@ -134,10 +134,7 @@ export function WeeklyReportPanel({
       aria-labelledby={titleId}
       className="weekly-report"
       data-scrolled={scrolled || undefined}
-      onScroll={(event) => {
-        if (event.target === event.currentTarget)
-          setScrolled(event.currentTarget.scrollTop > 0);
-      }}
+      onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 0)}
     >
       <header className="weekly-report__header">
         <div className="weekly-report__title">

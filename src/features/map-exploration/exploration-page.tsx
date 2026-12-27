@@ -376,6 +376,18 @@ export function ExplorationPage({
     ],
     apartments: [...allApartments.values()],
   };
+  const unknownZone = (
+    <div className="exploration-unknown-zone" role="status">
+      {detail.failed ? (
+        <>
+          <p>권역 정보를 불러오지 못했어요.</p>
+          <button onClick={detail.retry}>다시 불러오기</button>
+        </>
+      ) : (
+        '권역 정보를 불러오고 있어요.'
+      )}
+    </div>
+  );
   return (
     <>
       <AppShell
@@ -468,18 +480,14 @@ export function ExplorationPage({
                   id: zoneId,
                   title: '권역 정보',
                   location: '',
-                  content: (
-                    <div role="status">
-                      {detail.failed ? (
-                        <>
-                          <p>권역 정보를 불러오지 못했어요.</p>
-                          <button onClick={detail.retry}>다시 불러오기</button>
-                        </>
-                      ) : (
-                        '권역 정보를 불러오고 있어요.'
-                      )}
-                    </div>
-                  ),
+                  // Nothing else is known, so a sheet starts with the notice.
+                  ...(mobile
+                    ? {
+                        summary: unknownZone,
+                        listTitle: <></>,
+                        content: null,
+                      }
+                    : { content: unknownZone }),
                 }
               : undefined
         }

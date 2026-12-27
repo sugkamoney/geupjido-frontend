@@ -385,6 +385,8 @@
     padding-top: 0;
     overflow: hidden auto;
     overscroll-behavior: contain;
+    /* What gets the focus stops under the title. */
+    scroll-padding-top: 54px;
     border-right: 0;
   }
 
