@@ -297,6 +297,21 @@ describe('the report of the mobile shell', () => {
     expect(button('리포트 줄')).toHaveFocus();
   });
 
+  it.each([[['지도']], [['랭킹', '지도']]])(
+    'leaves a raised sheet at its first height on the way over %s',
+    async (tabs) => {
+      const { user } = start({ report: reportSlot() });
+      await user.click(button('지도 표지'));
+      await user.click(tab('리포트'));
+      await user.click(button('리포트 줄'));
+      await user.click(button('상세 펼치기'));
+      expect(sheet('지도 권역')).toHaveAttribute('data-expanded', 'true');
+      for (const name of tabs) await user.click(tab(name));
+      expect(report()).toBeNull();
+      expect(sheet('지도 권역')).toHaveAttribute('data-expanded', 'false');
+    },
+  );
+
   it('gives the focus to its tab when the row went away', async () => {
     const { user } = start({ report: reportSlot() });
     await user.click(button('지도 표지'));
