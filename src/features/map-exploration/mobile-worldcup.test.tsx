@@ -123,7 +123,10 @@ it('only says so when the zone has a single complex', async () => {
   expect(question()).toBeNull();
   expect(sheet()).toBeVisible();
 });
-it('leaves the ranking behind when it opens from the sheet above it', () => {
+it.each([
+  ['its button', () => screen.getByRole('button', { name: '비교하기' })],
+  ['its tab', () => tab('월드컵')],
+])('leaves the ranking and a raised sheet behind for %s', (_, opener) => {
   function Page() {
     const [zone, setZone] = useState(false);
     const [open, setOpen] = useState(false);
@@ -155,17 +158,23 @@ it('leaves the ranking behind when it opens from the sheet above it', () => {
         onDetailClose={() => setZone(false)}
         search={{ value: '', onValueChange: () => {} }}
         worldcupTab={{ open, onClose: () => setOpen(false) }}
+        onWorldcupStart={() => setOpen(true)}
       />
     );
   }
   render(<Page />);
   fireEvent.click(tab('랭킹'));
   fireEvent.click(screen.getByRole('button', { name: '압구정 줄' }));
-  fireEvent.click(screen.getByRole('button', { name: '비교하기' }));
+  fireEvent.click(screen.getByRole('button', { name: '상세 펼치기' }));
+  fireEvent.click(opener());
   expect(tab('월드컵')).toHaveAttribute('aria-current', 'page');
   // Its end closes it without a tab being pressed.
   fireEvent.click(tab('지도'));
   expect(screen.queryByRole('region', { name: '랭킹' })).toBeNull();
   expect(tab('지도')).toHaveAttribute('aria-current', 'page');
-  expect(screen.getByRole('region', { name: '압구정' })).toBeVisible();
+  // On the map it starts at its first height, below the search.
+  expect(screen.getByRole('region', { name: '압구정' })).toHaveAttribute(
+    'data-expanded',
+    'false',
+  );
 });
