@@ -116,6 +116,7 @@ export function DetailPanel({
   const dragged = useRef(false);
   const pull = useRef<number | null>(null);
   const lower = () => {
+    // The first height shows the grade again, as in the handoff.
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
     onExpandedChange(false);
   };
