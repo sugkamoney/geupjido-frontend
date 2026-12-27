@@ -8,21 +8,12 @@ import { WeeklyReportPanel } from '../weekly-report/panel';
 import { liveWorldcupSource } from '../worldcup/live-source';
 import { LiveTimeline } from '../worldcup/live-data';
 import { useLiveTimeline } from '../worldcup/use-live-data';
-import {
-  RecordDialog,
-  type RecordView,
-} from '../worldcup/my-record/record-dialog';
-import { RecordPanel } from '../worldcup/my-record/record-panel';
-import { hasWorldcupWindow, useWorldcupWindow } from '../worldcup/use-media';
-import { WorldcupDialog } from '../worldcup/worldcup-dialog';
 import { Timeline, TimelineFilters } from '../worldcup/timeline';
 import {
   fixtureWorldcupSource,
   withNavigation,
   type WorldcupSource,
   type TimelineEntry,
-  type Match,
-  type Choice,
 } from '../worldcup/source';
 import {
   useEffect,
@@ -41,6 +32,7 @@ import { fixtures, fixtureSource } from './fixtures';
 import { createDefaultMapAdapter } from './map-provider';
 import { MapSurface } from './map-surface';
 import { ZONE_LEVEL_DEFAULT_CENTER } from './model';
+import { useWorldcupHost } from './worldcup-host';
 import { useZoneDetail } from './use-zone-detail';
 import { buildZoneDetail } from './zone-detail';
 import type {
@@ -102,7 +94,6 @@ export function ExplorationPage({
   const worldcupSource =
     providedWorldcupSource ??
     (live ? liveWorldcupSource : fixtureWorldcupSource);
-  const [revision, setRevision] = useState(0);
   const [adapter] = useState(
     () => providedAdapter ?? createDefaultMapAdapter(data),
   );
@@ -115,55 +106,8 @@ export function ExplorationPage({
     value: ZoneDetail;
   }>();
 
-  const [worldcup, setWorldcup] = useState<{
-    zone?: Zone;
-    origin: HTMLElement | null;
-  } | null>(startWorldcup ? { origin: null } : null);
-  useEffect(() => {
-    if (startWorldcup) onWorldcupStarted?.();
-  }, [startWorldcup, onWorldcupStarted]);
-  /** Counts the presses on a comparison that has a single complex; 0 hides. */
-  const [alone, setAlone] = useState(0);
-  useEffect(() => {
-    if (!alone) return;
-    const timer = setTimeout(() => setAlone(0), 2200);
-    return () => clearTimeout(timer);
-  }, [alone]);
-  const [picks, setPicks] = useState(0);
   const [ownTimeline, setOwnTimeline] = useState<TimelineEntry[]>([]);
   const [timelineFilter, setTimelineFilter] = useState<'all' | 'zone'>('all');
-  const openWorldcup = (origin: HTMLElement, scope?: Zone) => {
-    const loaded = detail.value;
-    if (
-      hasWorldcupWindow() &&
-      scope &&
-      loaded?.zone.id === scope.id &&
-      loaded.apartments.length === 1
-    ) {
-      setAlone((n) => n + 1);
-      return;
-    }
-    cancelZoneNavigation();
-    setWorldcup({ zone: scope, origin });
-  };
-  const recordChoice = (match: Match, choice: Choice) => {
-    if (choice === 'skip') return;
-    if (live) {
-      setPicks((n) => n + 1);
-      return;
-    }
-    setPicks((n) => n + 1);
-    setOwnTimeline((rows) => [
-      {
-        id: `own-${crypto.randomUUID()}`,
-        match: withNavigation(match, data.zones),
-        picked: choice,
-        author: '나',
-        time: '방금',
-      },
-      ...rows,
-    ]);
-  };
   const [zoneId, setZoneId] = useState<string>();
   const [selectedZone, setSelectedZone] = useState<Zone>();
   const [apartmentId, setApartmentId] = useState<string>();
@@ -189,6 +133,28 @@ export function ExplorationPage({
     };
   }, [adapter]);
   const detail = useZoneDetail(zoneId, source, rankingDetail);
+  const worldcup = useWorldcupHost({
+    source: worldcupSource,
+    live,
+    detail: detail.value,
+    startOpen: startWorldcup,
+    onStarted: onWorldcupStarted,
+    onOpen: cancelZoneNavigation,
+    onPick: (match, choice) => {
+      // The server lists the visitor's own picks of the real worldcup.
+      if (live) return;
+      setOwnTimeline((rows) => [
+        {
+          id: `own-${crypto.randomUUID()}`,
+          match: withNavigation(match, data.zones),
+          picked: choice,
+          author: '나',
+          time: '방금',
+        },
+        ...rows,
+      ]);
+    },
+  });
   const searchZone =
     searchTarget?.kind === 'zone'
       ? searchTarget.item
@@ -203,7 +169,7 @@ export function ExplorationPage({
   const liveTimeline = useLiveTimeline(
     live ? worldcupSource.api : undefined,
     timelineFilter === 'zone' ? zone?.id : undefined,
-    revision,
+    worldcup.revision,
   );
   if (zone && zone !== selectedZone) setSelectedZone(zone);
   const fallbackItem =
@@ -358,29 +324,9 @@ export function ExplorationPage({
             const city = data.districts.find((item) => item.id === id);
             if (city) selectLabel(city);
           }}
-          onCompare={(origin) => openWorldcup(origin)}
+          onCompare={(origin) => worldcup.open(origin)}
         />
       </>
-    ),
-  };
-  // The windows of my record need the desktop width.
-  const hasRecord = useWorldcupWindow();
-  const [recordWindow, setRecordWindow] = useState<{
-    view: RecordView;
-    origin: HTMLElement;
-  } | null>(null);
-  // Growing the browser again must not bring the window back.
-  if (recordWindow && !hasRecord) setRecordWindow(null);
-  const recordSlot = {
-    record: ({ onClose }: { onClose: () => void }) => (
-      <RecordPanel
-        api={worldcupSource.api}
-        revision={revision}
-        onClose={onClose}
-        onContinue={(origin) => openWorldcup(origin)}
-        onResult={(origin) => setRecordWindow({ view: 'result', origin })}
-        onMap={(origin) => setRecordWindow({ view: 'map', origin })}
-      />
     ),
   };
   const search = useSearch(
@@ -417,8 +363,8 @@ export function ExplorationPage({
     <>
       <AppShell
         {...(live ? { ...rankingSlot, ...reportSlot } : {})}
-        {...(hasRecord ? recordSlot : {})}
-        onWorldcupStart={(origin) => openWorldcup(origin)}
+        record={worldcup.record}
+        onWorldcupStart={(origin) => worldcup.open(origin)}
         timelineVisible={
           live ? liveTimeline.visible : worldcupSource.timeline.visible
         }
@@ -473,7 +419,7 @@ export function ExplorationPage({
             ? buildZoneDetail({
                 zone,
                 basis: detailBasis,
-                onCompare: (origin) => openWorldcup(origin, zone),
+                onCompare: (origin) => worldcup.open(origin, zone),
                 value: detail.value
                   ? {
                       ...detail.value,
@@ -510,7 +456,7 @@ export function ExplorationPage({
         }
         onDetailClose={clear}
         desktopMapOverlay={desktopMapOverlay?.({
-          openWorldcup: (origin) => openWorldcup(origin),
+          openWorldcup: (origin) => worldcup.open(origin),
         })}
         map={({ frame }) => (
           <MapSurface
@@ -529,39 +475,7 @@ export function ExplorationPage({
           />
         )}
       />
-      {alone > 0 && (
-        <p key={alone} className="worldcup-say" data-page role="alert">
-          <span>아직 이 권역에는 비교할 단지가 한 곳뿐이에요</span>
-        </p>
-      )}
-      {worldcup && (
-        <WorldcupDialog
-          source={worldcupSource}
-          revision={revision}
-          onRefresh={() => setRevision((n) => n + 1)}
-          zone={worldcup.zone}
-          count={picks}
-          origin={worldcup.origin}
-          onClose={() => {
-            setWorldcup(null);
-            setRevision((n) => n + 1);
-          }}
-          onSuccess={recordChoice}
-        />
-      )}
-      {recordWindow && (
-        <RecordDialog
-          view={recordWindow.view}
-          source={worldcupSource}
-          note={live ? undefined : worldcupSource.label}
-          origin={recordWindow.origin}
-          onClose={() => setRecordWindow(null)}
-          onGone={() => {
-            setRecordWindow(null);
-            setRevision((n) => n + 1);
-          }}
-        />
-      )}
+      {worldcup.screens}
     </>
   );
 }
