@@ -309,6 +309,46 @@ for (const share of [true, false])
     await expectBox(page, '.wcr-actions > button', [16, y, 358, 48]);
   });
 
+test('leaves nothing open behind for another tab', async ({ page }) => {
+  await openMap(page);
+  await tab(page, '지도').tap();
+  await expect(page.locator('.wcs')).toHaveCount(0);
+  await tab(page, '내 기록').tap();
+  await expect(page.locator('.record-today')).toBeVisible();
+  await expect(page.locator('.wcs')).toHaveCount(0);
+});
+test('cuts nothing off on the narrowest phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  /** What stands out of the screen, or shows only a part of its text. */
+  const lost = (root: string) =>
+    page.locator(root).evaluate((node) =>
+      Array.from(node.querySelectorAll<HTMLElement>('*'))
+        .filter((part) => {
+          const box = part.getBoundingClientRect();
+          if (!box.width || part.closest('svg, img, .sr-only')) return false;
+          return (
+            box.left < 0 ||
+            box.right > window.innerWidth + 0.5 ||
+            (getComputedStyle(part).overflowX !== 'visible' &&
+              part.scrollWidth > part.clientWidth + 1)
+          );
+        })
+        .map((part) => `${part.tagName}.${part.className} ${part.innerText}`),
+    );
+  await open(page, 'map');
+  expect(await lost('.record-screen')).toEqual([]);
+  await page.getByRole('button', { name: '내 선택 지도 열기' }).tap();
+  await mapIsRead(page);
+  expect(await lost('.wcs')).toEqual([]);
+  await open(page);
+  await openSheet(page);
+  expect(await lost('.wcm-sheet')).toEqual([]);
+  await page.goto('/worldcup?scenario=r60');
+  await tab(page, '월드컵').tap();
+  await passIntroduction(page);
+  await expect(page.locator('.wcr-card')).toBeVisible();
+  expect(await lost('.wcm')).toEqual([]);
+});
 test('turns the phone without leaving the map', async ({ page }) => {
   await openMap(page);
   await page.setViewportSize(LANDSCAPE);
