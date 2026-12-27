@@ -134,6 +134,10 @@ test('live general game resumes, votes, skips, refreshes read models and survive
   const ui = worldcupUi(page, kindOf(isMobile));
   const dialog = ui.root;
   await expect(ui.cards).toHaveCount(2);
+  // A phone only labels examples.
+  await expect(page.locator('.worldcup-fixture-note')).toHaveCount(
+    isMobile ? 0 : 1,
+  );
   await expect(
     dialog.locator(isMobile ? '.wcm-price' : '.wcw-price'),
   ).toHaveText(['최근 거래15.0억', '최근 거래15.0억']);

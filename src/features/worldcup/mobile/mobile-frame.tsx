@@ -4,12 +4,14 @@ import { useEffect, type ReactNode, type RefObject } from 'react';
 export function MobileFrame({
   origin,
   leaving,
+  note,
   children,
 }: {
   /** What opened the worldcup. The selected tab takes the focus when it is gone. */
   origin: HTMLElement | null;
   /** Its own button closes it. A visitor who pressed a tab stays on the tab. */
   leaving: RefObject<boolean>;
+  note?: string;
   children: ReactNode;
 }) {
   useEffect(
@@ -27,5 +29,10 @@ export function MobileFrame({
     },
     [origin, leaving],
   );
-  return <div className="wcm">{children}</div>;
+  return (
+    <div className="wcm">
+      {note && <small className="worldcup-fixture-note">{note}</small>}
+      {children}
+    </div>
+  );
 }

@@ -58,6 +58,17 @@ it('opens in its tab and closes when another tab is pressed', async () => {
   // Back at its saved round.
   expect(await screen.findByText('12 / 60판')).toBeVisible();
 });
+it('says that the examples are examples, from the explanation on', () => {
+  localStorage.clear();
+  const note = () => screen.queryByText(/^검토용 예시/);
+  start(true);
+  expect(screen.getByRole('button', { name: '다음' })).toBeVisible();
+  expect(note()).toBeVisible();
+  cleanup();
+  localStorage.setItem('geupjido.worldcup.intro.v2', '1');
+  start(true);
+  expect(note()).toBeVisible();
+});
 it('takes no entry of the browser history, being a tab', async () => {
   const push = vi.spyOn(history, 'pushState');
   start(true);

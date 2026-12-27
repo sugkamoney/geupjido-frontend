@@ -20,6 +20,22 @@
   outline: 3px solid var(--control-focus);
   outline-offset: 2px;
 }
+/* In the margin above the design, so that an example is laid out like the
+   live screen, which has no line. */
+.wcm > .worldcup-fixture-note {
+  position: absolute;
+  z-index: 1;
+  inset: env(safe-area-inset-top, 0px) 0 auto;
+  width: auto;
+  height: 16px;
+  margin: 0 16px;
+  overflow: hidden;
+  background: var(--bg-surface);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .wcm-screen {
   position: relative;
   height: 100%;
