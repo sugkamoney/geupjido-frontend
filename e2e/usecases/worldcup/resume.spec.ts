@@ -2,6 +2,7 @@ import { expect, test } from '../fixtures';
 import { uc } from '../helpers/uc';
 import {
   cards,
+  close,
   expectCounts,
   expectRound,
   nextGameResponse,
@@ -62,13 +63,13 @@ test(
     expect(zone, 'canStart=true 권역이 시드에 있어야 함').toBeTruthy();
     const game = await openGeneralWithGame(page, isMobile);
     await skipAndAdvance(page);
-    await page.getByRole('button', { name: '월드컵 닫기' }).click();
+    await close(page);
     const before = await readProgress(page);
     await openZoneDetail(page, zone!.zoneName);
     await page.getByRole('button', { name: '이 권역 단지 비교하기' }).click();
     await expect(cards(page)).toHaveCount(2);
     await skipAndAdvance(page);
-    await page.getByRole('button', { name: '월드컵 닫기' }).click();
+    await close(page);
     expect((await readProgress(page)).completedRounds).toBe(
       before.completedRounds,
     );

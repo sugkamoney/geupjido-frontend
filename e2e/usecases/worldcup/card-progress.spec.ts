@@ -3,19 +3,23 @@ import { setProgress } from '../helpers/control';
 import { uc } from '../helpers/uc';
 import {
   cards,
+  dayCount,
   expectCounts,
   isCompact,
+  isScreen,
+  kind,
   openGeneralSettled,
   openGeneralWithGame,
   pick,
   picked,
+  play,
   railGoal,
   skipAndAdvance,
   tiers,
   type CardRecord,
 } from '../helpers/worldcup';
 
-// 카드의 표시 항목과 오늘 진행. 새 창(1101px 이상)과 기존 화면의 항목·문구가 다르다.
+// 카드의 표시 항목과 오늘 진행. 새 창(1101px 이상), 모바일, 768~1100px의 기존 화면은 항목·문구가 다르다.
 
 const households = (card: CardRecord) =>
   card.households.toLocaleString('ko-KR');
@@ -36,6 +40,23 @@ async function expectWindowCard(page: Page, index: 0 | 1, card: CardRecord) {
     `면적${Math.round(sale.exclusiveAreaSquareMeters)}m²`,
   ]);
   // 계약일은 새 창에 두지 않는다.
+  await expect(view).not.toContainText(sale.contractDate);
+}
+
+async function expectScreenCard(page: Page, index: 0 | 1, card: CardRecord) {
+  const view = cards(page).nth(index);
+  const sale = card.representativeSale;
+  await expect(view.locator('.wcm-zone')).toHaveText(
+    `${card.zoneName} ${card.cityName}`,
+  );
+  await expect(view.locator('.wcm-name')).toHaveText(card.name);
+  await expect(view.locator('.wcm-price')).toHaveText(
+    `최근 거래${(sale.priceTenThousandWon / 10_000).toFixed(1)}억`,
+  );
+  await expect(view.locator('.wcm-facts')).toHaveText(
+    `${card.approvalYear}년 · ${households(card)}세대 · ${Math.round(sale.exclusiveAreaSquareMeters)}m²`,
+  );
+  // 계약일은 모바일에도 두지 않는다.
   await expect(view).not.toContainText(sale.contractDate);
 }
 
@@ -62,7 +83,11 @@ test(
     await page.clock.install();
     const game = await openGeneralWithGame(page, isMobile);
     const { left, right } = game.matchups[0];
-    const expectCard = isCompact(page) ? expectCompactCard : expectWindowCard;
+    const expectCard = {
+      window: expectWindowCard,
+      screen: expectScreenCard,
+      compact: expectCompactCard,
+    }[kind(page)];
     await expectCard(page, 0, left);
     await expectCard(page, 1, right);
     await expect(tiers(page)).toHaveCount(0);
@@ -82,7 +107,7 @@ test(
   },
 );
 
-/** 새 창은 다음 결과까지, 기존 화면은 오늘 판 수와 다음 목표까지 남은 판을 보인다. */
+/** 새 창은 다음 결과까지, 모바일은 오늘 판 수, 기존 화면은 오늘 판 수와 다음 목표까지 남은 판을 보인다. */
 async function expectProgress(
   page: Page,
   { goal, today, left }: { goal: string[]; today: number; left: string },
@@ -91,7 +116,9 @@ async function expectProgress(
     const daily = page.getByLabel('오늘 일반 월드컵 진행');
     await expect(daily).toContainText(`오늘 일반 월드컵 ${today} / 60판`);
     await expect(daily).toContainText(left);
-  } else
+  } else if (isScreen(page))
+    await expect(dayCount(page)).toHaveText(`${today} / 60판`);
+  else
     for (const text of goal)
       await expect(
         railGoal(page).getByText(text, { exact: true }),
@@ -112,7 +139,7 @@ test(
       today: 2,
       left: '30판까지 28판 남았어요.',
     });
-    await expect(page.getByRole('dialog')).not.toContainText('리포트');
+    await expect(play(page)).not.toContainText('리포트');
   },
 );
 

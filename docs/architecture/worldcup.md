@@ -1,6 +1,6 @@
 # 월드컵 실제 API 구조와 검증
 
-> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.15 · 갱신: 2026-12-27
+> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.17 · 갱신: 2026-12-27
 
 제품 기준은 [월드컵 SDD](../product/specs/worldcup/README.md), 구현 선택의 근거는 [ADR-009](../history/ADR-009-worldcup-server-game-state.md)다. develop `0b545035` 기반의 지정 Orca worktree에서 FE만 변경했다. 코드 작성·수정은 100% AI다. 최초 인계는 구현·검증까지였고, 후속 사용자 요청으로 커밋·push·develop 대상 PR 생성까지 승인됐다. merge는 포함하지 않는다.
 
@@ -24,18 +24,21 @@
 - `use-live-worldcup.ts`: 세션별 게임 snapshot, 일반/권역 scope, 제출 잠금, 불확실한 응답 복구, 피드백/다음 판 타이머, 날짜 경계를 소유한다. 실제 경로와 예시 경로가 함께 쓰는 하나뿐인 진행 hook이다.
 - `flow.ts`: 오늘 판 수로 다음 화면(`endAfter`), 지나가는 알림(`toastAfter`), 진행판의 목표와 10칸(`railGoal`, `railCells`)을 정하는 순수 함수다.
 - `seen-results.ts`: 오늘 30판·60판 결과를 보았는지 `localStorage`에 한국 날짜로 남긴다. 저장이 막히면 페이지 메모리에만 남긴다. 날짜는 서버가 준 값을 쓴다. 실제 경로는 `browserSeen`을, 예시 경로는 페이지 메모리만 쓰는 `createPageSeen`을 `WorldcupSource.seen`으로 넘긴다. `createPageSeen`도 날짜별로 기억하므로 어제 결과를 본 것이 오늘 `60판 완료!`를 건너뛰게 하지 않는다. 그래서 예시 주소는 새로고침할 때마다 같은 화면에서 시작하고 실제 기록을 건드리지 않는다.
-- `results/`: 30판·60판 결과다. `use-result.ts`가 결과를 읽고 다시 시도하며, `result-frame.tsx`가 제목과 불러오는 중·실패를, `thirty-result.tsx`와 `sixty-result.tsx`가 카드를 그린다. 카드는 응답만 받고 아무것도 계산하지 않는다(정수 반올림만 한다). 유형의 이름·설명·그림은 `personality.ts`에 있다.
+- `results/`: 30판·60판 결과다. `use-result.ts`가 결과를 읽고 다시 시도하며, `result-frame.tsx`가 제목과 불러오는 중·실패를, `thirty-result.tsx`와 `sixty-result.tsx`가 카드를 그린다. 30판 결과의 문구와 값은 `thirty-shape.ts`가 정하고 진행 막대도 같이 쓴다. 카드는 응답만 받고 아무것도 계산하지 않는다(정수 반올림만 한다). 유형의 이름·설명·그림은 `personality.ts`에 있다.
 - `results/share-actions.tsx`, `results/share-image.ts`: [이미지 저장]과 [링크 복사]다. 이미지는 Canvas 2D로 1080×1920을 그린다. 글꼴(800 포함)과 그림을 먼저 불러온 뒤 그리므로 글꼴이 늦어도 다른 글꼴로 저장되지 않는다.
 - `selection-map/`: [내 선택 지도](#내-선택-지도)와 거기에 그릴 [권역 경계](#권역-경계-파일)다. `outlines.ts`가 경계 타입, 파일 불러오기, 누른 자리에서 가까운 권역 찾기(`nearestZone`)를, `build-outlines.ts`가 투영과 단순화를 맡는다.
 - `my-record/`: [내 기록](#내-기록) 패널과 거기서 여는 창이다. `record-panel.tsx`가 패널을, `labels.ts`가 날짜와 시각 문구를, `record-dialog.tsx`가 결과 창(784×502)과 내 선택 지도 창(1048×576)을 맡는다.
 - `start-link.ts`: 시작 링크 `/?worldcup=start`를 만들고 읽고 지운다. `LiveMapPage`가 `/`와 `/map-exploration`에서 읽어 `ExplorationPage`에 넘기고, 월드컵이 실제로 열린 뒤 `replace`로 이 값만 지운다. 다른 쿼리와 hash는 적힌 그대로 둔다.
 - `use-live-data.ts`, `live-data.tsx`: 진행·타임라인 읽기, scope별 취소, 오류·빈 목록·재시도, 타임라인 이동의 로컬 취소·오류 UI를 담당한다. 실제 상세 조회·이동의 권위와 최신 탐색 취소는 ExplorationPage가 소유한다. 페이지 성공 revision·재진입·1분 주기·window focus에서 재조회한다. 전체 선택5건 미만이면 타임라인 영역을 숨긴다.
 - `window/window-dialog.tsx`: 월드컵 창과 내 기록 창이 함께 쓰는 native dialog다. 열기·닫기, 화면 잠금, Tab 순환, 한글 조합 중 Escape, 닫은 뒤 포커스 복귀를 맡는다. 창에는 제목 `#worldcup-title`이 있어야 한다.
-- `worldcup-dialog.tsx`: `WindowDialog` 안에서 처음 설명을 맡고, 설명 뒤에는 진행 hook을 한 번만 만든다. 1101px 이상이면 `WorldcupWindow`, 아니면 `CompactPlay`를 그리므로 폭이 바뀌어도 게임을 다시 읽지 않는다.
-- `use-media.ts`: 새 창을 쓰는지와 reduced motion을 읽는다. 폭 기준은 셸의 `layout.ts`(`desktop` 배치)를 따른다(CSS는 dialog가 붙인 `data-window`를 본다). 창의 상태와 휴대폰 뒤로 가기는 지도 페이지의 `worldcup-host.tsx`가 맡는다.
-- `compact-play.tsx`: 1100px 이하의 기존 설명·대진·My Picks다. 실제 카드에 대표 거래·계약일을 표시하고 예시 역·소개는 표시하지 않는다.
-- `window/`: 새 창이다. `worldcup-window.tsx`가 hook의 상태를 화면으로 옮기고, `progress-rail`·`match-cards`·`house`·`window-button`·`intro-steps`·`end-screens`가 부분을 그린다. 그림 자료는 `art-data.ts`(움직이는 조각의 좌표·색)와 `public/assets/worldcup/`에 있다.
-- `window/use-scene.ts`: 판이 끝난 카드를 0.18초 더 그려 밀려나는 움직임을 만든다. 20·40·50판 뒤에는 그 전에 10칸이 0.52초 물결친다. 끝 화면으로 갈 때와 reduced motion에서는 기다리지 않는다. hook의 진행은 이 움직임을 기다리지 않는다.
+- `worldcup-dialog.tsx`: `WindowDialog` 안에서 처음 설명을 맡고, 설명 뒤에는 진행 hook을 한 번만 만든다. `useWorldcupSurface()`가 `window`(1101px 이상)·`screen`(모바일)·`legacy`(768~1100px) 가운데 하나를 고르고 각각 `WorldcupWindow`·`WorldcupScreen`·`CompactPlay`를 그린다. `screen`은 dialog가 아니라 `MobileFrame` 안에 그린다. 모바일 경계를 넘으면 화면이 새로 만들어져 서버의 현재 게임을 다시 읽고, 창과 기존 화면 사이에서는 다시 읽지 않는다.
+- `mobile/`: 휴대폰의 탭 화면이다. [모바일 화면](#모바일-화면)에 적는다.
+- `track.tsx`, `use-track-results.ts`: 오늘 60판의 진행 막대와 그 끝의 두 결과다. 30·60판이 되면 결과 API를 읽어 비율과 유형 그림을 넣는다.
+- `use-media.ts`: 어느 화면을 쓰는지와 reduced motion을 읽는다. 폭 기준은 셸의 `layout.ts`(`desktop` 배치)를 따른다(CSS는 dialog가 붙인 `data-window`를 본다). 창의 상태는 지도 페이지의 `worldcup-host.tsx`가 맡고, 모바일이면 셸에 `worldcupTab`으로 알린다.
+- `compact-play.tsx`: 768~1100px의 기존 설명·대진·My Picks다. 실제 카드에 대표 거래·계약일을 표시하고 예시 역·소개는 표시하지 않는다.
+- `window/play-view.tsx`, `use-play-view.ts`, `card-facts.ts`: 새 창과 모바일이 함께 쓴다. 고치면 두 화면이 같이 바뀐다. `usePlayView`가 hook의 상태를 화면에 쓸 값(움직임, 10칸, 권역 이름, 누르면 넘어가기)으로 바꾸고, `PlayMain`이 대진·불러오기·실패·끝 화면·결과 가운데 하나를, `PlayStatus`가 스크린리더 안내와 짧은 알림을 그린다. `cardFacts`는 카드의 값과 읽는 이름을 정한다.
+- `window/`의 나머지: 새 창이다. `worldcup-window.tsx`는 창 틀 안에 진행판·`PlayMain`·[내 선택 지도]를 놓고, 지도를 여닫는 상태만 가진다. `progress-rail`·`match-cards`(창의 카드)·`house`·`window-button`·`intro-steps`·`end-screens`가 부분을 그린다. 모바일은 이 가운데 진행판(10칸 `SetCells`는 함께 쓴다)과 창의 카드만 쓰지 않는다. 그림 자료는 `art-data.ts`(움직이는 조각의 좌표·색)와 `public/assets/worldcup/`에 있다.
+- `window/use-scene.ts`: 판이 끝난 카드를 0.18초 더 그려 밀려나는 움직임을 만든다. 20·40·50판 뒤에는 그 전에 10칸이 0.52초 물결친다. 모바일은 일반 월드컵에 10칸을 그리지 않으므로 물결 없이 바로 밀려난다. 끝 화면으로 갈 때와 reduced motion에서는 기다리지 않는다. hook의 진행은 이 움직임을 기다리지 않는다.
 - `ExplorationPage`: 모달 진입 scope·페이지 My Picks·읽기 refresh revision과 타임라인 이동 요청을 소유한다. 실제 지도 메뉴/권역 상세를 활성화하고 실제 source에는 예시 본인 타임라인을 추가하지 않는다.
 
 게임 카드에는 권역 ID만 있고 좌표가 없다. 실제 경로에서는 이 카드로 지도를 옮기지 않으며 `navigationZone`을 만들지 않는다. 예시 경로는 페이지가 가진 예시 권역에서 같은 ID를 찾아 `navigationZone`을 붙이므로(`withNavigation`), 내 선택 줄을 눌러도 그 권역이 열린다. 서버 타임라인에는 실제 zoneId가 있으므로 지도 source.loadZone으로 좌표·geometry를 확인한 다음 기존 선택 경계로 이동한다. 급지 없는 타임라인 행에 임의 급지를 표시하지 않는다.
@@ -52,7 +55,7 @@
 
 ### 10판마다 멈추는 단계
 
-hook은 `{ reduced, stops }`를 받는다. `stops: false`면 위 6번처럼 10판 뒤 바로 다음 게임으로 이어지고 `/progress`를 읽지 않는다. 1100px 이하는 `stops: false`, 새 창은 `stops: true`를 넘긴다. `stops: true`면 고른 뒤 넘어가는 시간도 짧다(공개 0.7초, 비공개 0.45초).
+hook은 `{ reduced, stops }`를 받는다. `stops: false`면 위 6번처럼 10판 뒤 바로 다음 게임으로 이어지고 `/progress`를 읽지 않는다. 768~1100px은 `stops: false`, 새 창과 모바일은 `stops: true`를 넘긴다. `stops: true`면 고른 뒤 넘어가는 시간도 짧다(공개 0.7초, 비공개 0.45초).
 
 | 때 | `stops: true`일 때 |
 |---|---|
@@ -61,7 +64,7 @@ hook은 `{ reduced, stops }`를 받는다. `stops: false`면 위 6번처럼 10�
 | 권역 비교 10판째 뒤 | `/progress`를 읽지 않고 `end: 'zone'` |
 | `/progress`를 읽지 못함 | 결과 화면만 건너뛰고 대진으로 이어진다. 판 수(`done`)는 비워 둔다 |
 
-판 수는 서버의 `completedRounds`(넘긴 판 포함)를 기준으로 하고, 게임 안에서는 저장된 기록 수를 더해 센다. `end`에서는 게임을 새로 시작하지 않는다. `proceed()`는 `feedback`에서는 남은 시간을 건너뛰고 `end`에서는 다음 대진을 부르며, 잇달아 불러도 한 번만 움직인다. `stops`는 진행 도중에 바뀌어도 되고, 그때 게임을 다시 읽지 않는다. 다만 `stops`만 바꿔서는 `end`를 벗어나지 않으므로, 창이 1100px 이하로 줄면 dialog가 `proceed()`도 부른다.
+판 수는 서버의 `completedRounds`(넘긴 판 포함)를 기준으로 하고, 게임 안에서는 저장된 기록 수를 더해 센다. `end`에서는 게임을 새로 시작하지 않는다. `proceed()`는 `feedback`에서는 남은 시간을 건너뛰고 `end`에서는 다음 대진을 부르며, 잇달아 불러도 한 번만 움직인다. `stops`는 진행 도중에 바뀌어도 되고, 그때 게임을 다시 읽지 않는다. 다만 `stops`만 바꿔서는 `end`를 벗어나지 않으므로, 창이 768~1100px로 줄면 dialog가 `proceed()`도 부른다.
 
 `toast`는 다음 게임 내내 상태에 남는다. `RoundToast`가 2.6초를 재고, 폭이 바뀌어도 unmount되지 않게 dialog가 창 옆에 둔다.
 
@@ -72,9 +75,20 @@ hook은 `{ reduced, stops }`를 받는다. `stops: false`면 위 6번처럼 10�
 - 본 기록은 결과 카드가 실제로 그려진 뒤 응답의 `date`로 남긴다. 불러오는 중이거나 실패하면 남기지 않는다.
 - 결과를 읽는 동안 화면이 사라지면 요청을 취소하고 늦은 응답을 버린다.
 - `RESULT_NOT_FOUND`(404)와 `RESULT_NOT_READY`(409)는 자정이 지난 경우일 수 있어 `play.expire()`를 부른다. `expire()`는 `/progress`를 다시 읽어 날짜가 바뀌었을 때만 안내와 함께 오늘 대진으로 간다. 날짜가 같거나 읽지 못하면 `false`를 돌려주고 결과 자리에 실패와 [다시 시도]를 보인다. 같은 날의 잘못된 응답 때문에 결과와 대진 사이를 되풀이하지 않게 하려는 것이다.
-- 1100px 이하로 줄면 결과를 읽는 중이어도 dialog가 `proceed()`를 불러 다음 대진이나 한도 안내로 간다. 이때도 본 기록은 결과를 그린 경우에만 남는다.
+- 768~1100px로 줄면 결과를 읽는 중이어도 dialog가 `proceed()`를 불러 다음 대진이나 한도 안내로 간다. 이때도 본 기록은 결과를 그린 경우에만 남는다.
 - [이미지 저장]·[링크 복사]의 안내는 `play.say(text)`로 띄운다. `notice`와 같은 자리와 시간을 쓰고 매번 새 `id`라 같은 문구도 다시 보인다.
 - 링크 복사는 Clipboard API만 쓴다. 보안 연결이 아니거나 권한이 막히면 복사가 막혔다고 알린다.
+
+### 모바일 화면
+
+`WorldcupScreen`은 PC 창과 같은 진행 hook, 같은 부품을 쓰고 배치만 `mobile/mobile.css`가 정한다. 문구와 조건을 복사하지 않는다.
+
+- **함께 쓰는 것:** `usePlayView`(판이 끝난 카드의 움직임, 권역 이름, 10칸), `PlayMain`(대진·불러오기·실패·끝 화면·결과), `cardFacts`(카드의 값과 읽는 이름), `IntroSteps`, `RoundToast`다. 모바일만 다른 것은 `PlayMain`에 넘기는 `Card`(`MobileCard`)와 `Share`(`ShareButton`), `onMap`이 없는 것이다. `onMap`이 없으면 [내 선택 지도]를 그리지 않는다.
+- **자리:** `.wcm`은 셸 밖에 그려지고 탭 바 위까지 채운다. 셸의 `--shell-tab-bar`가 보이지 않아 `mobile.css`가 58px과 안전 영역을 `--wcm-tabs`로 다시 적는다. 탭 바 높이를 바꾸면 함께 고친다.
+- **안내 문구:** `screenNote`는 예시 경로만 넘긴다. 시안보다 위의 여백(높이 16)에 겹쳐 그려 예시와 실제의 배치가 같다. 실제 경로의 문구(`익명 쿠키로 이어하기…`)는 시안에 자리가 없어 모바일에서 보이지 않는다.
+- **나가기:** 닫기 버튼이 없다. 다른 탭을 누르면 셸이 `worldcupTab.onClose`를 부른다. 뒤로 가기 칸(`useBackLayer`)은 쓰지 않는다. 자기 버튼([지도 보기])으로 닫을 때만 포커스를 돌려주고, 탭을 눌러 나가면 누른 탭에 둔다.
+- **스크롤:** 문서가 아니라 `.wcm-page`가 스크롤된다. 설명의 단계, 끝 화면, 결과가 바뀌면 `useFromTop`이 맨 위로 올린다. 대진 사이에서는 올리지 않는다.
+- **공유:** `ShareButton`은 결과를 받자마자 이미지를 그려 두고, 누르면 기다리지 않고 `navigator.share`를 부른다. Safari는 누른 직후가 아니면 공유 창을 막는다. `AbortError`(방문자가 닫음)가 아닌 오류나 `navigator.share`가 없는 경우 `ShareActions`로 바꾼다. 공유 창이 열린 동안의 두 번째 누름은 무시한다.
 
 ### 결과 예시 시나리오
 
@@ -99,7 +113,7 @@ hook은 `{ reduced, stops }`를 받는다. `stops: false`면 위 6번처럼 10�
 
 `end30`과 `end60`은 마지막 판을 고르기 직전에서 시작하므로 `60판 완료!`까지 이어서 볼 수 있다.
 
-`ratio`는 되찾은 판에서 비어 있다(`undefined`). 서버가 비율을 숨긴 `hidden`과 구분해야 "고른 사람이 적어서"라고 잘못 말하지 않는다. `notice`는 고른 결과가 아니라 대진이 바뀐 이유를 알리는 새 창의 문구다. 올 때마다 `id`가 바뀌어 같은 문구도 새 요소로 그려지고, hook이 2.2초 뒤 지운다. 1100px 이하가 쓰는 `feedback`과 따로 두어 앞 선택의 2.4초 타이머가 안내를 지우지 않는다.
+`ratio`는 되찾은 판에서 비어 있다(`undefined`). 서버가 비율을 숨긴 `hidden`과 구분해야 "고른 사람이 적어서"라고 잘못 말하지 않는다. `notice`는 고른 결과가 아니라 대진이 바뀐 이유를 알리는 새 창과 모바일의 문구다. 올 때마다 `id`가 바뀌어 같은 문구도 새 요소로 그려지고, hook이 2.2초 뒤 지운다. 768~1100px이 쓰는 `feedback`과 따로 두어 앞 선택의 2.4초 타이머가 안내를 지우지 않는다.
 
 서버는 외부 game ID·version·startedAt을 제공하지 않는다. 프론트는 10판 snapshot과 이미 확인한 선택/넘김 기록으로 변경을 확인한다. 서로 다른 두 게임의 snapshot이 완전히 같고 기존 확정 기록도 구분되지 않는 극단적 경합은 클라이언트만으로 식별할 수 없다. 다중 탭에서 조회와 PUT 사이의 원자적 게임 버전 조건이 필요해지면 BE 계약 보완을 검토한다.
 
@@ -150,11 +164,11 @@ PC 레일의 [내 기록] 패널이다. 실제 지도와 예시 경로의 1101px
 
 ## 읽기·숫자·접근성
 
-My Picks는 1100px 이하에만 있다. 페이지 메모리의 성공 확인 선택 수이고 넘김은 제외한다. 새로고침 시0으로 시작하며 전체 개인 이력을 복원하지 않는다. 서버 progress는 오늘 일반 선택+넘김 확정 판을 센다. 권역 비교가 성공해도 progress의 일반 수를 로컬 증가시키지 않고 재조회한다. 지도 급지·순위·유효표를 즉시 갱신했다고 표시하지 않는다.
+My Picks는 768~1100px에만 있다. 페이지 메모리의 성공 확인 선택 수이고 넘김은 제외한다. 새로고침 시0으로 시작하며 전체 개인 이력을 복원하지 않는다. 서버 progress는 오늘 일반 선택+넘김 확정 판을 센다. 권역 비교가 성공해도 progress의 일반 수를 로컬 증가시키지 않고 재조회한다. 지도 급지·순위·유효표를 즉시 갱신했다고 표시하지 않는다.
 
 타임라인은 공개 최근20건이고 같은 쿠키의 mine을 `나`로 표시한다. 전체 목록5건 임계값과 권역 목록 빈 결과를 분리한다. API가 없는 급지·좌표를 만들지 않고, 상세 조회 실패에는 재선택을 안내한다. 필터 변경·응답 취소·목록 스크롤은 기존 shell 컨테이너를 유지한다.
 
-첫 설명 키는 1100px 이하가 `geupjido.worldcup.intro.v1`, 새 창이 `geupjido.worldcup.intro.v2`이고 익명 쿠키와 별개다. `WorldcupDialog`가 열릴 때 두 기록을 한 번 읽어 보일지 정하고, 설명이 화면에 나온 뒤 effect에서 그 화면의 키를 기록한다. 그래서 설명 도중 폭이 바뀌면 나중에 보인 설명도 기록되고, StrictMode에서 effect가 두 번 돌아도 설명이 사라지지 않는다. 새 창 설명의 버튼은 단계가 바뀌어도 같은 요소라 누르고 있는 Enter(`event.repeat`)를 막는다. 새 창의 카드는 처리 중에도 `disabled` 대신 `aria-disabled`를 써서 focus를 잃지 않고, 고른 뒤 같은 버튼의 Enter가 다음 판으로 넘기기가 된다. dialog.showModal·배경 inert·정/역 Tab 순환·IME Escape 보호·body overflow 복원·원래 trigger 또는 지도 메뉴 focus 복귀를 유지한다. 비동기 상태가 바뀌어도 유효한 닫기 focus를 빼앗지 않는다. 1100px 이하는 공개 비율1.1초/비공개·복구·reduced motion0.6초와 별도2.4초 피드백 타이머를 유지한다. 768~1100px은 My Picks·600px 창·하단 안내를 포함한 전체 묶음을 중앙에 배치한다. My Picks는 ResizeObserver로 실측한 높이+12px 간격을 부모 padding에 반영하고, 전체가 화면보다 크면 레이아웃의 자연 높이로 상단부터 스크롤한다. 779px 이하만 보정하던 분기는 제거했다. 모바일은 부모 padding0을 유지한다. 768px 미만은 전체화면과 세로 대진이며 짧은 화면은 내부 스크롤·sticky 닫기를 사용한다. 모바일 타임라인은 미제공이다.
+첫 설명 키는 768~1100px이 `geupjido.worldcup.intro.v1`, 새 창과 모바일이 `geupjido.worldcup.intro.v2`이고 익명 쿠키와 별개다. `WorldcupDialog`가 열릴 때 두 기록을 한 번 읽어 보일지 정하고, 설명이 화면에 나온 뒤 effect에서 그 화면의 키를 기록한다. 그래서 설명 도중 폭이 바뀌면 나중에 보인 설명도 기록되고, StrictMode에서 effect가 두 번 돌아도 설명이 사라지지 않는다. 새 창 설명의 버튼은 단계가 바뀌어도 같은 요소라 누르고 있는 Enter(`event.repeat`)를 막는다. 새 창의 카드는 처리 중에도 `disabled` 대신 `aria-disabled`를 써서 focus를 잃지 않고, 고른 뒤 같은 버튼의 Enter가 다음 판으로 넘기기가 된다. dialog.showModal·배경 inert·정/역 Tab 순환·IME Escape 보호·body overflow 복원·원래 trigger 또는 지도 메뉴 focus 복귀를 유지한다. 비동기 상태가 바뀌어도 유효한 닫기 focus를 빼앗지 않는다. 768~1100px은 공개 비율1.1초/비공개·복구·reduced motion0.6초와 별도2.4초 피드백 타이머를 유지한다. 768~1100px은 My Picks·600px 창·하단 안내를 포함한 전체 묶음을 중앙에 배치한다. My Picks는 ResizeObserver로 실측한 높이+12px 간격을 부모 padding에 반영하고, 전체가 화면보다 크면 레이아웃의 자연 높이로 상단부터 스크롤한다. 779px 이하만 보정하던 분기는 제거했다. 모바일은 창이 아니라 탭 화면이라 dialog·중앙 배치·닫기 설명이 해당하지 않으며 [모바일 화면](#모바일-화면)을 따른다. 모바일 타임라인은 미제공이다.
 
 ## 배포·쿠키
 
@@ -210,6 +224,8 @@ PR10은 최종 재확인(2026-11-20)에도 OPEN이다. 부모의 ResizeObserver 
 | 1.13 | 2026-12-26 | 내 선택 지도 화면의 구조, 작은 권역 누르기, 경계 파일 재시도 추가 |
 | 1.14 | 2026-12-27 | 저장이 끝난 뒤 내 선택 지도가 보던 권역과 쪽을 둔 채 다시 읽도록 `revision` 추가 |
 | 1.15 | 2026-12-27 | 내 기록을 실제 지도에 공개하고 내 선택 지도 창을 연결, 실제 경로의 창 아래 문구 제거 |
+| 1.16 | 2026-12-27 | 휴대폰의 탭 화면(`mobile/`), 진행 막대(`track.tsx`), [공유하기](`share-button.tsx`) 추가, 화면을 고르는 `useWorldcupSurface`, 월드컵의 뒤로 가기 칸 제거 |
+| 1.17 | 2026-12-27 | 모바일 예시 화면의 안내 문구(`screenNote`) 추가, 창과 모바일이 함께 쓰는 파일(`play-view.tsx` 등)을 파일 목록에 반영 |
 
 ## PR 제출
 

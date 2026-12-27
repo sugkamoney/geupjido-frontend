@@ -1,4 +1,4 @@
-import { railGoal, type Cell } from '../flow';
+import { outsideOfDay, railGoal, type Cell } from '../flow';
 import { Chevron } from './window-button';
 
 function Check() {
@@ -6,6 +6,34 @@ function Check() {
     <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M5 12.6 L10 17.4 L19 7.4" />
     </svg>
+  );
+}
+/** The ten rounds of a set. */
+export function SetCells({
+  cells,
+  picked,
+  wave = false,
+}: {
+  /** Empty while the game is unknown. */
+  cells: Cell[];
+  /** The cell filled by the pick that is still on screen. */
+  picked?: number;
+  wave?: boolean;
+}) {
+  return (
+    <div className="wcw-cells" data-wave={wave} aria-hidden="true">
+      {Array.from({ length: 10 }, (_, i) => (
+        <span
+          key={i}
+          data-state={cells[i] ?? 'empty'}
+          data-new={i === picked}
+          style={{ '--i': i } as React.CSSProperties}
+        >
+          {cells[i] === 'picked' && <Check />}
+          {cells[i] === 'current' && i + 1}
+        </span>
+      ))}
+    </div>
   );
 }
 /** The left rail: this set of ten and the rounds left to the next result. */
@@ -39,22 +67,10 @@ export function ProgressRail({
       <p>
         {zoneName === undefined
           ? '하루에 60판까지 할 수 있어요.'
-          : `${zoneName} 단지끼리예요. 하루 60판에서 빠져요.`}
+          : outsideOfDay(zoneName)}
       </p>
       <div className="wcw-set">
-        <div className="wcw-cells" data-wave={wave} aria-hidden="true">
-          {Array.from({ length: 10 }, (_, i) => (
-            <span
-              key={i}
-              data-state={cells[i] ?? 'empty'}
-              data-new={i === picked}
-              style={{ '--i': i } as React.CSSProperties}
-            >
-              {cells[i] === 'picked' && <Check />}
-              {cells[i] === 'current' && i + 1}
-            </span>
-          ))}
-        </div>
+        <SetCells cells={cells} picked={picked} wave={wave} />
         {cells.length > 0 && (
           <span className="wcw-count">{`${recorded} / ${cells.length}`}</span>
         )}

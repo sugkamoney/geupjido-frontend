@@ -1,6 +1,6 @@
 # 앱 화면 틀 구조와 구현 계획
 
-> 상태: 기존 틀 develop 통합 완료 (PR #3 · d3971c5), 검색 슬롯 확장도 PR #5로 develop 통합 완료 · 리포트 레일 연결 · 버전: 2.1 · 갱신: 2026-12-27
+> 상태: 기존 틀 develop 통합 완료 (PR #3 · d3971c5), 검색 슬롯 확장도 PR #5로 develop 통합 완료 · 리포트 레일 연결 · 버전: 2.2 · 갱신: 2026-12-27
 
 제품 기준은 [앱 화면 틀 SDD](../product/specs/app-shell/README.md)다.
 `feature/app-shell` 구현은 PR #3으로 develop에 병합됐다. 기존 workspace와 개발 서버는 사용자 요청으로 정리했다. 지도 PR #4와 검색 PR #5도 develop에 통합됐다. 현재 월드컵 소비자는 `feature/worldcup`에서 연결한다.
@@ -52,7 +52,7 @@ NAVER SDK, 네트워크 API, 검색 결과 알고리즘, 월드컵 모달은 추
   다시 재지 않아 돌아왔을 때 카메라가 그대로다. 지도에서 연 상세는 그리지 않고 두었다가 지도 탭에서 다시 보인다.
 - **목록 위 시트:** `onZoneSelected()`가 불리면 셸이 그 열림의 `AbortController`를 기억하고, 같은 열림인 동안 상세를 목록 위에 그린다.
   탭을 옮기면 열림이 끝나므로 따로 지울 상태가 없다. `ShellDetail.onShowOnMap`을 넘기면 [지도에서 보기]가 나오고 셸이 지도 탭으로 옮긴다.
-- **뒤로 가기:** `useBackLayer(open, onBack)`가 열린 것마다 기록 한 칸을 맡는다. 상세·검색은 셸이, 월드컵 창은 `worldcup-host.tsx`가 쓴다.
+- **뒤로 가기:** `useBackLayer(open, onBack)`가 열린 것마다 기록 한 칸을 맡는다. 상세와 검색을 셸이 맡는다. 탭 화면인 랭킹과 월드컵은 쓰지 않는다.
   새 시트나 화면을 더할 때도 이것을 쓴다. [ADR-017](../history/ADR-017-mobile-tablet-layouts.md)
 - **검색 열기:** 모바일의 검색은 누르기와 글쇠로만 열린다. `onFocus`로 열면 시트를 닫거나 다른 앱에서 돌아와 초점이 돌아올 때 다시 열린다.
   상세를 열기 전 자리가 검색 입력이면 닫을 때 지도 탭으로 초점을 보내 키보드가 뜨지 않게 한다. 데스크톱은 입력으로 돌아간다.
@@ -64,7 +64,7 @@ NAVER SDK, 네트워크 API, 검색 결과 알고리즘, 월드컵 모달은 추
   마지막에 누른 것이 손가락인지로 가른다. 시트가 움직인 뒤 그 자리에 온 것이 눌리지 않도록 `touchend`의 기본 동작도 막는다.
 - **지도 중심:** `useMapFrame`은 시트의 `min-height`(처음 높이)로 가용 영역을 잰다. 시트를 올려도 값이 같아 지도가 움직이지 않는다.
 - **끝까지 올린 시트:** `data-sheet-full`이 붙으면 검색·지도 버튼·모바일 지도 줄을 `visibility: hidden`으로 숨겨 포커스도 막는다.
-- **월드컵 탭:** `worldcupTab`을 넘기면 월드컵이 탭 화면으로 열린 것으로 본다. PR 4까지 탐색 페이지는 넘기지 않고 지금의 창을 연다.
+- **월드컵 탭:** `worldcupTab`을 넘기면 월드컵이 탭 화면으로 열린 것으로 본다. 탐색 페이지가 `worldcup-host.tsx`의 값을 넘긴다. 열리면 랭킹 세션을 끝내므로, 랭킹 위 시트에서 연 권역 비교도 끝나면 지도 탭의 그 상세로 돌아간다.
 - **층:** 랭킹 35, 어두운 막 36, 목록 위 상세 37, 탭 바 38, 전체 검색 50.
 - **안전 영역:** `viewport-fit=cover`라서 화면이 노치 아래까지 그려진다. 모바일에 새로 고정하는 요소는 `--shell-tab-bar`와 `env(safe-area-inset-*)`로 자리를 비운다.
 
@@ -260,7 +260,7 @@ click은 발생하지 않았다. 탭 처리를 합성 click에 맡긴 구현이 
 
 ## 월드컵 소비자 확장
 
-월드컵은 optional onWorldcupStart·timelineHeader·timelineVisible 슬롯을 추가한다. 데스크톱 시작 버튼과 모바일 직접 진입 callback에 trigger 요소를 전달해 모달 focus 복귀에 사용한다. timeline 표시 여부는 source가 정하고 기존 AppShell 검토 경로는 callback이 없으면 기존 준비 안내를 유지한다. [월드컵 구조](worldcup.md)를 따른다.
+월드컵은 optional onWorldcupStart·timelineHeader·timelineVisible 슬롯을 추가한다. 시작 callback에 trigger 요소를 전달해 닫은 뒤의 focus 복귀에 사용한다. 데스크톱·태블릿은 창이고, 모바일은 `worldcupTab`이 알리는 탭 화면이다. 모바일은 화면 안의 버튼으로 나갈 때만 그 요소(없으면 선택된 탭)로 돌려주고, 다른 탭을 눌러 나가면 누른 탭에 둔다. timeline 표시 여부는 source가 정하고 기존 AppShell 검토 경로는 callback이 없으면 기존 준비 안내를 유지한다. [월드컵 구조](worldcup.md)를 따른다.
 
 ## 모바일 짧은 화면 검색 E2E 대기 조건
 
@@ -281,6 +281,7 @@ click은 발생하지 않았다. 탭 처리를 합성 click에 맡긴 구현이 
 
 | 버전 | 날짜 | 변경 |
 |---|---|---|
+| 2.2 | 2026-12-27 | 모바일 월드컵을 탭 화면(`worldcupTab`)으로 연결, 월드컵의 뒤로 가기 칸 제거, 나가는 방법별 초점 복귀, 목록을 떠난 시트를 처음 높이로 돌림 |
 | 2.1 | 2026-12-27 | 모바일 자리 변수와 두 높이의 상세 시트, 세로 토글 하나로 통일, `collapsedSelection`·`expandedSummary` 삭제 |
 | 2.0 | 2026-12-27 | 배치 판정을 `layout.ts`로 모으고 모바일 탭 화면·목록 위 시트·뒤로 가기·안전 영역 추가 |
 | 1.9 | 2026-12-27 | 실제 지도에서도 내 기록 슬롯 사용 |

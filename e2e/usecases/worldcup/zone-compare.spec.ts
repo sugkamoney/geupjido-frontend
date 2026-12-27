@@ -6,6 +6,7 @@ import {
   introduction,
   openZoneDetail,
   pickers,
+  play,
   playScreen,
   railGoal,
   readProgress,
@@ -122,15 +123,15 @@ test(
     await startZoneCompare(page);
     // 로딩 화면에도 status·카드 0·alert 0이 참이므로 불러오기가 끝난 최종 상태에서 단언한다.
     await waitForPlaySettled(page);
-    const play = page.getByRole('dialog');
+    const root = play(page);
     // 창에는 늘 있는 status가 따로 있어서, 빈 상태 phase와 대진 자리의 status로 확인한다.
     await expect(playScreen(page)).toHaveAttribute('data-phase', 'empty');
     await expect(
-      play.locator('.worldcup-state, .wcw-message > [role="status"]').first(),
+      root.locator('.worldcup-state, .wcw-message > [role="status"]').first(),
     ).toBeVisible();
     await expect(cards(page)).toHaveCount(0);
-    await expect(play.getByRole('alert')).toHaveCount(0);
-    await expect(play.getByRole('button', { name: /비교하기/ })).toHaveCount(0);
+    await expect(root.getByRole('alert')).toHaveCount(0);
+    await expect(root.getByRole('button', { name: /비교하기/ })).toHaveCount(0);
   },
 );
 
@@ -144,11 +145,11 @@ test(
       route.fulfill({ status: 500, json: { code: 'INTERNAL', message: 'x' } }),
     );
     await startZoneCompare(page);
-    const play = page.getByRole('dialog');
-    await expect(play.getByRole('alert')).toBeVisible();
+    const root = play(page);
+    await expect(root.getByRole('alert')).toBeVisible();
     await expect(cards(page)).toHaveCount(0);
     await page.unroute(altRoute);
-    await play.getByRole('button', { name: /다시/ }).click();
+    await root.getByRole('button', { name: /다시/ }).click();
     await expect(
       page.getByRole('button', { name: new RegExp(alternatives[0].zoneName) }),
     ).toBeVisible();
@@ -156,10 +157,9 @@ test(
 );
 
 test(
-  'UC-WC-008-E5 새 창의 권역 비교는 설명 없이 시작하고 하루 60판에서 빠진다고 알린다',
+  'UC-WC-008-E5 권역 비교는 설명 없이 시작하고 하루 60판에서 빠진다고 알린다',
   uc('UC-WC-008-E5'),
-  async ({ page, isMobile }) => {
-    test.skip(isMobile, '1101px 이상 새 창의 동작');
+  async ({ page }) => {
     const zone = (await readZones(page)).find((z) => z.canStart);
     expect(zone, 'canStart=true 권역이 시드에 있어야 함').toBeTruthy();
     await openZoneDetail(page, zone!.zoneName);
@@ -176,10 +176,9 @@ test(
 );
 
 test(
-  'UC-WC-008-E6 새 창의 권역 비교 10판을 마치면 끝 화면에서 지도로 돌아간다',
+  'UC-WC-008-E6 권역 비교 10판을 마치면 끝 화면에서 지도로 돌아간다',
   uc('UC-WC-008-E6'),
-  async ({ page, isMobile }) => {
-    test.skip(isMobile, '1101px 이상 새 창의 동작');
+  async ({ page }) => {
     const zone = (await readZones(page)).find((z) => z.canStart);
     expect(zone, 'canStart=true 권역이 시드에 있어야 함').toBeTruthy();
     await openZoneDetail(page, zone!.zoneName);
@@ -191,6 +190,6 @@ test(
       page.getByRole('heading', { name: '단지 10판 끝!', exact: true }),
     ).toBeVisible();
     await page.getByRole('button', { name: '지도 보기', exact: true }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(play(page)).toHaveCount(0);
   },
 );

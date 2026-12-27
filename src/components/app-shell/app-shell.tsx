@@ -116,11 +116,20 @@ export function AppShell({
   const compact = useLayout() === 'mobile';
   const mobileRanking = compact && activeRail?.panel === 'ranking';
   const mobileWorldcup = compact && !!worldcupTab?.open;
+  // A comparison opened above the ranking ends on the map.
+  if (mobileWorldcup && railSession) setRailSession(null);
   const detailAbove =
     mobileRanking && !!detail && detailOn === activeRail.controller;
   // The sheet of the map waits there while another tab is open.
   const covered = mobileWorldcup || (mobileRanking && !detailAbove);
   const shownDetail = covered ? undefined : detail;
+  // A sheet that leaves its list for the map starts there at its first height,
+  // whichever tab or button took the list away.
+  const wasAbove = useRef(detailAbove);
+  useLayoutEffect(() => {
+    if (wasAbove.current && !detailAbove) setSheetExpanded(false);
+    wasAbove.current = detailAbove;
+  });
   useLayoutChange((layout, previous) => {
     const next = layout === 'mobile';
     // The tablet and the desktop still share one shell.
@@ -293,7 +302,6 @@ export function AppShell({
   const openMap = () => {
     if (mobileWorldcup) worldcupTab?.onClose();
     else if (compact && !activeRail) closeTopLayer();
-    if (detailAbove) setSheetExpanded(false);
     closeRail();
     setTimelineOpen(false);
     setMobileNotice(false);
