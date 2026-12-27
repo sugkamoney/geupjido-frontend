@@ -108,6 +108,7 @@ export function useWorldcupHost({
         {worldcup && (
           <WorldcupDialog
             source={source}
+            screenNote={live ? undefined : source.label}
             revision={revision}
             onRefresh={() => setRevision((n) => n + 1)}
             zone={worldcup.zone}

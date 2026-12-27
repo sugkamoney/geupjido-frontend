@@ -19,6 +19,7 @@ import { WorldcupWindow } from './window/worldcup-window';
 
 export function WorldcupDialog({
   source,
+  screenNote,
   revision = 0,
   onRefresh,
   zone,
@@ -28,6 +29,8 @@ export function WorldcupDialog({
   onSuccess,
 }: {
   source: WorldcupSource;
+  /** Says on a phone that the data are examples. Its live screen has no line. */
+  screenNote?: string;
   revision?: number;
   onRefresh?: () => void;
   zone?: Zone;
@@ -72,7 +75,7 @@ export function WorldcupDialog({
   // two starts again from the round the server has saved.
   if (surface === 'screen')
     return (
-      <MobileFrame origin={origin} leaving={leaving}>
+      <MobileFrame origin={origin} leaving={leaving} note={screenNote}>
         {intro ? (
           <section className="wcm-screen" aria-labelledby="worldcup-title">
             <div className="wcm-page">

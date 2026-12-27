@@ -57,6 +57,8 @@ test('draws the match of the design at 390 × 844', async ({ page }) => {
   await expectBox(page, '.wcm-facts', [36, 374, null, 20]);
   await expectBox(page, '.wcw-vs', [179, 404, 32, 32]);
   await expectBox(page, '.wcm .wcw-button', [16, 610, 358, 48]);
+  // Above the design, which starts at 16.
+  await expectBox(page, '.wcm > .worldcup-fixture-note', [16, 0, 358, 16]);
 });
 test('shows the note about a missing ratio below the button', async ({
   page,
