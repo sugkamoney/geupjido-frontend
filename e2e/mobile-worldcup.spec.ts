@@ -146,7 +146,7 @@ test('goes on with the same match when the phone is turned', async ({
   expect(await names.allTextContents()).toEqual(before);
   await expectBox(page, '.wcm-card', [16, null, 358, 168]);
 });
-test('ends a zone comparison on the sheet of the zone', async ({ page }) => {
+async function openZoneComparison(page: Page) {
   await page.goto('/map-exploration/fixtures');
   await page.getByRole('combobox', { name: '지역 검색' }).fill('압구정');
   await page.getByRole('option').first().tap();
@@ -154,6 +154,24 @@ test('ends a zone comparison on the sheet of the zone', async ({ page }) => {
   await expect(
     page.getByText('압구정 단지끼리예요. 하루 60판에서 빠져요.'),
   ).toBeVisible();
+}
+test('keeps the ten cells of a zone comparison in their box at 320', async ({
+  page,
+}) => {
+  await openZoneComparison(page);
+  await page.setViewportSize({ width: 320, height: 460 });
+  const box = (await page.locator('.wcm-box').boundingBox())!;
+  const cells = page.locator('.wcm-box .wcw-cells > span');
+  await expect(cells).toHaveCount(10);
+  for (const cell of await cells.all()) {
+    const area = (await cell.boundingBox())!;
+    expect(area.x).toBeGreaterThanOrEqual(box.x + 16);
+    expect(area.x + area.width).toBeLessThanOrEqual(box.x + box.width - 16);
+    expect(area.height).toBeCloseTo(area.width, 1);
+  }
+});
+test('ends a zone comparison on the sheet of the zone', async ({ page }) => {
+  await openZoneComparison(page);
   await expectBox(page, '.wcm-box', [16, 52, 358, 96]);
   await expectBox(page, '.wcw-cells > span', [32, 71, 29, 29]);
   await expectBox(page, '.wcw-cells > span', [65, 71, 29, 29], 1);

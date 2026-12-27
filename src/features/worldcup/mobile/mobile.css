@@ -75,14 +75,19 @@
   background: none;
 }
 .wcm-box > .wcw-cells {
-  grid-template-columns: repeat(10, 29px);
+  /* Smaller below the 358 of the design, so that the tenth stays in the box. */
+  grid-template-columns: repeat(10, minmax(0, 29px));
   justify-content: start;
   gap: 4px;
   padding: 19px 16px 0;
 }
 .wcm-box > .wcw-cells > span {
-  width: 29px;
-  height: 29px;
+  width: auto;
+  height: auto;
+  aspect-ratio: 1;
+}
+.wcm-box > .wcw-cells svg {
+  max-width: 75%;
 }
 .wcm-box > p {
   margin: 13px 16px 0;
