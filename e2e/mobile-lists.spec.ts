@@ -116,6 +116,7 @@ test('puts both lists where the design has them', async ({ page }) => {
 });
 
 for (const [width, height] of [
+  [320, 568],
   [360, 640],
   [390, 664],
   [390, 844],
