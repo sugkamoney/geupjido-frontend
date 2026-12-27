@@ -90,10 +90,10 @@ export function useLayout(): Layout; // <html data-layout>에도 같은 값을 �
 export function useNarrowDesktop(): boolean; // PC이면서 1919px 이하
 ```
 
-- [ ] 실패하는 테스트: 390×844, 767×900, 863×360, 1040×480 → `mobile` / 768×1024, 1024×640, 1100×800 → `tablet` / 1101×800, 1280×480 → `desktop` / `matchMedia`가 없으면 `desktop`
-- [ ] 배치를 고르는 CSS는 `@media` 대신 `<html data-layout="mobile|tablet|desktop">`를 따른다. 값은 첫 렌더 전에 `layout.ts`가 적는다. 한 배치 안의 폭별 치수(1023, 1279, 1439, 1919)만 `@media`로 남긴다. 규칙이 다시 흩어지지 않게 `src/**/*.css`의 `@media`에 `767px`, `768px`, `1100px`, `1101px`이 없는지 테스트한다. 단, `worldcup.css`의 예전 화면 규칙은 PR 7까지 예외다.
-- [ ] 구현하고 기존 `useCompactLayout`, `isCompactLayout`, `subscribeCompact`, `compactQuery`를 `layout.ts`로 바꾼다. 월드컵의 `useWorldcupWindow`는 `useLayout() === 'desktop'`이 된다.
-- [ ] `pnpm check`와 `pnpm test:e2e --workers=8`이 통과한다. 이 단계에서 달라지는 화면은 눕힌 휴대폰과, 폭 1279 이하이면서 높이 500 이하로 줄인 PC 창뿐이다. 커밋한다.
+- [x] 실패하는 테스트: 390×844, 767×900, 863×360, 1040×480 → `mobile` / 768×1024, 1024×640, 1100×800 → `tablet` / 1101×800, 1280×480 → `desktop` / `matchMedia`가 없으면 `desktop`
+- [x] 배치를 고르는 CSS는 `@media` 대신 `<html data-layout="mobile|tablet|desktop">`를 따른다. 값은 첫 렌더 전에 `layout.ts`가 적는다. 한 배치 안의 폭별 치수(1023, 1279, 1439, 1919)만 `@media`로 남긴다. 규칙이 다시 흩어지지 않게 `src/**/*.css`의 `@media`에 `767px`, `768px`, `1100px`, `1101px`이 없는지 테스트한다. 단, `worldcup.css`의 예전 화면 규칙은 PR 7까지 예외다.
+- [x] 구현하고 기존 `useCompactLayout`, `isCompactLayout`, `subscribeCompact`, `compactQuery`를 `layout.ts`로 바꾼다. 월드컵의 `useWorldcupWindow`는 `useLayout() === 'desktop'`이 된다.
+- [x] `pnpm check`와 `pnpm test:e2e --workers=8`이 통과한다. 이 단계에서 달라지는 화면은 눕힌 휴대폰과, 폭 1279 이하이면서 높이 500 이하로 줄인 PC 창뿐이다. 커밋한다.
 
 ### Task 2: 탭 화면, 시트, 뒤로 가기
 

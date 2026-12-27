@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
+import { currentLayout, useLayout } from '../../components/app-shell/layout';
 
 export function useMedia(query: string) {
   const subscribe = useCallback(
@@ -16,8 +17,6 @@ export function useMedia(query: string) {
 }
 export const useReducedMotion = () =>
   useMedia('(prefers-reduced-motion: reduce)');
-const WINDOW = '(min-width: 1101px)';
-/** Whether the desktop window fits; narrower screens keep the compact play. */
-export const useWorldcupWindow = () => useMedia(WINDOW);
-export const hasWorldcupWindow = () =>
-  window.matchMedia?.(WINDOW).matches ?? false;
+/** Whether the desktop window fits; other layouts keep the compact play. */
+export const useWorldcupWindow = () => useLayout() === 'desktop';
+export const hasWorldcupWindow = () => currentLayout() === 'desktop';

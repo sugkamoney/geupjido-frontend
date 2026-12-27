@@ -1,11 +1,6 @@
-import {
-  useCallback,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-  type ComponentType,
-} from 'react';
+import { useCallback, useMemo, useState, type ComponentType } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useLayout } from '../../components/app-shell/layout';
 import { useDelayedFlag } from '../../components/ui';
 import { MapStatusSlot, type MapStatusCardProps } from './map-status-slot';
 import { MapBasisSlot } from './map-basis-slot';
@@ -25,13 +20,6 @@ import { readCachedCities, writeCachedCities } from './api/city-cache';
 import type { ExplorationData, GeoBounds, MapAdapter } from './types';
 
 const apiClient = createMapApi();
-const compactQuery = '(max-width: 767px)';
-function subscribeCompact(notify: () => void) {
-  const media = window.matchMedia?.(compactQuery);
-  media?.addEventListener('change', notify);
-  return () => media?.removeEventListener('change', notify);
-}
-const isCompact = () => window.matchMedia?.(compactQuery).matches ?? false;
 const retry = (attempt: number, error: Error) =>
   !(error instanceof MapApiError && error.status < 500) && attempt < 1;
 /** From a shared link; see `ExplorationPage`. */
@@ -116,8 +104,7 @@ function LiveMap({
   const [adapter] = useState(() => createAdapter(initial));
   // Mobile web has no basis switch yet, so it always shows the initial basis.
   const [chosenBasis, setBasis] = useState<MapBasis>('initial');
-  const compact = useSyncExternalStore(subscribeCompact, isCompact);
-  const basis = compact ? 'initial' : chosenBasis;
+  const basis = useLayout() === 'mobile' ? 'initial' : chosenBasis;
   const sources = useMemo(() => createLiveSources(api), [api]);
   const [viewport, setViewport] = useState<{
     bounds: MapBounds;

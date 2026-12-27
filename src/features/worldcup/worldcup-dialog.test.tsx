@@ -34,7 +34,8 @@ beforeEach(() => {
   listeners = [];
   vi.stubGlobal('matchMedia', (query: string) => ({
     get matches() {
-      return query.includes('1101px') ? wide : reduced;
+      if (query.includes('reduced-motion')) return reduced;
+      return query.includes('1101px') && wide;
     },
     addEventListener: (_: string, listener: () => void) =>
       listeners.push(listener),

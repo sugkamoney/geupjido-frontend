@@ -4,11 +4,8 @@ import { LevelToggle } from './level-toggle';
 import { ShellNavigation } from './shell-navigation';
 import { DetailPanel, RailPanel, TimelinePanel } from './shell-panels';
 import { ShellSearchRow } from './shell-search';
-import {
-  useCompactLayout,
-  useMapFrame,
-  useShellViewport,
-} from './use-shell-layout';
+import { useLayout, useLayoutChange } from './layout';
+import { useMapFrame, useShellViewport } from './use-shell-layout';
 import type {
   AppShellProps,
   DisplayLevel,
@@ -113,8 +110,12 @@ export function AppShell({
   const lastFocused = useRef<HTMLElement | null>(null);
   // The level toggle is swapped (vertical ↔ horizontal) at the breakpoint.
   const levelFocus = useRef<string | null>(null);
-  const compact = useCompactLayout((next) => {
-    // CSS may hide a list before the media change callback runs.
+  const compact = useLayout() === 'mobile';
+  useLayoutChange((layout, previous) => {
+    const next = layout === 'mobile';
+    // The tablet and the desktop still share one shell.
+    if (next === (previous === 'mobile')) return;
+    // CSS may hide a list before this runs.
     const active =
       document.activeElement === document.body
         ? lastFocused.current

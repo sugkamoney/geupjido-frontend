@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { CloseButton, SearchField } from '../ui';
 import { LevelToggle } from './level-toggle';
-import { useNarrowDesktop } from './use-shell-layout';
+import { useNarrowDesktop } from './layout';
 import type { DisplayLevel, ShellSearch } from './types';
 
 /** Figma 1209:8989: a field under 200 wide shortens its placeholder. */
