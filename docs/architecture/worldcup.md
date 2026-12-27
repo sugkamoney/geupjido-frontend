@@ -24,7 +24,7 @@
 - `use-live-worldcup.ts`: 세션별 게임 snapshot, 일반/권역 scope, 제출 잠금, 불확실한 응답 복구, 피드백/다음 판 타이머, 날짜 경계를 소유한다. 실제 경로와 예시 경로가 함께 쓰는 하나뿐인 진행 hook이다.
 - `flow.ts`: 오늘 판 수로 다음 화면(`endAfter`), 지나가는 알림(`toastAfter`), 진행판의 목표와 10칸(`railGoal`, `railCells`)을 정하는 순수 함수다.
 - `seen-results.ts`: 오늘 30판·60판 결과를 보았는지 `localStorage`에 한국 날짜로 남긴다. 저장이 막히면 페이지 메모리에만 남긴다. 날짜는 서버가 준 값을 쓴다. 실제 경로는 `browserSeen`을, 예시 경로는 페이지 메모리만 쓰는 `createPageSeen`을 `WorldcupSource.seen`으로 넘긴다. `createPageSeen`도 날짜별로 기억하므로 어제 결과를 본 것이 오늘 `60판 완료!`를 건너뛰게 하지 않는다. 그래서 예시 주소는 새로고침할 때마다 같은 화면에서 시작하고 실제 기록을 건드리지 않는다.
-- `results/`: 30판·60판 결과다. `use-result.ts`가 결과를 읽고 다시 시도하며, `result-frame.tsx`가 제목과 불러오는 중·실패를, `thirty-result.tsx`와 `sixty-result.tsx`가 카드를 그린다. 카드는 응답만 받고 아무것도 계산하지 않는다(정수 반올림만 한다). 유형의 이름·설명·그림은 `personality.ts`에 있다.
+- `results/`: 30판·60판 결과다. `use-result.ts`가 결과를 읽고 다시 시도하며, `result-frame.tsx`가 제목과 불러오는 중·실패를, `thirty-result.tsx`와 `sixty-result.tsx`가 카드를 그린다. 30판 결과의 문구와 값은 `thirty-shape.ts`가 정하고 진행 막대도 같이 쓴다. 카드는 응답만 받고 아무것도 계산하지 않는다(정수 반올림만 한다). 유형의 이름·설명·그림은 `personality.ts`에 있다.
 - `results/share-actions.tsx`, `results/share-image.ts`: [이미지 저장]과 [링크 복사]다. 이미지는 Canvas 2D로 1080×1920을 그린다. 글꼴(800 포함)과 그림을 먼저 불러온 뒤 그리므로 글꼴이 늦어도 다른 글꼴로 저장되지 않는다.
 - `selection-map/`: [내 선택 지도](#내-선택-지도)와 거기에 그릴 [권역 경계](#권역-경계-파일)다. `outlines.ts`가 경계 타입, 파일 불러오기, 누른 자리에서 가까운 권역 찾기(`nearestZone`)를, `build-outlines.ts`가 투영과 단순화를 맡는다.
 - `my-record/`: [내 기록](#내-기록) 패널과 거기서 여는 창이다. `record-panel.tsx`가 패널을, `labels.ts`가 날짜와 시각 문구를, `record-dialog.tsx`가 결과 창(784×502)과 내 선택 지도 창(1048×576)을 맡는다.
@@ -36,8 +36,9 @@
 - `track.tsx`, `use-track-results.ts`: 오늘 60판의 진행 막대와 그 끝의 두 결과다. 30·60판이 되면 결과 API를 읽어 비율과 유형 그림을 넣는다.
 - `use-media.ts`: 어느 화면을 쓰는지와 reduced motion을 읽는다. 폭 기준은 셸의 `layout.ts`(`desktop` 배치)를 따른다(CSS는 dialog가 붙인 `data-window`를 본다). 창의 상태는 지도 페이지의 `worldcup-host.tsx`가 맡고, 모바일이면 셸에 `worldcupTab`으로 알린다.
 - `compact-play.tsx`: 768~1100px의 기존 설명·대진·My Picks다. 실제 카드에 대표 거래·계약일을 표시하고 예시 역·소개는 표시하지 않는다.
-- `window/`: 새 창이다. `worldcup-window.tsx`가 hook의 상태를 화면으로 옮기고, `progress-rail`·`match-cards`·`house`·`window-button`·`intro-steps`·`end-screens`가 부분을 그린다. 그림 자료는 `art-data.ts`(움직이는 조각의 좌표·색)와 `public/assets/worldcup/`에 있다.
-- `window/use-scene.ts`: 판이 끝난 카드를 0.18초 더 그려 밀려나는 움직임을 만든다. 20·40·50판 뒤에는 그 전에 10칸이 0.52초 물결친다. 끝 화면으로 갈 때와 reduced motion에서는 기다리지 않는다. hook의 진행은 이 움직임을 기다리지 않는다.
+- `window/play-view.tsx`, `use-play-view.ts`, `card-facts.ts`: 새 창과 모바일이 함께 쓴다. 고치면 두 화면이 같이 바뀐다. `usePlayView`가 hook의 상태를 화면에 쓸 값(움직임, 10칸, 권역 이름, 누르면 넘어가기)으로 바꾸고, `PlayMain`이 대진·불러오기·실패·끝 화면·결과 가운데 하나를, `PlayStatus`가 스크린리더 안내와 짧은 알림을 그린다. `cardFacts`는 카드의 값과 읽는 이름을 정한다.
+- `window/`의 나머지: 새 창이다. `worldcup-window.tsx`는 창 틀 안에 진행판·`PlayMain`·[내 선택 지도]를 놓고, 지도를 여닫는 상태만 가진다. `progress-rail`·`match-cards`(창의 카드)·`house`·`window-button`·`intro-steps`·`end-screens`가 부분을 그린다. 모바일은 이 가운데 진행판(10칸 `SetCells`는 함께 쓴다)과 창의 카드만 쓰지 않는다. 그림 자료는 `art-data.ts`(움직이는 조각의 좌표·색)와 `public/assets/worldcup/`에 있다.
+- `window/use-scene.ts`: 판이 끝난 카드를 0.18초 더 그려 밀려나는 움직임을 만든다. 20·40·50판 뒤에는 그 전에 10칸이 0.52초 물결친다. 모바일은 일반 월드컵에 10칸을 그리지 않으므로 물결 없이 바로 밀려난다. 끝 화면으로 갈 때와 reduced motion에서는 기다리지 않는다. hook의 진행은 이 움직임을 기다리지 않는다.
 - `ExplorationPage`: 모달 진입 scope·페이지 My Picks·읽기 refresh revision과 타임라인 이동 요청을 소유한다. 실제 지도 메뉴/권역 상세를 활성화하고 실제 source에는 예시 본인 타임라인을 추가하지 않는다.
 
 게임 카드에는 권역 ID만 있고 좌표가 없다. 실제 경로에서는 이 카드로 지도를 옮기지 않으며 `navigationZone`을 만들지 않는다. 예시 경로는 페이지가 가진 예시 권역에서 같은 ID를 찾아 `navigationZone`을 붙이므로(`withNavigation`), 내 선택 줄을 눌러도 그 권역이 열린다. 서버 타임라인에는 실제 zoneId가 있으므로 지도 source.loadZone으로 좌표·geometry를 확인한 다음 기존 선택 경계로 이동한다. 급지 없는 타임라인 행에 임의 급지를 표시하지 않는다.
@@ -224,7 +225,7 @@ PR10은 최종 재확인(2026-11-20)에도 OPEN이다. 부모의 ResizeObserver 
 | 1.14 | 2026-12-27 | 저장이 끝난 뒤 내 선택 지도가 보던 권역과 쪽을 둔 채 다시 읽도록 `revision` 추가 |
 | 1.15 | 2026-12-27 | 내 기록을 실제 지도에 공개하고 내 선택 지도 창을 연결, 실제 경로의 창 아래 문구 제거 |
 | 1.16 | 2026-12-27 | 휴대폰의 탭 화면(`mobile/`), 진행 막대(`track.tsx`), [공유하기](`share-button.tsx`) 추가, 화면을 고르는 `useWorldcupSurface`, 월드컵의 뒤로 가기 칸 제거 |
-| 1.17 | 2026-12-27 | 모바일 예시 화면의 안내 문구(`screenNote`) 추가 |
+| 1.17 | 2026-12-27 | 모바일 예시 화면의 안내 문구(`screenNote`) 추가, 창과 모바일이 함께 쓰는 파일(`play-view.tsx` 등)을 파일 목록에 반영 |
 
 ## PR 제출
 
