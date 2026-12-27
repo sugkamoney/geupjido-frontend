@@ -19,6 +19,7 @@ export function BottomSheet({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const drag = useRef<{ id: number; y: number } | null>(null);
+  const pressedDim = useRef(false);
   useBackLayer(true, onClose);
   useEffect(() => {
     const dialog = ref.current!;
@@ -39,9 +40,14 @@ export function BottomSheet({
         event.preventDefault();
         onClose();
       }}
-      // The dialog itself is the dim: what it holds is in the sheet.
+      // The dialog itself is the dim: what it holds is in the sheet. A press
+      // that starts in the sheet and ends on the dim is a click on the dialog.
+      onPointerDown={(event) => {
+        pressedDim.current = event.target === event.currentTarget;
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && pressedDim.current)
+          onClose();
       }}
     >
       <div className="bottom-sheet-panel">

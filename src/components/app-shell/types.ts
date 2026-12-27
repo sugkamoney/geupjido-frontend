@@ -10,9 +10,6 @@ export type ShellDetail = {
   title: string;
   location: string;
   summary?: ReactNode;
-  expandedSummary?: ReactNode;
-  /** Fixed below the scrollable summary when the mobile sheet is collapsed. */
-  collapsedSelection?: ReactNode;
   actions?: ReactNode;
   /** Shows [지도에서 보기] in a sheet above a list; the shell goes to the map. */
   onShowOnMap?: () => void;

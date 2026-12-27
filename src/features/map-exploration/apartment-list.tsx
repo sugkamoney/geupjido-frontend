@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { currentLayout } from '../../components/app-shell/layout';
+import { useLayout } from '../../components/app-shell/layout';
 import { formatArea, formatPrice } from './model';
 import type { Apartment } from './types';
 
@@ -16,46 +16,26 @@ export function ApartmentList({
   // The row pressed in this list. Its selection keeps the reader's place;
   // a map pin or a search result still brings the row to the middle.
   const pressed = useRef<string | undefined>(undefined);
+  const mobile = useLayout() === 'mobile';
   const selectedRowPresent = apartments.some((item) => item.id === selected);
   useLayoutEffect(() => {
     const fromList = !!selected && pressed.current === selected;
     pressed.current = undefined;
     const row = selectedRef.current;
-    const list = row?.closest<HTMLElement>('.shell-panel-list');
-    if (!row || !list) return;
-    const centerRow = () => {
-      if (!list.clientHeight) return;
-      list.scrollTo?.({
-        top:
-          list.scrollTop +
-          row.getBoundingClientRect().top -
-          list.getBoundingClientRect().top -
-          (list.clientHeight - row.offsetHeight) / 2,
-        behavior: 'instant',
-      });
-    };
-    if (!fromList || currentLayout() === 'mobile') centerRow();
-    let width = list.clientWidth;
-    let height = list.clientHeight;
-    const observer =
-      typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(() => {
-            // observe() also queues an initial notification, which may arrive
-            // after a manual scroll. Recenter only when the list size changes.
-            const nextWidth = list.clientWidth;
-            const nextHeight = list.clientHeight;
-            if (nextWidth === width && nextHeight === height) return;
-            const wasHidden = !height;
-            width = nextWidth;
-            height = nextHeight;
-            // The mobile sheet resizes the list when it opens and closes. On
-            // desktop only the notes above it do, so the place is kept.
-            if (wasHidden || currentLayout() === 'mobile') centerRow();
-          })
-        : undefined;
-    observer?.observe(list);
-    return () => observer?.disconnect();
-  }, [selected, selectedRowPresent]);
+    // The list scrolls on a desktop, everything in the sheet on a phone.
+    const list = row?.closest<HTMLElement>(
+      mobile ? '.shell-detail-body' : '.shell-panel-list',
+    );
+    if (fromList || !row || !list?.clientHeight) return;
+    list.scrollTo?.({
+      top:
+        list.scrollTop +
+        row.getBoundingClientRect().top -
+        list.getBoundingClientRect().top -
+        (list.clientHeight - row.offsetHeight) / 2,
+      behavior: 'instant',
+    });
+  }, [selected, selectedRowPresent, mobile]);
   if (!apartments.length)
     return <p className="shell-empty">이 권역에 표시할 단지가 없어요.</p>;
   return (

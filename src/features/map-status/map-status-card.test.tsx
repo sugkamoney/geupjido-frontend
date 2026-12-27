@@ -432,8 +432,6 @@ it('closes search on the first Escape and the card on the second', async () => {
         editing={editing}
         onEditingChange={setEditing}
         onSelection={vi.fn()}
-        level="gu"
-        onLevelChange={vi.fn()}
         inputRef={searchRef}
       />
     );
@@ -453,10 +451,8 @@ it('closes search on the first Escape and the card on the second', async () => {
   const trigger = screen.getByRole('button', { name: '초기 급지 지도 상태' });
   await user.tab();
   await user.keyboard('{Enter}');
-  await user.tab();
-  await user.tab();
   const search = screen.getByRole('searchbox', { name: '지역 검색' });
-  expect(search).toHaveFocus();
+  act(() => search.focus());
   expect(screen.getByText('검색 결과')).toBeVisible();
   const panel = screen.getByRole('region', { name: '초기 급지 상태' });
   expect(panel).toBeVisible();

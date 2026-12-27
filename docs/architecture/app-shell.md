@@ -1,6 +1,6 @@
 # 앱 화면 틀 구조와 구현 계획
 
-> 상태: 기존 틀 develop 통합 완료 (PR #3 · d3971c5), 검색 슬롯 확장도 PR #5로 develop 통합 완료 · 리포트 레일 연결 · 버전: 2.0 · 갱신: 2026-12-27
+> 상태: 기존 틀 develop 통합 완료 (PR #3 · d3971c5), 검색 슬롯 확장도 PR #5로 develop 통합 완료 · 리포트 레일 연결 · 버전: 2.1 · 갱신: 2026-12-27
 
 제품 기준은 [앱 화면 틀 SDD](../product/specs/app-shell/README.md)다.
 `feature/app-shell` 구현은 PR #3으로 develop에 병합됐다. 기존 workspace와 개발 서버는 사용자 요청으로 정리했다. 지도 PR #4와 검색 PR #5도 develop에 통합됐다. 현재 월드컵 소비자는 `feature/worldcup`에서 연결한다.
@@ -9,15 +9,15 @@
 
 React/TS strict·Router·Vite와 기존 공통 UI/semantic 토큰을 유지한다.
 `AppShell`은 데이터와 무관한 nav·panel·detail·search·map slot의 배치만 조합한다.
-호출자는 선택 상세와 검색 문자열/결과 콘텐츠를 공급한다. 상세 summary·expandedSummary·
-actions를 분리해 모바일 접힘 상태에서 단계 콘텐츠를 숨기고 요약/비교 버튼을 유지한다. 화면 틀은 패널 열림,
+호출자는 선택 상세와 검색 문자열/결과 콘텐츠를 공급한다. 상세는 summary·actions·목록으로
+나눠 받는다. 화면 틀은 패널 열림,
 구/권역 표시 요청, 모바일 검색 편집과 시트 펼침 상태를 관리한다.
 지도 slot에는 측정한 가려지지 않은 사각형과 표시 단위를 전달한다. 패널/시트·검색
 콘텐츠·조작 버튼을 제외한 보수적인 사각형이며 전체 노출 영역의 polygon은 아니다.
 화면이 너무 좁아 공간이 없으면 width/height가 0일 수 있다. 실제 이동과 zoom은 하지 않는다.
 지도 어댑터는 후속에서 실제 이동·zoom 및 선택 연결을 맡는다.
 `MapCommand` 콜백이 없으면 확대·축소·전체 보기는 비활성이다.
-구/권역 토글은 [`LevelToggle`](../../src/components/app-shell/level-toggle.tsx) 하나를 두 자리에서 쓴다. 데스크톱은 `.shell-map-controls` 맨 위의 세로형(`data-orientation="vertical"`, 40×80, 확대 버튼 위 12)이고, compact(모바일 배치)는 `ShellSearchRow` 안 검색 아래 가로형이며 검색 편집 중에는 숨긴다. 데스크톱 토글은 지도 조작 묶음 안에 있으므로 기준 스위치·상태 카드는 따로 장애물로 등록하지 않고 `.shell-map-controls`로 피한다.
+구/권역 토글은 [`LevelToggle`](../../src/components/app-shell/level-toggle.tsx) 하나이며 모든 배치에서 `.shell-map-controls` 맨 위의 세로형(40×80)이다. 지도 조작 묶음 안에 있으므로 기준 스위치·상태 카드는 따로 장애물로 등록하지 않고 `.shell-map-controls`로 피한다. 모바일은 상세가 열리면 CSS로 숨긴다.
 
 `/`은 데이터 미연결 홈, `/app-shell`은 별도 fixture 검토 경로다.
 검토용 콘텐츠는 `shell-preview.tsx`에만 있고 실제 데이터·API 계약이 아니다.
@@ -54,7 +54,16 @@ NAVER SDK, 네트워크 API, 검색 결과 알고리즘, 월드컵 모달은 추
   탭을 옮기면 열림이 끝나므로 따로 지울 상태가 없다. `ShellDetail.onShowOnMap`을 넘기면 [지도에서 보기]가 나오고 셸이 지도 탭으로 옮긴다.
 - **뒤로 가기:** `useBackLayer(open, onBack)`가 열린 것마다 기록 한 칸을 맡는다. 상세·검색은 셸이, 월드컵 창은 `worldcup-host.tsx`가 쓴다.
   새 시트나 화면을 더할 때도 이것을 쓴다. [ADR-017](../history/ADR-017-mobile-tablet-layouts.md)
-- **시트 부품:** `BottomSheet`는 탭 바까지 덮는 모달 시트다. 어두운 곳, 손잡이를 40px 넘게 내림, Escape, 뒤로 가기로 닫힌다. 아직 쓰는 화면은 없고 PR 2의 상태 시트가 처음이다.
+- **검색 열기:** 모바일의 검색은 누르기와 글쇠로만 열린다. `onFocus`로 열면 시트를 닫거나 다른 앱에서 돌아와 초점이 돌아올 때 다시 열린다.
+  상세를 열기 전 자리가 검색 입력이면 닫을 때 지도 탭으로 초점을 보내 키보드가 뜨지 않게 한다. 데스크톱은 입력으로 돌아간다.
+- **시트 부품:** `BottomSheet`는 탭 바까지 덮는 모달 시트다. 어두운 곳, 손잡이를 40px 넘게 내림, Escape, 뒤로 가기로 닫힌다. 지도의 상태 시트가 쓴다. 누르기 시작한 곳이 어두운 곳일 때만 닫는다.
+- **자리 변수:** 지도 위에 고정하는 것은 `app-shell-mobile.css`의 `--shell-top`·`--shell-bottom`·`--shell-left`·`--shell-right`로 놓는다. 상세가 열리면
+  `--shell-bottom`이 시트 위 12로 바뀌므로 칩과 전체 보기가 함께 올라간다. 칩은 전체 보기와 윗선을 맞추려고 이 값보다 4 아래에 둔다. 시트의 처음 높이는 `--shell-sheet`, 끝까지 올린 위쪽은 `--shell-sheet-top`이다.
+- **상세 시트:** `DetailPanel`이 두 높이와 끌기를 맡는다. 모바일은 `.shell-detail-body` 하나가 스크롤되고 데스크톱은 `.shell-panel-list`가 스크롤된다.
+  손가락은 떼는 순간(`pointerup`)에 처리하고 뒤따르는 click은 무시한다. Safari가 그 click의 `pointerType`을 `mouse`로 알리므로 종류를 보지 않고
+  마지막에 누른 것이 손가락인지로 가른다. 시트가 움직인 뒤 그 자리에 온 것이 눌리지 않도록 `touchend`의 기본 동작도 막는다.
+- **지도 중심:** `useMapFrame`은 시트의 `min-height`(처음 높이)로 가용 영역을 잰다. 시트를 올려도 값이 같아 지도가 움직이지 않는다.
+- **끝까지 올린 시트:** `data-sheet-full`이 붙으면 검색·지도 버튼·모바일 지도 줄을 `visibility: hidden`으로 숨겨 포커스도 막는다.
 - **월드컵 탭:** `worldcupTab`을 넘기면 월드컵이 탭 화면으로 열린 것으로 본다. PR 4까지 탐색 페이지는 넘기지 않고 지금의 창을 연다.
 - **층:** 랭킹 35, 어두운 막 36, 목록 위 상세 37, 탭 바 38, 전체 검색 50.
 - **안전 영역:** `viewport-fit=cover`라서 화면이 노치 아래까지 그려진다. 모바일에 새로 고정하는 요소는 `--shell-tab-bar`와 `env(safe-area-inset-*)`로 자리를 비운다.
@@ -107,14 +116,9 @@ NAVER SDK, 네트워크 API, 검색 결과 알고리즘, 월드컵 모달은 추
 자동 패널 접기는 추가하지 않는다. 768~1100에서는 상세가 있는 검색 줄을 상세 안으로
 이동해 지도와 닫기 버튼 접근을 유지한다. 이 구간에서 상세 폭은 지도 조작 묶음(오른쪽 16, 폭 40) 왼쪽 8에서
 멈추고, 상세 안 검색은 상세 안쪽 16 안에서 최대 328이다. 그래서 상세 목록과 조작 묶음이 겹치지 않는다.
-구/권역 토글은 모바일 경계에서 세로↔가로로 바뀌므로, 토글에 초점이 있던 채 경계를 넘으면 새 토글의 같은 버튼으로
-초점을 옮긴다(가로 토글이 숨겨져 있으면 검색 입력).
 768~1100의 배치는 태블릿 화면(PR 6)을 만들면 없어진다.
 짧은 화면에서는 고정 요약을 제한하고 그 영역의 세로 스크롤을 허용해 닫기를 유지한다.
-모바일 시트는 접힘 min(42%,340px), 펼침은 기본적으로 위 127px와 탭 바를 뺀 값이다. 높이 500px 이하 모바일에서는 하단 탐색 위까지 펼치고 요약과 목록을 각각 스크롤한다. 목록에는 최소 65px를 확보한다. 이는 검토 배치이며 최소 지원 높이 정책이 아니다.
-짧은 화면은 별도 높이를 사용한다. 모바일 펼침 요약은 본문 높이의 55%까지 사용하고
-넘는 콘텐츠만 요약 내부에서 스크롤한다. 390×844 검토 크기에서는 카드·단계·비교 버튼이 모두 보인다. WebKit 기기 preset의
-664px 높이와 더 짧은 화면에서는 요약 내부 scroll로 나머지 콘텐츠에 접근한다.
+모바일 시트의 높이는 [모바일 틀](#모바일-틀)의 자리 변수로 정한다.
 `100dvh`, safe area와 visualViewport resize를 사용한다. 실제 iOS 키보드 검증은 별도다.
 
 z-index는 map 0 / map overlay 10 / search·control 20 / panel 30 /
@@ -248,15 +252,11 @@ click은 발생하지 않았다. 탭 처리를 합성 click에 맡긴 구현이 
 
 ## 지도 소비자 연결
 
-지도 탐색은 기존 frame/MapCommand·detail/search 계약을 재사용한다. `displayLevel`과 제어형 `sheetExpanded`/`onSheetExpandedChange`를 선택적으로 추가해 지도 zoom에 따른 표시 및 모바일 목록 선택 시 접힘을 연결했다. 기존 자체 상태 소비자와 pointerup 동작은 유지한다. 상세 닫기는 선택 상태가 제거된 렌더 후 origin 생존 여부를 확인한다. 낮은 zoom에서 origin 라벨/핀이 사라지면 지도 메뉴로 복귀한다. 현재 홈은 명시적 지도 검토 화면, `/app-shell`은 기존 회귀 fixture다. [지도 구현](map-exploration.md)을 따른다.
+지도 탐색은 기존 frame/MapCommand·detail/search 계약을 재사용한다. `displayLevel`과 제어형 `sheetExpanded`/`onSheetExpandedChange`를 선택적으로 추가해 지도 zoom에 따른 표시와 시트 높이를 연결했다. 기존 자체 상태 소비자와 pointerup 동작은 유지한다. 상세 닫기는 선택 상태가 제거된 렌더 후 origin 생존 여부를 확인한다. 낮은 zoom에서 origin 라벨/핀이 사라지면 지도 메뉴로 복귀한다. 현재 홈은 명시적 지도 검토 화면, `/app-shell`은 기존 회귀 fixture다. [지도 구현](map-exploration.md)을 따른다.
 
 ## 검색 소비자 확장
 
 검색은 기존 슬롯의 optional resultsOpen/onResultsOpenChange/inputProps/onKeyDown과 결과 render callback을 소비한다. finishSelection은 모바일 편집을 닫고 입력으로 복귀시키며 focusInput은 편집을 유지한 채 재시도 focus만 복원한다. 기존 preview ReactNode 결과는 유지한다. frame은 실제 결과 열림으로도 재측정해 카메라 anchor를 갱신한다. 검색 pointer origin은 제거될 option이 아닌 입력으로 기록한다. 검색 실제 선택의 onSelection callback은 상세가 이미 열렸어도 복귀 origin을 입력으로 갱신한다. 모바일에서 닫힌 focused 입력의 새 입력·방향키는 편집을 다시 열고, IME가 소비한 키는 제외한다. 기존 배치 전환 callback은 편집과 결과 열림을 함께 닫아 숨은 결과와 ARIA 상태가 어긋나지 않게 한다. [검색 구조](search.md)를 따른다.
-
-## 지도 리뷰의 모바일 상세 보완
-
-`ShellDetail.collapsedSelection`은 접힌 모바일에서 summary scroll 밖에 렌더하는 선택적 슬롯이다. 상세 목록이 시트 접힘으로 숨겨져 focus가 남으면 layout effect에서 선택 슬롯의 button/a, 없으면 닫기 버튼으로 복귀한다. 기존 자체 상태 소비자와 데스크톱 배치를 유지한다. 667×375 목록 마지막 행, 320×568 선택 행 전체 노출·키보드 focus를 Chromium/WebKit에서 확인했다. [리뷰 결과](map-exploration.md#pr-4-전체-코드리뷰-보완)를 따른다.
 
 ## 월드컵 소비자 확장
 
@@ -281,6 +281,7 @@ click은 발생하지 않았다. 탭 처리를 합성 click에 맡긴 구현이 
 
 | 버전 | 날짜 | 변경 |
 |---|---|---|
+| 2.1 | 2026-12-27 | 모바일 자리 변수와 두 높이의 상세 시트, 세로 토글 하나로 통일, `collapsedSelection`·`expandedSummary` 삭제 |
 | 2.0 | 2026-12-27 | 배치 판정을 `layout.ts`로 모으고 모바일 탭 화면·목록 위 시트·뒤로 가기·안전 영역 추가 |
 | 1.9 | 2026-12-27 | 실제 지도에서도 내 기록 슬롯 사용 |
 | 1.8 | 2026-12-26 | 내 기록 슬롯(`record`)과 메뉴 추가 |

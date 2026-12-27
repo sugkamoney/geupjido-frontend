@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState, type ComponentType } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useLayout } from '../../components/app-shell/layout';
 import { useDelayedFlag } from '../../components/ui';
 import { MapStatusSlot, type MapStatusCardProps } from './map-status-slot';
 import { MapBasisSlot } from './map-basis-slot';
@@ -102,9 +101,7 @@ function LiveMap({
   retryCatalog: () => void;
 }) {
   const [adapter] = useState(() => createAdapter(initial));
-  // Mobile web has no basis switch yet, so it always shows the initial basis.
-  const [chosenBasis, setBasis] = useState<MapBasis>('initial');
-  const basis = useLayout() === 'mobile' ? 'initial' : chosenBasis;
+  const [basis, setBasis] = useState<MapBasis>('initial');
   const sources = useMemo(() => createLiveSources(api), [api]);
   const [viewport, setViewport] = useState<{
     bounds: MapBounds;
@@ -190,6 +187,8 @@ function LiveMap({
           zonesEnabled &&
           ((zones.isSuccess && !zones.isPlaceholderData) || zones.isError)
         }
+        onBasisChange={setBasis}
+        mapStatusRenderer={mapStatusRenderer}
         desktopMapOverlay={({ openWorldcup }) => (
           <>
             <MapBasisSlot basis={basis} onChange={setBasis} />

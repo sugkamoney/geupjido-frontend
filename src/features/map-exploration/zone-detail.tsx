@@ -3,7 +3,7 @@ import type { ShellDetail } from '../../components/app-shell/types';
 import type { MapBasis } from '../map-basis/model';
 import type { Apartment, Zone, ZoneDetail } from './types';
 import { ApartmentList } from './apartment-list';
-import { DataNote, RankingNote, ZoneGradeCard } from './zone-detail-basis';
+import { DataNote, RankingNote, ZoneGrade } from './zone-detail-basis';
 
 export function buildZoneDetail({
   zone,
@@ -29,22 +29,17 @@ export function buildZoneDetail({
     id: zone.id,
     title: zone.name,
     location: `${zone.region ?? '서울'} › ${zone.district ?? ''}`,
-    summary: <ZoneGradeCard zone={zone} basis={basis} />,
-    collapsedSelection: selected ? (
-      <button
-        className="exploration-selected-summary"
-        onClick={() => onSelect(selected)}
-        aria-label={`선택 단지 확대 ${selected.name}`}
-      >
-        {selected.name}
-      </button>
-    ) : undefined,
-    expandedSummary: zone.live ? (
-      <DataNote basis={basis} selected={selected} />
-    ) : (
-      <p className="exploration-data-note">
-        단계·가격 데이터는 아직 연결되지 않았어요.
-      </p>
+    summary: (
+      <>
+        <ZoneGrade zone={zone} basis={basis} />
+        {zone.live ? (
+          <DataNote basis={basis} selected={selected} />
+        ) : (
+          <p className="exploration-data-note">
+            단계·가격 데이터는 아직 연결되지 않았어요.
+          </p>
+        )}
+      </>
     ),
     actions: (
       <Button

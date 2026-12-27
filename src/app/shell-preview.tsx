@@ -30,14 +30,14 @@ export function ShellPreview() {
           : '검토용 권역',
         location: '검토 위치 · 실제 지역 정보 아님',
         summary: (
-          <div className="shell-fixture-summary">
-            급지 표시 영역<p>미정 수치와 순위는 표시하지 않습니다.</p>
-          </div>
-        ),
-        expandedSummary: (
-          <div className="shell-fixture-stage">
-            단계 표시 영역<p>단계 정책과 데이터 연결 후 표시합니다.</p>
-          </div>
+          <>
+            <div className="shell-fixture-summary">
+              급지 표시 영역<p>미정 수치와 순위는 표시하지 않습니다.</p>
+            </div>
+            <div className="shell-fixture-stage">
+              단계 표시 영역<p>단계 정책과 데이터 연결 후 표시합니다.</p>
+            </div>
+          </>
         ),
         actions: (
           <Button variant="Outline" className="w-full" disabled>

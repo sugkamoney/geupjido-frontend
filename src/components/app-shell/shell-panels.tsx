@@ -2,8 +2,11 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type RefObject,
+  type PointerEvent,
   type ReactNode,
+  type RefObject,
+  type TouchEvent,
+  type UIEvent,
 } from 'react';
 import { Button, CloseButton } from '../ui';
 import type {
@@ -80,6 +83,10 @@ export function TimelinePanel({
   );
 }
 
+/** A drag of the sheet of a phone, and a pull of its content from the top. */
+const DRAG = 30;
+const PULL = 60;
+
 export function DetailPanel({
   detail,
   compact,
@@ -102,8 +109,45 @@ export function DetailPanel({
   closeRef: RefObject<HTMLButtonElement | null>;
   panelRef: RefObject<HTMLElement | null>;
 }) {
-  const pointerInput = useRef(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [scrolledId, setScrolledId] = useState<string>();
   const drag = useRef<{ id: number; y: number } | null>(null);
+  const touched = useRef(false);
+  const dragged = useRef(false);
+  const pull = useRef<number | null>(null);
+  const wasExpanded = useRef(expanded);
+  // The first height shows the grade again, as in the handoff, whatever lowers
+  // the sheet. A sheet that opens at that height keeps the row it centered.
+  useLayoutEffect(() => {
+    if (wasExpanded.current && !expanded && bodyRef.current)
+      bodyRef.current.scrollTop = 0;
+    wasExpanded.current = expanded;
+  }, [expanded]);
+  // The grabber and the header move the sheet; only the grabber is pressed.
+  const onPointerDown = (event: PointerEvent<HTMLElement>) => {
+    dragged.current = false;
+    touched.current = event.pointerType !== 'mouse';
+    const pressed = (event.target as Element).closest('button');
+    if (pressed && pressed !== event.currentTarget) return;
+    drag.current = { id: event.pointerId, y: event.clientY };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const onPointerUp = (event: PointerEvent<HTMLElement>) => {
+    const start = drag.current;
+    drag.current = null;
+    if (start?.id !== event.pointerId) return;
+    const delta = event.clientY - start.y;
+    dragged.current = Math.abs(delta) > DRAG;
+    if (delta < -DRAG) onExpandedChange(true);
+    else if (delta > DRAG && expanded) onExpandedChange(false);
+    else if (delta > DRAG) onClose();
+    // A mouse ends with a click, a finger may not.
+    else if (touched.current && event.currentTarget.tagName === 'BUTTON')
+      onExpandedChange(!expanded);
+  };
+  const onPointerCancel = () => {
+    drag.current = null;
+  };
   return (
     <section
       ref={panelRef}
@@ -119,58 +163,74 @@ export function DetailPanel({
           aria-label={expanded ? '상세 접기' : '상세 펼치기'}
           aria-expanded={expanded}
           aria-controls="shell-detail-body"
+          onPointerDown={onPointerDown}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerCancel}
+          // The sheet has moved: the click would press what is there now.
+          onTouchEnd={(event) => event.preventDefault()}
           onClick={(event) => {
-            const native = event.nativeEvent;
-            const pointerType =
-              'pointerType' in native ? native.pointerType : undefined;
-            // Touch/pen activate on release; their compatibility click may be absent.
-            // detail=0 preserves keyboard and assistive-technology activation.
-            if (
-              event.detail !== 0 &&
-              (pointerType === 'touch' ||
-                pointerType === 'pen' ||
-                (pointerType === undefined && pointerInput.current))
-            )
-              return;
-            onExpandedChange(!expanded);
-          }}
-          onPointerDown={(event) => {
-            pointerInput.current = event.pointerType !== 'mouse';
-            if (event.pointerType === 'mouse') return;
-            drag.current = { id: event.pointerId, y: event.clientY };
-            event.currentTarget.setPointerCapture(event.pointerId);
-          }}
-          onPointerUp={(event) => {
-            const start = drag.current;
-            drag.current = null;
-            if (!start || start.id !== event.pointerId) return;
-            const delta = event.clientY - start.y;
-            if (Math.abs(delta) > 24) {
-              onExpandedChange(delta < 0);
-            } else {
+            // A finger has been handled on its release (Safari calls its click
+            // a mouse's), and a mouse may have dragged. detail=0 is a keyboard
+            // or assistive technology.
+            if (event.detail === 0 || !(touched.current || dragged.current))
               onExpandedChange(!expanded);
-            }
-          }}
-          onPointerCancel={() => {
-            drag.current = null;
           }}
         >
           <span />
         </button>
       )}
-      <header className="shell-detail-header">
+      <header
+        className="shell-detail-header"
+        data-scrolled={(compact && scrolledId === detail.id) || undefined}
+        {...(compact && { onPointerDown, onPointerUp, onPointerCancel })}
+      >
         <div>
           <h2 id="shell-detail-title">{detail.title}</h2>
           <p>{detail.location}</p>
         </div>
         <CloseButton ref={closeRef} label="권역 상세 닫기" onClick={onClose} />
       </header>
-      <div className="shell-detail-body" id="shell-detail-body">
+      {/* A new zone starts at its top. On a phone the whole body scrolls, on
+          a desktop only the list. */}
+      <div
+        key={detail.id}
+        ref={bodyRef}
+        className="shell-detail-body"
+        id="shell-detail-body"
+        {...(compact && {
+          tabIndex: 0,
+          'aria-label': '권역 상세 내용',
+          onScroll: (event: UIEvent<HTMLElement>) =>
+            setScrolledId(
+              event.currentTarget.scrollTop > 0 ? detail.id : undefined,
+            ),
+          onTouchStart: (event: TouchEvent<HTMLElement>) => {
+            pull.current =
+              expanded &&
+              event.touches.length === 1 &&
+              event.currentTarget.scrollTop <= 0
+                ? event.touches[0]!.clientY
+                : null;
+          },
+          onTouchEnd: (event: TouchEvent<HTMLElement>) => {
+            const start = pull.current;
+            pull.current = null;
+            if (
+              start !== null &&
+              event.currentTarget.scrollTop <= 0 &&
+              event.changedTouches[0]!.clientY - start > PULL
+            )
+              onExpandedChange(false);
+          },
+          onTouchCancel: () => {
+            pull.current = null;
+          },
+        })}
+      >
         <div className="shell-detail-summary">
           {detail.summary ?? (
             <p className="shell-empty">권역 정보를 준비하고 있어요.</p>
           )}
-          {(!compact || expanded) && detail.expandedSummary}
           {detail.actions}
           {onShowOnMap && (
             <Button variant="Outline" className="w-full" onClick={onShowOnMap}>
@@ -178,11 +238,6 @@ export function DetailPanel({
             </Button>
           )}
         </div>
-        {compact && !expanded && detail.collapsedSelection && (
-          <div className="shell-detail-selection">
-            {detail.collapsedSelection}
-          </div>
-        )}
         <header className="shell-list-title">
           {detail.listTitle ?? (
             <>
@@ -193,8 +248,7 @@ export function DetailPanel({
         </header>
         <div
           className="shell-panel-list"
-          tabIndex={0}
-          aria-label="권역 단지 목록"
+          {...(!compact && { tabIndex: 0, 'aria-label': '권역 단지 목록' })}
         >
           {detail.content}
         </div>

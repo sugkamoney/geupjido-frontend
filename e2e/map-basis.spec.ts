@@ -273,17 +273,3 @@ test('switching to the vote basis updates labels, hover card, detail and status 
   await expect(grade).toHaveText('초기 급지2.110곳 중 2위');
   await expect(collecting.getByLabel('초기 급지 2.1')).toBeVisible();
 });
-
-test('mobile web keeps the initial basis without a switch', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(!isMobile, 'Mobile web has no basis switch design yet.');
-  await page.goto('/');
-  await page.getByRole('button', { name: '구 예시구' }).click();
-  const voted = page.getByRole('button', { name: '권역 투표권역' });
-  await expect(voted.getByLabel('초기 급지 2.1')).toBeVisible();
-  await expect(page.getByRole('radiogroup', { name: '급지 기준' })).toHaveCount(
-    0,
-  );
-});

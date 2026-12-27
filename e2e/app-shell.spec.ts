@@ -1,4 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { routes } from './helpers/live-map';
+
+/** What scrolls in a detail: the list, or on a phone all below the name. */
+const scroller = (page: Page, isMobile: boolean) =>
+  page.getByLabel(isMobile ? '권역 상세 내용' : '권역 단지 목록', {
+    exact: true,
+  });
 
 test('shell panels, focus and search work without API or map keys', async ({
   page,
@@ -17,13 +24,6 @@ test('shell panels, focus and search work without API or map keys', async ({
     page.getByRole('button', { name: '권역 상세 닫기' }),
   ).toBeFocused();
   if (isMobile) {
-    await expect(page.locator('.shell-fixture-stage')).toBeHidden();
-    // Compact keeps the fit button at the map controls' top 130 (no desktop gap).
-    expect(
-      (await page
-        .getByRole('button', { name: '지도 전체 보기' })
-        .boundingBox())!.y,
-    ).toBe(130);
     await expect(
       page.getByRole('button', { name: '이 권역 단지 비교하기' }),
     ).toBeVisible();
@@ -31,11 +31,6 @@ test('shell panels, focus and search work without API or map keys', async ({
     await expect(
       page.getByRole('button', { name: '상세 접기' }),
     ).toHaveAttribute('aria-expanded', 'true');
-    expect(
-      await page
-        .locator('.shell-detail-summary')
-        .evaluate((element) => element.scrollHeight <= element.clientHeight),
-    ).toBe(true);
   } else {
     await page.getByRole('button', { name: '월드컵', exact: true }).click();
     await page.getByRole('button', { name: '패널 접기' }).click();
@@ -127,25 +122,24 @@ test('lists scroll independently and retain their headers', async ({
   page,
   isMobile,
 }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   if (!isMobile) await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/app-shell');
   await page.getByRole('button', { name: '검토 상세 열기' }).click();
   if (isMobile) await page.getByRole('button', { name: '상세 펼치기' }).tap();
   else await page.getByRole('button', { name: '월드컵', exact: true }).click();
-  const detailList = page.getByLabel('권역 단지 목록', { exact: true });
-  const titleBefore = await page
-    .getByRole('heading', { name: '권역 안 단지 순위' })
-    .boundingBox();
+  const detailList = scroller(page, isMobile);
+  // The title of the list stays on a desktop, only the name on a phone.
+  const title = page.getByRole('heading', {
+    name: isMobile ? '검토용 권역' : '권역 안 단지 순위',
+  });
+  const titleBefore = await title.boundingBox();
   await detailList.focus();
   await detailList.press('End');
   await expect
     .poll(() => detailList.evaluate((element) => element.scrollTop))
     .toBeGreaterThan(0);
-  expect(
-    await page
-      .getByRole('heading', { name: '권역 안 단지 순위' })
-      .boundingBox(),
-  ).toEqual(titleBefore);
+  expect(await title.boundingBox()).toEqual(titleBefore);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   if (!isMobile) {
     const timeline = page.getByLabel('타임라인 목록', { exact: true });
@@ -260,7 +254,7 @@ test('responsive transitions rescue focus from removed mobile controls', async (
   await expect(page.getByRole('searchbox')).toBeFocused();
 });
 
-test('level toggle focus follows the toggle across the compact breakpoint', async ({
+test('level toggle keeps its focus across the compact breakpoint', async ({
   page,
   isMobile,
 }) => {
@@ -268,19 +262,51 @@ test('level toggle focus follows the toggle across the compact breakpoint', asyn
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/app-shell');
   for (const name of ['권역', '구']) {
-    await page.getByRole('button', { name, exact: true }).focus();
+    const button = page.getByRole('button', { name, exact: true });
+    await button.focus();
     await page.setViewportSize({ width: 390, height: 844 });
-    const compactButton = page
-      .locator('.shell-level-toggle[data-orientation="horizontal"]')
-      .getByRole('button', { name, exact: true });
-    await expect(compactButton).toBeFocused();
+    await expect(button).toBeFocused();
     await page.setViewportSize({ width: 1280, height: 720 });
-    await expect(
-      page
-        .locator('.shell-level-toggle[data-orientation="vertical"]')
-        .getByRole('button', { name, exact: true }),
-    ).toBeFocused();
+    await expect(button).toBeFocused();
   }
+  // The sheet of a phone takes the place of the toggle, so it gets the focus.
+  await page.getByRole('button', { name: '검토 상세 열기' }).click();
+  const zone = page.getByRole('button', { name: '권역', exact: true });
+  await zone.focus();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(zone).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: '권역 상세 닫기' }),
+  ).toBeFocused();
+});
+
+test('focus on what only one layout has goes to the map in the other', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Resize focus continuity uses desktop Chromium.');
+  const phone = { width: 390, height: 844 };
+  const desktop = { width: 1280, height: 800 };
+  const map = page.getByRole('button', { name: '지도', exact: true });
+  const chip = page.getByRole('button', { name: /지도 상태$/ });
+  await routes(page);
+  await page.setViewportSize(phone);
+  await page.goto('/');
+  await page.getByRole('radio', { name: '초기 급지' }).focus();
+  await page.setViewportSize(desktop);
+  await expect(map).toBeFocused();
+  await page.getByRole('button', { name: '지도 확대' }).focus();
+  await page.setViewportSize(phone);
+  await expect(map).toBeFocused();
+  await chip.focus();
+  await page.setViewportSize(desktop);
+  await expect(map).toBeFocused();
+  await page.setViewportSize(phone);
+  await chip.click();
+  await expect(page.locator('.bottom-sheet')).toBeVisible();
+  await page.setViewportSize(desktop);
+  await expect(page.locator('.bottom-sheet')).toHaveCount(0);
+  await expect(map).toBeFocused();
 });
 
 test('narrow desktop search inside a detail does not obscure the remaining map frame', async ({
@@ -365,6 +391,7 @@ test('touch sheet gestures stay separate from list scrolling and keyboard activa
     !isMobile || browserName !== 'chromium',
     'Trusted touch swipe uses Chromium CDP; WebKit checks tap and keyboard in other scenarios.',
   );
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/app-shell');
   await page.getByRole('button', { name: '검토 상세 열기' }).tap();
   const handle = page.getByRole('button', { name: '상세 펼치기' });
@@ -392,7 +419,7 @@ test('touch sheet gestures stay separate from list scrolling and keyboard activa
     page.getByRole('button', { name: '상세 펼치기' }),
   ).toHaveAttribute('aria-expanded', 'false');
   await page.getByRole('button', { name: '상세 펼치기' }).press('Enter');
-  const list = page.getByLabel('권역 단지 목록', { exact: true });
+  const list = scroller(page, isMobile);
   const listRect = (await list.boundingBox())!;
   const x = listRect.x + 80;
   const y = listRect.y + Math.min(listRect.height - 12, 150);

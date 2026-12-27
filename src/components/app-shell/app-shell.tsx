@@ -113,8 +113,6 @@ export function AppShell({
   const previousDetail = useRef<string | undefined>(undefined);
   const interactionOrigin = useRef<HTMLElement | null>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
-  // The level toggle is swapped (vertical ↔ horizontal) at the breakpoint.
-  const levelFocus = useRef<string | null>(null);
   const compact = useLayout() === 'mobile';
   const mobileRanking = compact && activeRail?.panel === 'ranking';
   const mobileWorldcup = compact && !!worldcupTab?.open;
@@ -132,10 +130,6 @@ export function AppShell({
       document.activeElement === document.body
         ? lastFocused.current
         : document.activeElement;
-    levelFocus.current =
-      active
-        ?.closest('.shell-level-toggle [data-level]')
-        ?.getAttribute('data-level') ?? null;
     // The report and the record have no compact menu, so only pull focus out
     // of them when the user was inside or on their menu; ranking keeps its
     // mobile menu as the return target.
@@ -167,23 +161,20 @@ export function AppShell({
         desktopMenuFocused)
     )
       mapButtonRef.current?.focus({ preventScroll: true });
-    if (detailRef.current?.contains(active))
+    // An open sheet hides the level toggle.
+    if (
+      detailRef.current?.contains(active) ||
+      (next && active?.closest('.shell-level-toggle'))
+    )
       closeRef.current?.focus({ preventScroll: true });
+    // A phone zooms with the fingers.
+    if (next && active?.closest('.shell-zoom-controls'))
+      mapButtonRef.current?.focus({ preventScroll: true });
     if (searchEditing) inputRef.current?.focus({ preventScroll: true });
     search.onResultsOpenChange?.(false);
     setSearchEditing(false);
     setMobileNotice(false);
   });
-  useLayoutEffect(() => {
-    const level = levelFocus.current;
-    if (!level) return;
-    levelFocus.current = null;
-    const button = rootRef.current?.querySelector<HTMLElement>(
-      `.shell-level-toggle [data-level="${level}"]`,
-    );
-    // Hidden while compact search is being edited: fall back to the input.
-    (button ?? inputRef.current)?.focus({ preventScroll: true });
-  }, [compact]);
   const editing = compact && searchEditing;
   const panelOpen = !compact && (timelineOpen || !!activeRail);
   const activePanel: ShellPanelName | null =
@@ -203,14 +194,15 @@ export function AppShell({
       preventScroll: true,
     });
   }, [activeRail, detail]);
-  // The host takes the record away with the width of its windows, and with it
-  // the focus that was in its panel or on its menu.
+  // What stands on the map differs between the layouts, and the host takes the
+  // record away with the width of its windows. The focus that was there goes
+  // to the map.
   const hasRecord = !!record;
   useLayoutEffect(() => {
-    if (hasRecord || lastFocused.current?.isConnected !== false) return;
+    if (lastFocused.current?.isConnected !== false) return;
     if (document.activeElement === document.body)
       mapButtonRef.current?.focus({ preventScroll: true });
-  }, [hasRecord]);
+  }, [hasRecord, compact]);
   useShellViewport(rootRef);
   const frame = useMapFrame(
     rootRef,
@@ -218,7 +210,6 @@ export function AppShell({
     compact,
     activePanel,
     shownDetail?.id,
-    sheetExpanded,
     (search.resultsOpen ?? !!search.value) || editing,
     covered,
   );
@@ -247,6 +238,8 @@ export function AppShell({
     const origin = detailOrigin.current;
     if (
       origin?.isConnected &&
+      // The field of a phone would bring the keyboard over the map.
+      !(compact && origin === inputRef.current) &&
       !origin.closest('[inert], [hidden]') &&
       !hasHiddenAncestor(origin)
     )
@@ -255,25 +248,7 @@ export function AppShell({
       (mobileRanking ? rankingButtonRef : mapButtonRef).current?.focus({
         preventScroll: true,
       });
-  }, [detail, mobileRanking]);
-
-  useLayoutEffect(() => {
-    if (!detail || !compact || sheetExpanded) return;
-    const active =
-      document.activeElement === document.body
-        ? lastFocused.current
-        : document.activeElement;
-    if (
-      active instanceof HTMLElement &&
-      detailRef.current?.contains(active) &&
-      hasHiddenAncestor(active)
-    ) {
-      const selection = detailRef.current.querySelector<HTMLElement>(
-        '.shell-detail-selection button, .shell-detail-selection a',
-      );
-      (selection ?? closeRef.current)?.focus({ preventScroll: true });
-    }
-  }, [detail, compact, sheetExpanded]);
+  }, [detail, mobileRanking, compact]);
 
   const closeDetail = (restoreFocus = true) => {
     setSheetExpanded(false);
@@ -342,6 +317,7 @@ export function AppShell({
       data-panel-open={panelOpen}
       data-active-panel={activePanel ?? undefined}
       data-detail-open={!!shownDetail}
+      data-sheet-full={(compact && !!shownDetail && sheetExpanded) || undefined}
       data-compact={compact}
       onFocusCapture={(event) => {
         lastFocused.current = event.target;
@@ -423,7 +399,6 @@ export function AppShell({
         )}
         {shownDetail && (
           <DetailPanel
-            key={shownDetail.id}
             panelRef={detailRef}
             detail={shownDetail}
             compact={compact}
@@ -450,13 +425,10 @@ export function AppShell({
           data-layout-region
           aria-label="지도 조작"
         >
-          {!compact && (
-            <LevelToggle
-              level={detail ? 'zone' : level}
-              onLevelChange={changeLevel}
-              orientation="vertical"
-            />
-          )}
+          <LevelToggle
+            level={detail ? 'zone' : level}
+            onLevelChange={changeLevel}
+          />
           <div className="shell-zoom-controls">
             <MapControl
               icon="Plus"
@@ -492,8 +464,6 @@ export function AppShell({
             detailOrigin.current = inputRef.current;
             interactionOrigin.current = inputRef.current;
           }}
-          level={detail ? 'zone' : level}
-          onLevelChange={changeLevel}
           inputRef={inputRef}
         />
       </div>

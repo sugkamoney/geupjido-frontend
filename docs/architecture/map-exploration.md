@@ -1,6 +1,6 @@
 # 지도 탐색 구조·구현 계획·검증
 
-> 상태: 실제 API 화면 연결 · 실제 SDK 결합·모바일 실기기 검증 별도 · 버전: 0.12 · 갱신: 2026-12-24
+> 상태: 실제 API 화면 연결 · 실제 SDK 결합·모바일 실기기 검증 별도 · 버전: 0.13 · 갱신: 2026-12-27
 
 현재 기본 화면의 실제 API 연결은 [별도 구조 문서](map-api-ui-integration.md)를 따른다.
 아래 과거 fixture·SDK 구축 시점의 API 제공/검증 기록과 현재 상태를 구분한다.
@@ -64,7 +64,7 @@ NAVER 공식 [MapOptions](https://navermaps.github.io/maps.js.ncp/docs/naver.map
 
 지도/목록의 카메라 동작은 분리한다. 지도 핀은 anchor를 해제해 상세/시트 frame이 변경돼도 카메라가 이동하지 않는다. 권역/목록은 anchor를 남겨 frame이 바뀌면 남는 영역 가운데로 옮긴다. 사용자 pan/zoom은 anchor를 해제한다. frame 0은 안전하게 유지하고 잘못된 수치로 계산하지 않는다.
 
-선택 행 스크롤은 목록이 숨겨진 모바일 시트에서 즉시 적용되지 않는 것을 브라우저에서 재현했다. 목록 ResizeObserver로 다시 보일 때/크기 변경 때 가운데를 맞추고 observer를 정리한다. 2026-12-24부터 데스크톱은 숨겨졌다 다시 보일 때만 맞춘다. 기준 전환으로 안내 줄이 생기고 없어지며 목록 높이가 바뀌어도 보던 자리를 지키기 위해서다. 목록에서 직접 누른 행도 데스크톱에서는 맞추지 않는다. 별도 markup 중복 없이 선택 상세와 지도 pin을 연결한다. 상세에만 존재하는 선택 단지도 viewport overlay로 유지한다.
+선택 행 스크롤은 목록이 숨겨진 모바일 시트에서 즉시 적용되지 않는 것을 브라우저에서 재현했다. 목록 ResizeObserver로 다시 보일 때/크기 변경 때 가운데를 맞추고 observer를 정리한다. 2026-12-24부터 데스크톱은 숨겨졌다 다시 보일 때만 맞춘다. 기준 전환으로 안내 줄이 생기고 없어지며 목록 높이가 바뀌어도 보던 자리를 지키기 위해서다. 목록에서 직접 누른 행도 데스크톱에서는 맞추지 않는다. 2026-12-27에 이 ResizeObserver 재정렬을 지웠다([모바일 지도 줄과 상세](#모바일-지도-줄과-상세-2026-12-27)). 별도 markup 중복 없이 선택 상세와 지도 pin을 연결한다. 상세에만 존재하는 선택 단지도 viewport overlay로 유지한다.
 
 상세 변경/닫기/unmount 취소, source가 abort를 무시해도 이전 응답 차단, 닫힌 응답의 재사용 방지, 중복 ID 제거·재시도를 검증했다. fixture viewport 데이터는 동기 정적 공급이며 실제 bounds 요청/debounce/cache 파이프라인 검증은 이 결과에 포함되지 않는다. fixture의 초기 내부 측정 크기 fallback은 layout 준비용이며 운영 좌표를 보정하지 않는다.
 
@@ -246,10 +246,20 @@ RAF와 같은 window.performance clock을 사용한다. 새 명령은 이전 RAF
 
 `live && adapter.kind === 'naver'`(실제 서비스 화면)이면 안내 상자 대신 시각적으로 숨긴 `<h1>급지도</h1>`만 둔다. 지도 바탕이나 데이터가 검토용이면 기존 상자(검토용 문구와 줌)를 유지한다. 상태 카드 배치의 장애물 목록에 있는 `.exploration-fixture-notice`는 상자가 없으면 무시된다.
 
+## 모바일 지도 줄과 상세 (2026-12-27)
+
+- [`MobileMapBar`](../../src/features/map-exploration/mobile-map-bar.tsx)가 기준 스위치, 토스트, 상태 칩을 그린다. `LiveMap`이 `onBasisChange`와 `mapStatusRenderer`를 넘기고 `ExplorationPage`가 AppShell의 `mobileMapOverlay`에 넣는다. 자리는 늘 같아 데스크톱 슬롯처럼 재지 않고 CSS만으로 정한다.
+- `mobile-map-bar.css`는 cascade layer 밖에 둔다. 자리를 바꿀 `basis-switch.css`와 `map-status-card.css`가 layer 밖이라 layer 안의 규칙은 항상 진다.
+- [`useMapStatus`](../../src/features/map-exploration/use-map-status.ts)는 상태 쿼리 하나를 데스크톱 카드와 모바일 칩이 같은 모양으로 쓰게 한다.
+- 모바일의 급지는 `ZoneGradeTile`, 데스크톱은 `ZoneGradeCard`다. 값은 `gradeOf` 하나에서 정한다.
+- `ApartmentList`는 배치에 맞는 스크롤 요소(모바일 `.shell-detail-body`, 데스크톱 `.shell-panel-list`)에서 고른 줄을 가운데로 맞춘다. 목록에서 직접 누른 줄은 맞추지 않는다. 시트를 접었다 펼치지 않으므로 앞의 `collapsedSelection`과 ResizeObserver 재정렬은 지웠다. 위 표의 해당 기록은 당시 결과다.
+- 누른 줄 위의 안내 줄(위치 정보 없음)이 생기거나 없어지면 브라우저의 스크롤 고정이 `scrollTop`을 그만큼 바꿔 줄의 화면 자리를 지킨다. 그래서 E2E는 줄의 화면 자리도 잰다. 이 기능이 없는 옛 Safari에서는 한 줄(18)만큼 움직일 수 있다.
+
 ## 변경 이력
 
 | 버전 | 날짜 | 변경 |
 | --- | --- | --- |
+| 0.13 | 2026-12-27 | 모바일 지도 줄·상태 칩·급지 칸과 목록 스크롤 요소, `collapsedSelection` 삭제 |
 | 0.12 | 2026-12-24 | 데스크톱 단지 목록은 숨겨졌다 다시 보일 때만 크기 변경에 맞춰 재정렬 |
 | 0.11 | 2026-12-22 | 라벨 최소 폭 104(Figma), 한글 이름 폭 어림값 11px로 변경 |
 | 0.10 | 2026-12-13 | 선택 없는 `권역` 전환을 서울 도심 기본 위치로 갱신, 전체 보기 중심 치우침 한계 해결 처리 |

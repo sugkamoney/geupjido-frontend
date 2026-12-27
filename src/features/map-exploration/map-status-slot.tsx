@@ -6,18 +6,17 @@ import {
   useState,
   type ComponentType,
 } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import {
   isNarrowDesktop,
   useNarrowDesktop,
 } from '../../components/app-shell/layout';
-import { mapStatusQueryOptions } from '../map-status/query';
 import type { MapStatus } from '../map-status/validation';
 import {
   placeMapStatus,
   placeMapStatusChip,
   voteBubbleBlocked,
 } from './map-status-placement';
+import { useMapStatus } from './use-map-status';
 import { useShellObstacles } from './use-shell-obstacles';
 import type { MapBasis } from '../map-basis/model';
 
@@ -28,6 +27,8 @@ export type MapStatusCardProps = {
   onRetry: () => void;
   /** Narrow desktop: collapse to the one-line Map/Status Chip. */
   chip?: boolean;
+  /** A phone: the chip opens its details in a sheet. */
+  sheet?: boolean;
   /** Opens the worldcup from the Map/Vote Button below the card. */
   onVote?: (origin: HTMLElement) => void;
 };
@@ -56,9 +57,7 @@ export function MapStatusSlot({
   renderer: ComponentType<MapStatusCardProps>;
   onVote?: (origin: HTMLElement) => void;
 }) {
-  const { data, isFetching, isError, refetch } = useQuery(
-    mapStatusQueryOptions(),
-  );
+  const status = useMapStatus();
   const chip = useNarrowDesktop();
   const ref = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -138,16 +137,6 @@ export function MapStatusSlot({
     return () => contentSize.disconnect();
   }, []);
 
-  const phase = data
-    ? isFetching
-      ? 'refreshing'
-      : isError
-        ? 'refresh-error'
-        : 'ready'
-    : isError && !isFetching
-      ? 'error'
-      : 'loading';
-
   return (
     <div
       className="exploration-status-card-slot"
@@ -157,14 +146,7 @@ export function MapStatusSlot({
     >
       <div ref={contentRef}>
         {hasPlacement && (
-          <Renderer
-            basis={basis}
-            chip={chip}
-            data={data}
-            phase={phase}
-            onRetry={() => void refetch({ cancelRefetch: false })}
-            onVote={onVote}
-          />
+          <Renderer basis={basis} chip={chip} {...status} onVote={onVote} />
         )}
       </div>
     </div>

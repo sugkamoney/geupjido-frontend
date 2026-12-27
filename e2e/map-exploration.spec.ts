@@ -25,10 +25,14 @@ async function zoneView(page: Page) {
   await expect(
     page.getByRole('heading', { name: '청담', exact: true }),
   ).toBeVisible();
-  await page.getByRole('button', { name: '권역', exact: true }).click();
-  await expect
-    .poll(async () => Number(await map(page).getAttribute('data-zoom')))
-    .toBeGreaterThanOrEqual(12.9);
+  // A phone has no level buttons beside a detail, and does not need them here.
+  const level = page.getByRole('button', { name: '권역', exact: true });
+  if (await level.isVisible()) {
+    await level.click();
+    await expect
+      .poll(async () => Number(await map(page).getAttribute('data-zoom')))
+      .toBeGreaterThanOrEqual(12.9);
+  }
   await page.getByRole('button', { name: '권역 압구정', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: '압구정', exact: true }),
@@ -59,6 +63,11 @@ async function tapApgujeongViaCheongdam(page: Page) {
     page.getByRole('heading', { name: '압구정', exact: true }),
   ).toBeVisible();
 }
+/** What scrolls in a detail: the list, or on a phone all below the name. */
+const scroller = (page: Page, isMobile: boolean) =>
+  page.getByLabel(isMobile ? '권역 상세 내용' : '권역 단지 목록', {
+    exact: true,
+  });
 /** Small viewports keep 압구정 outside the overview-centered zone view, so select it by search. */
 async function selectApgujeongBySearch(page: Page) {
   const field = page.getByRole('combobox', { name: '지역 검색' });
@@ -95,6 +104,8 @@ test('zone, list and pin selection preserve their distinct camera and clear cont
   page,
   isMobile,
 }) => {
+  // The pin below is pressed while the sheet would still be coming down.
+  if (isMobile) await page.emulateMedia({ reducedMotion: 'reduce' });
   await zoneView(page);
   await page.getByRole('button', { name: '권역 압구정', exact: true }).click();
   await expect(
@@ -106,17 +117,13 @@ test('zone, list and pin selection preserve their distinct camera and clear cont
     .getByRole('button', { name: '목록 단지 압구정 검토 단지 1', exact: true })
     .click();
   await expect(map(page)).toHaveAttribute('data-zoom', '15');
-  if (isMobile)
-    await expect(
-      page.getByRole('button', { name: '상세 펼치기' }),
-    ).toBeVisible();
+  if (isMobile) await page.getByRole('button', { name: '상세 접기' }).tap();
   await centerInFrame(page, '지도 단지 압구정 검토 단지 1');
   const before = await camera(page);
   await page
     .getByRole('button', { name: '지도 단지 압구정 검토 단지 6', exact: true })
     .click();
   expect(await camera(page)).toEqual(before);
-  if (isMobile) await page.getByRole('button', { name: '상세 펼치기' }).tap();
   await expect(
     page.getByRole('button', {
       name: '목록 단지 압구정 검토 단지 6',
@@ -125,9 +132,7 @@ test('zone, list and pin selection preserve their distinct camera and clear cont
   ).toHaveAttribute('aria-pressed', 'true');
   // The list scrolls after the selection renders; poll instead of reading once.
   await expect
-    .poll(() =>
-      page.getByLabel('권역 단지 목록').evaluate((node) => node.scrollTop),
-    )
+    .poll(() => scroller(page, isMobile).evaluate((node) => node.scrollTop))
     .toBeGreaterThan(0);
   await expect
     .poll(async () => {
@@ -137,7 +142,7 @@ test('zone, list and pin selection preserve their distinct camera and clear cont
           exact: true,
         })
         .boundingBox();
-      const list = await page.getByLabel('권역 단지 목록').boundingBox();
+      const list = await scroller(page, isMobile).boundingBox();
       return Math.abs(row!.y + row!.height / 2 - list!.y - list!.height / 2);
     })
     .toBeLessThan(2);
@@ -270,7 +275,7 @@ test('a map pin opening detail leaves camera unchanged while list scrolling stay
   ).toBeVisible();
   expect(await camera(page)).toEqual(before);
   if (isMobile) await page.getByRole('button', { name: '상세 펼치기' }).tap();
-  const list = page.getByLabel('권역 단지 목록');
+  const list = scroller(page, isMobile);
   await list.focus();
   await page.keyboard.press('End');
   expect(await camera(page)).toEqual(before);
@@ -368,7 +373,7 @@ test('trusted mobile pan, pinch and double tap do not select overlays or scroll 
     .poll(async () => Number(await map(page).getAttribute('data-zoom')))
     .toBeCloseTo(tapZoom + 1);
   await page.getByRole('button', { name: '상세 펼치기' }).tap();
-  const list = page.getByLabel('권역 단지 목록'),
+  const list = scroller(page, isMobile),
     bounds = (await list.boundingBox())!;
   const cameraBeforeScroll = await camera(page);
   const sx = bounds.x + bounds.width / 2,
@@ -484,7 +489,7 @@ test('a marker removed during drag cannot leave pointer movement active', async 
   expect(await camera(page)).toEqual(released);
 });
 
-test('short mobile details retain a scrollable apartment list and fixed list heading', async ({
+test('short mobile details reach the last apartment under a fixed name', async ({
   page,
   isMobile,
 }) => {
@@ -493,7 +498,7 @@ test('short mobile details retain a scrollable apartment list and fixed list hea
   await page.setViewportSize({ width: 667, height: 375 });
   await selectApgujeongBySearch(page);
   await page.getByRole('button', { name: '상세 펼치기' }).tap();
-  const list = page.getByLabel('권역 단지 목록');
+  const list = scroller(page, isMobile);
   // Wait for the expanded sheet geometry to settle before scrolling the list.
   await list.evaluate(
     (node) =>
@@ -523,30 +528,8 @@ test('short mobile details retain a scrollable apartment list and fixed list hea
     }),
   ).toBeInViewport();
   await expect(
-    page.getByRole('heading', { name: /권역 안 단지 순위/ }),
+    page.getByRole('heading', { name: '압구정', exact: true }),
   ).toBeInViewport();
-});
-
-test('selected apartment summary is fully visible after collapsing a narrow mobile detail', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(!isMobile, 'mobile selected summary');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 320, height: 568 });
-  await tapApgujeongViaCheongdam(page);
-  await page.getByRole('button', { name: '상세 펼치기' }).tap();
-  await page
-    .getByRole('button', { name: '목록 단지 압구정 검토 단지 1', exact: true })
-    .focus();
-  await page.keyboard.press('Enter');
-  const summary = page.getByRole('button', {
-    name: '선택 단지 확대 압구정 검토 단지 1',
-  });
-  await expect(summary).toBeInViewport({ ratio: 1 });
-  await expect(summary).toBeFocused();
-  await summary.tap();
-  await expect(map(page)).toHaveAttribute('data-zoom', '15');
 });
 
 test('mobile taps reach the 압구정 zone through 강남구 and 청담 labels and its detail sheet', async ({

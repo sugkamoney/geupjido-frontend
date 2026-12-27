@@ -21,16 +21,20 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type ComponentType,
   type ReactNode,
 } from 'react';
 import { useMapBasis } from '../map-basis/context';
+import type { MapBasis } from '../map-basis/model';
 import { useSearch } from '../search/use-search';
 import { fixtureSearchSource, type SearchSource } from '../search/source';
 import type { SearchTarget } from '../search/model';
 import { AppShell } from '../../components/app-shell/app-shell';
 import { fixtures, fixtureSource } from './fixtures';
 import { createDefaultMapAdapter } from './map-provider';
+import type { MapStatusCardProps } from './map-status-slot';
 import { MapSurface } from './map-surface';
+import { MobileMapBar } from './mobile-map-bar';
 import { ZONE_LEVEL_DEFAULT_CENTER } from './model';
 import { useWorldcupHost } from './worldcup-host';
 import { useZoneDetail } from './use-zone-detail';
@@ -69,6 +73,8 @@ export function ExplorationPage({
   onViewportChange,
   statusContent,
   desktopMapOverlay,
+  onBasisChange,
+  mapStatusRenderer,
   zonesSettled,
   startWorldcup = false,
   onWorldcupStarted,
@@ -85,6 +91,10 @@ export function ExplorationPage({
   desktopMapOverlay?: (actions: {
     openWorldcup: (origin: HTMLElement) => void;
   }) => ReactNode;
+  /** Changes the basis of `MapBasisContext`; without it a phone has no switch. */
+  onBasisChange?: (basis: MapBasis) => void;
+  /** The status chip of a phone. */
+  mapStatusRenderer?: ComponentType<MapStatusCardProps>;
   /** Live only: zones for the current range answered (or failed). See MapSurface. */
   zonesSettled?: boolean;
   /** Opens the worldcup as soon as the page mounts, for a shared link. */
@@ -253,7 +263,6 @@ export function ExplorationPage({
       setZoneFromList(false);
       adapter.releaseAnchor();
     } else if (item.point) {
-      setSheetExpanded(false);
       adapter.center(item.point, Math.max(camera.zoom, 15), true);
     }
   };
@@ -458,6 +467,15 @@ export function ExplorationPage({
         desktopMapOverlay={desktopMapOverlay?.({
           openWorldcup: (origin) => worldcup.open(origin),
         })}
+        mobileMapOverlay={
+          onBasisChange && (
+            <MobileMapBar
+              basis={mapBasis}
+              onBasisChange={onBasisChange}
+              statusRenderer={mapStatusRenderer}
+            />
+          )
+        }
         map={({ frame }) => (
           <MapSurface
             adapter={adapter}

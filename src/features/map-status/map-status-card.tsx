@@ -6,6 +6,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { BottomSheet } from '../../components/app-shell/bottom-sheet';
 import { Button, useDelayedFlag } from '../../components/ui';
 import initialIcon from './assets/basis-initial.svg';
 import voteIcon from './assets/basis-vote.svg';
@@ -22,6 +23,8 @@ export type MapStatusCardProps = {
   onRetry: () => void;
   /** Narrow desktop: collapse to the one-line Figma Map/Status Chip. */
   chip?: boolean;
+  /** A phone: the chip opens the details in a sheet instead of a popover. */
+  sheet?: boolean;
   /** Opens the worldcup from the Map/Vote Button below the card. */
   onVote?: (origin: HTMLElement) => void;
 };
@@ -274,12 +277,14 @@ export function MapStatusCard({
   data,
   phase,
   onRetry,
-  chip = false,
+  sheet = false,
+  chip = sheet,
   onVote,
 }: MapStatusCardProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const panelId = useId();
   const titleId = useId();
   const vote = basis === 'vote';
@@ -306,12 +311,90 @@ export function MapStatusCard({
       variant="Subtle"
       className="map-status-retry"
       onClick={() => {
-        trigger.current?.focus();
+        // The button goes away.
+        (sheet ? panel : trigger).current?.focus();
         onRetry();
       }}
     >
       다시 불러오기
     </Button>
+  );
+
+  const details = (
+    <>
+      <header className="map-status-panel-header">
+        <h2 id={titleId}>{basisLabel} 상태</h2>
+        {vote && data && (
+          <span>
+            {data.lastCompletedAt ? (
+              <>
+                <CompletedDate instant={data.lastCompletedAt} /> 기준
+              </>
+            ) : (
+              '아직 집계 전이에요'
+            )}
+          </span>
+        )}
+      </header>
+      {data && (
+        <>
+          {vote && (
+            <dl className="map-status-metrics">
+              <Metric
+                label="참여한 사람"
+                count={data.participantCount}
+                unit="명"
+              />
+              <Metric label="모인 표" count={data.validVoteCount} unit="표" />
+            </dl>
+          )}
+          <Distribution segments={segments} total={data.zoneCount} />
+          {!vote && (
+            <ul
+              className="map-status-grades"
+              role="list"
+              aria-label="초기 급지별 권역 수"
+            >
+              {grades.map(({ grade, count }) => (
+                <li key={grade} data-grade={grade}>
+                  <span>{grade}급지</span>
+                  <strong>{number.format(count)}곳</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+          <dl className="map-status-details">
+            {vote ? (
+              <>
+                <Detail
+                  label="민심 급지"
+                  description="표가 충분히 모여 급지가 나온 곳"
+                  count={data.voteBasedZoneCount}
+                  active
+                />
+                <Detail label="모으는 중" count={data.collectingZoneCount} />
+              </>
+            ) : (
+              <Detail
+                label="초기 급지 없음"
+                count={data.missingInitialTierZoneCount}
+              />
+            )}
+          </dl>
+          {vote && (
+            <footer>
+              <Reservation
+                instant={data.nextScheduledAt}
+                countdown={countdown}
+                detailed
+              />
+            </footer>
+          )}
+        </>
+      )}
+      {message && <p className="map-status-panel-message">{message}</p>}
+      {retry}
+    </>
   );
 
   const dismissOnEscape = useCallback((event: KeyboardEvent) => {
@@ -329,7 +412,8 @@ export function MapStatusCard({
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    // The sheet closes itself.
+    if (!open || sheet) return;
     function dismissOutside(event: MouseEvent) {
       if (root.current && !event.composedPath().includes(root.current)) {
         setOpen(false);
@@ -341,183 +425,133 @@ export function MapStatusCard({
       document.removeEventListener('click', dismissOutside, true);
       document.removeEventListener('keydown', dismissOnEscape);
     };
-  }, [open, dismissOnEscape]);
+  }, [open, sheet, dismissOnEscape]);
 
   return (
-    <div
-      ref={root}
-      className="map-status"
-      data-chip={chip || undefined}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        if (open) dismissOnEscape(event.nativeEvent);
-      }}
-      onClick={(event) => event.stopPropagation()}
-      onPointerDown={(event) => event.stopPropagation()}
-      onDoubleClick={(event) => event.stopPropagation()}
-      onWheel={(event) => event.stopPropagation()}
-    >
-      <div className="map-status-summary">
-        <button
-          ref={trigger}
-          className="map-status-trigger"
-          type="button"
-          aria-label={`${basisLabel} 지도 상태`}
-          aria-describedby={
-            data && !chip
-              ? [vote && `${panelId}-participation`, `${panelId}-summary`]
-                  .filter(Boolean)
-                  .join(' ')
-              : undefined
-          }
-          aria-controls={panelId}
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          <span className="map-status-line">
-            <img src={vote ? voteIcon : initialIcon} alt="" />
-            {chip ? (
-              <span>{chipMessage || basisLabel}</span>
-            ) : vote && data ? (
-              <span id={`${panelId}-participation`}>
-                <strong>{number.format(data.participantCount)}</strong>명 참여 ·{' '}
-                <strong>{number.format(data.validVoteCount)}</strong>표
-              </span>
-            ) : (
-              <strong>{basisLabel} 기준</strong>
-            )}
-            <img className="map-status-chevron" src={chevronIcon} alt="" />
-          </span>
-          {data && !chip && (
-            <span
-              id={`${panelId}-summary`}
-              className="map-status-summary-values"
-            >
-              <span>
-                {basisLabel}{' '}
-                <strong>
-                  {number.format(
-                    vote ? data.voteBasedZoneCount : data.initialTierZoneCount,
-                  )}
-                </strong>{' '}
-                / {number.format(data.zoneCount)}곳
-              </span>
-              <Distribution segments={segments} total={data.zoneCount} />
-              {vote && (
-                <Reservation
-                  instant={data.nextScheduledAt}
-                  countdown={countdown}
-                />
-              )}
-            </span>
-          )}
-        </button>
-        <div className={chip ? 'sr-only' : 'map-status-message'} role="status">
-          {message}
-        </div>
-        {!open && !chip && retry}
-      </div>
-
-      <section
-        className="map-status-panel"
-        id={panelId}
-        aria-labelledby={titleId}
-        aria-busy={busy}
-        hidden={!open}
-        tabIndex={0}
+    <>
+      <div
+        ref={root}
+        className="map-status"
+        data-chip={chip || undefined}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          if (open) dismissOnEscape(event.nativeEvent);
+        }}
+        onClick={(event) => event.stopPropagation()}
+        onPointerDown={(event) => event.stopPropagation()}
+        onDoubleClick={(event) => event.stopPropagation()}
+        onWheel={(event) => event.stopPropagation()}
       >
-        {open && (
-          <>
-            <header className="map-status-panel-header">
-              <h2 id={titleId}>{basisLabel} 상태</h2>
-              {vote && data && (
-                <span>
-                  {data.lastCompletedAt ? (
-                    <>
-                      <CompletedDate instant={data.lastCompletedAt} /> 기준
-                    </>
-                  ) : (
-                    '아직 집계 전이에요'
-                  )}
+        <div className="map-status-summary">
+          <button
+            ref={trigger}
+            className="map-status-trigger"
+            type="button"
+            aria-label={`${basisLabel} 지도 상태`}
+            aria-describedby={
+              data && !chip
+                ? [vote && `${panelId}-participation`, `${panelId}-summary`]
+                    .filter(Boolean)
+                    .join(' ')
+                : undefined
+            }
+            aria-controls={sheet ? undefined : panelId}
+            aria-expanded={open}
+            aria-haspopup={sheet ? 'dialog' : undefined}
+            onClick={(event) => {
+              // Safari leaves the focus elsewhere; the sheet gives it back here.
+              if (sheet) event.currentTarget.focus();
+              setOpen(!open);
+            }}
+          >
+            <span className="map-status-line">
+              <img src={vote ? voteIcon : initialIcon} alt="" />
+              {chip ? (
+                <span>{chipMessage || basisLabel}</span>
+              ) : vote && data ? (
+                <span id={`${panelId}-participation`}>
+                  <strong>{number.format(data.participantCount)}</strong>명 참여
+                  · <strong>{number.format(data.validVoteCount)}</strong>표
                 </span>
+              ) : (
+                <strong>{basisLabel} 기준</strong>
               )}
-            </header>
-            {data && (
-              <>
-                {vote && (
-                  <dl className="map-status-metrics">
-                    <Metric
-                      label="참여한 사람"
-                      count={data.participantCount}
-                      unit="명"
-                    />
-                    <Metric
-                      label="모인 표"
-                      count={data.validVoteCount}
-                      unit="표"
-                    />
-                  </dl>
-                )}
+              <img className="map-status-chevron" src={chevronIcon} alt="" />
+            </span>
+            {data && !chip && (
+              <span
+                id={`${panelId}-summary`}
+                className="map-status-summary-values"
+              >
+                <span>
+                  {basisLabel}{' '}
+                  <strong>
+                    {number.format(
+                      vote
+                        ? data.voteBasedZoneCount
+                        : data.initialTierZoneCount,
+                    )}
+                  </strong>{' '}
+                  / {number.format(data.zoneCount)}곳
+                </span>
                 <Distribution segments={segments} total={data.zoneCount} />
-                {!vote && (
-                  <ul
-                    className="map-status-grades"
-                    role="list"
-                    aria-label="초기 급지별 권역 수"
-                  >
-                    {grades.map(({ grade, count }) => (
-                      <li key={grade} data-grade={grade}>
-                        <span>{grade}급지</span>
-                        <strong>{number.format(count)}곳</strong>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <dl className="map-status-details">
-                  {vote ? (
-                    <>
-                      <Detail
-                        label="민심 급지"
-                        description="표가 충분히 모여 급지가 나온 곳"
-                        count={data.voteBasedZoneCount}
-                        active
-                      />
-                      <Detail
-                        label="모으는 중"
-                        count={data.collectingZoneCount}
-                      />
-                    </>
-                  ) : (
-                    <Detail
-                      label="초기 급지 없음"
-                      count={data.missingInitialTierZoneCount}
-                    />
-                  )}
-                </dl>
                 {vote && (
-                  <footer>
-                    <Reservation
-                      instant={data.nextScheduledAt}
-                      countdown={countdown}
-                      detailed
-                    />
-                  </footer>
+                  <Reservation
+                    instant={data.nextScheduledAt}
+                    countdown={countdown}
+                  />
                 )}
-              </>
+              </span>
             )}
-            {message && <p className="map-status-panel-message">{message}</p>}
-            {retry}
-          </>
+          </button>
+          <div
+            className={chip ? 'sr-only' : 'map-status-message'}
+            role="status"
+          >
+            {message}
+          </div>
+          {!open && !chip && retry}
+        </div>
+
+        {!sheet && (
+          <section
+            className="map-status-panel"
+            id={panelId}
+            aria-labelledby={titleId}
+            aria-busy={busy}
+            hidden={!open}
+            tabIndex={0}
+          >
+            {open && details}
+          </section>
         )}
-      </section>
-      {onVote && (
-        <MapVoteEntry
-          onVote={(origin) => {
-            setOpen(false);
-            onVote(origin);
-          }}
-        />
+        {onVote && (
+          <MapVoteEntry
+            onVote={(origin) => {
+              setOpen(false);
+              onVote(origin);
+            }}
+          />
+        )}
+      </div>
+      {sheet && open && (
+        <BottomSheet
+          label={`${basisLabel} 상태`}
+          onClose={() => setOpen(false)}
+        >
+          <div className="map-status map-status-sheet">
+            <section
+              ref={panel}
+              className="map-status-panel"
+              aria-labelledby={titleId}
+              aria-busy={busy}
+              tabIndex={-1}
+            >
+              {details}
+            </section>
+          </div>
+        </BottomSheet>
       )}
-    </div>
+    </>
   );
 }

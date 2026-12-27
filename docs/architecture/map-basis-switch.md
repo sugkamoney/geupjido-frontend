@@ -1,16 +1,16 @@
 # 지도 급지 기준 스위치 구조
 
-> 상태: 데스크톱 구현·자동 검증 · 실제 API·NAVER 수동 smoke 별도 · 버전: 0.13 · 갱신: 2026-12-24
+> 상태: 데스크톱·모바일 구현·자동 검증 · 실제 API·NAVER 수동 smoke 별도 · 버전: 0.15 · 갱신: 2026-12-27
 
-지도 화면(`/`, `/map-exploration`)의 데스크톱 급지 기준 스위치(초기 / 민심)와 기준 변경 토스트, 기준에 따라 바뀌는 라벨·마우스 카드·권역 상세·검색 결과·상태 카드의 구조를 기록한다. 제품 동작은 [지도 탐색 요구사항](../product/specs/map-exploration/requirements.md#급지-기준-초기민심), 결정 이유는 [ADR-011](../history/ADR-011-map-basis-render-time-views.md)을 따른다.
+지도 화면(`/`, `/map-exploration`)의 데스크톱·모바일 급지 기준 스위치(초기 / 민심)와 기준 변경 토스트, 기준에 따라 바뀌는 라벨·마우스 카드·권역 상세·검색 결과·상태 카드의 구조를 기록한다. 제품 동작은 [지도 탐색 요구사항](../product/specs/map-exploration/requirements.md#급지-기준-초기민심), 결정 이유는 [ADR-011](../history/ADR-011-map-basis-render-time-views.md)을 따른다.
 
 ## 상태 소유와 전달
 
 | 항목 | 위치 | 내용 |
 | --- | --- | --- |
-| 기준 상태 | [`LiveMap`](../../src/features/map-exploration/live-page.tsx) | `useState<MapBasis>('initial')`. 767px 이하에서는 스위치가 없으므로 `initial`로 고정한다. 새로고침·URL에는 반영하지 않는다(결정 대기). |
+| 기준 상태 | [`LiveMap`](../../src/features/map-exploration/live-page.tsx) | `useState<MapBasis>('initial')`. 배치가 바뀌어도 유지된다. 새로고침·URL에는 반영하지 않는다(결정 대기). |
 | 전달 | [`MapBasisContext`](../../src/features/map-basis/context.ts) | `LiveMap`이 `ExplorationPage` 전체를 감싼다. provider 밖(예시 경로 `/map-exploration/fixtures`, 단독 테스트)은 `initial`. |
-| 스위치·토스트 | [`MapBasisSlot`](../../src/features/map-exploration/map-basis-slot.tsx), [`basis-switch.tsx`](../../src/features/map-basis/basis-switch.tsx) | AppShell의 `desktopMapOverlay`로 넣는다. 셸은 compact에서 이 슬롯을 렌더하지 않는다. |
+| 스위치·토스트 | [`MapBasisSlot`](../../src/features/map-exploration/map-basis-slot.tsx), [`basis-switch.tsx`](../../src/features/map-basis/basis-switch.tsx) | 데스크톱은 AppShell의 `desktopMapOverlay`로 넣는다. 모바일은 [`MobileMapBar`](../../src/features/map-exploration/mobile-map-bar.tsx)가 같은 스위치와 토스트를 `mobileMapOverlay`에 그린다. |
 | 상태 카드 | [`MapStatusSlot`](../../src/features/map-exploration/map-status-slot.tsx) | `basis` prop을 카드 `basis`로 넘긴다. 상태 쿼리 키(`['map','status']`)에는 기준을 넣지 않아 전환이 재요청을 만들지 않는다. |
 
 기준을 읽는 컴포넌트가 context를 직접 소비한다. 권역 상세만 예외로, `ExplorationPage`가 정한 `detailBasis`를 `buildZoneDetail`의 `basis`로 받는다. 랭킹·리포트에서 연 권역(`zoneFromList`)이면 `vote`, 아니면 context 값이다. 패널이 열려 있는지는 슬롯 내용과 함께 마운트되는 `ListPanelSession`이 알리고, 닫힌 상태로 렌더하면 `zoneFromList`를 지운다. 그래서 패널을 다시 열어도 목록에서 누르기 전까지 지도 기준이다. 셸의 패널 상태를 밖으로 꺼내지 않아도 닫는 방법(지도 메뉴·접기 손잡이·Escape·월드컵 패널)이 모두 같게 처리된다. 랭킹과 리포트를 바꿔 열 때는 한 번의 commit 안에서 닫힘·열림이 이어져 닫힌 상태의 렌더가 없으므로 민심이 유지된다.
@@ -101,7 +101,8 @@ basis 아이콘은 export의 프레임 배경을 빼고 아이콘 path와 14×14
 | RTL | `live-page.test.tsx` | 라벨 칩·상세 카드·순위 안내·상태 카드 기준 전환, 상태 재요청 없음 |
 | 단위 | `label-grade-chip.test.tsx`, `detail-basis-origin.test.tsx` | 숫자 전환·되돌리기·`—`·동작 줄이기, 목록에서 연 상세의 기준 |
 | E2E | `e2e/pc-behavior.spec.ts` | 목록에서 연 상세, 목록 스크롤 유지, 숫자(가짜 시계)와 색(전환을 멈추고 시각 지정)의 0.45초 전환 |
-| E2E | `e2e/map-basis.spec.ts` | 1920×1080·1280×720 패널 없음/권역/랭킹+권역 위치와 충돌 없음, 기준 전환 시 라벨·마우스 카드·상세·상태 카드·고지, 모으는 중, 토스트 위치·사라짐, 팝오버 열린 채 전환, 키보드, 모바일 미노출 |
+| E2E | `e2e/map-basis.spec.ts` | 1920×1080·1280×720 패널 없음/권역/랭킹+권역 위치와 충돌 없음, 기준 전환 시 라벨·마우스 카드·상세·상태 카드·고지, 모으는 중, 토스트 위치·사라짐, 팝오버 열린 채 전환, 키보드 |
+| E2E | `e2e/mobile-map.spec.ts` | 모바일 스위치·토스트 자리, 상태 칩과 시트, 상세 시트, 검색 화면 |
 
 ## 알려진 한계
 
@@ -114,6 +115,8 @@ basis 아이콘은 export의 프레임 배경을 빼고 아이콘 path와 14×14
 
 | 버전 | 날짜 | 변경 |
 | --- | --- | --- |
+| 0.15 | 2026-12-27 | 문서 범위에 모바일을 적음 |
+| 0.14 | 2026-12-27 | 모바일에서도 기준 전환 |
 | 0.13 | 2026-12-24 | 목록 패널을 닫으면 `zoneFromList`를 지워 다시 열어도 지도 기준 유지 |
 | 0.12 | 2026-12-24 | 목록에서 연 상세의 기준, 라벨 숫자·색 전환 효과 |
 | 0.11 | 2026-12-24 | 글자가 넓게 그려져도 스위치가 검색창과 어긋나지 않게 실제 폭 전달, 내려간 토스트의 여백 축소 |
