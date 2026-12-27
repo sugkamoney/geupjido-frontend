@@ -9,7 +9,7 @@
 # 2026-12-26: 내 선택 지도(UC-WC-017)를 더했고 사용자가 모두 승인했다.
 # 2026-12-27: 내 기록(UC-WC-018)을 더했고 사용자가 모두 승인했다. 1356:13451 내 기록 패널, 1378:29567 전체 화면, 1412:15639 결과 창
 # 2026-12-27: 모바일이 새 화면(1245:10213)으로 바뀌어 ‘1100px 이하’를 ‘768~1100px’로 좁히고 모바일 기대값을 더했다.
-# 바뀐 문장과 초안(UC-WC-014·019·020)은 사용자 승인을 기다린다.
+# 바뀐 문장과 UC-WC-014·019·020을 같은 날 사용자가 모두 승인했다.
 
 - id: UC-WC-001
   title: 처음 방문자가 월드컵을 시작하면 설명 뒤 첫 대진을 본다
@@ -463,7 +463,7 @@
 
 - id: UC-WC-014
   title: 대진을 만들 수 없으면 예시 대진 없이 오류를 알린다
-  status: draft
+  status: approved
   kind: exception
   sources:
     - api: POST /api/v1/worldcup/games
@@ -477,8 +477,7 @@
     - 예시 대진이나 가짜 카드가 보이지 않는다
   edges: []
   motion: []
-  open_questions:
-    - '오류 안내 문구와 재시도 버튼 여부의 출처가 없다(코드에만 있음)'
+  open_questions: []
 
 - id: UC-WC-015
   title: 창을 닫으면 지도로 돌아가고 포커스가 원래 버튼으로 돌아온다
@@ -636,7 +635,7 @@
 
 - id: UC-WC-019
   title: 모바일에서 30판 결과까지 보고 이어서 한다
-  status: draft
+  status: approved
   kind: main
   sources:
     - figma: VB4hekcKLXEAyuFPu4zhVU#1245:10213
@@ -658,7 +657,7 @@
 
 - id: UC-WC-020
   title: 모바일에서 60판 결과를 공유한다
-  status: draft
+  status: approved
   kind: main
   sources:
     - figma: VB4hekcKLXEAyuFPu4zhVU#1245:10213
