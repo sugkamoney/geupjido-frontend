@@ -271,23 +271,7 @@ test('keeps the height and the place for a complex of the list, and centers one 
   ).toBeLessThanOrEqual(1);
 });
 
-test('shows the grade of the chosen basis, and the votes from the ranking', async ({
-  page,
-}) => {
-  await openMap(page);
-  await openZone(page);
-  const tile = page.locator('.zone-grade-tile');
-  const note = page.getByText(/^초기 급지는 표가 모이기 전/);
-  await expect(tile).toContainText('초기 급지 · 2급지');
-  await expect(tile).toContainText('10곳 중 2위');
-  expect(await box(tile.locator('.zone-grade-tile-value'))).toMatchObject({
-    x: 16,
-    width: 56,
-    height: 56,
-  });
-  await expect(note).toBeVisible();
-  await page.getByRole('button', { name: '권역 상세 닫기' }).tap();
-
+async function openRankedZone(page: Page) {
   await page.route('**/api/v1/rankings/zones*', (route) =>
     route.fulfill({
       json: {
@@ -315,6 +299,41 @@ test('shows the grade of the chosen basis, and the votes from the ranking', asyn
   );
   await page.getByRole('button', { name: '랭킹', exact: true }).tap();
   await page.getByRole('button', { name: /랭킹 권역/ }).tap();
+}
+
+test('shows the grade again when the map lowers a sheet of the ranking', async ({
+  page,
+}) => {
+  await openMap(page);
+  await openRankedZone(page);
+  await page.getByRole('button', { name: '상세 펼치기' }).tap();
+  await row(page, 20).scrollIntoViewIfNeeded();
+  const place = () => body(page).evaluate((node) => node.scrollTop);
+  expect(await place()).toBeGreaterThan(0);
+  await page.getByRole('button', { name: '지도', exact: true }).tap();
+  await expect(page.getByRole('button', { name: '상세 펼치기' })).toBeVisible();
+  expect(await place()).toBe(0);
+  await expect(page.locator('.zone-grade-tile')).toBeInViewport({ ratio: 1 });
+});
+
+test('shows the grade of the chosen basis, and the votes from the ranking', async ({
+  page,
+}) => {
+  await openMap(page);
+  await openZone(page);
+  const tile = page.locator('.zone-grade-tile');
+  const note = page.getByText(/^초기 급지는 표가 모이기 전/);
+  await expect(tile).toContainText('초기 급지 · 2급지');
+  await expect(tile).toContainText('10곳 중 2위');
+  expect(await box(tile.locator('.zone-grade-tile-value'))).toMatchObject({
+    x: 16,
+    width: 56,
+    height: 56,
+  });
+  await expect(note).toBeVisible();
+  await page.getByRole('button', { name: '권역 상세 닫기' }).tap();
+
+  await openRankedZone(page);
   await expect(tile).toContainText('민심 급지');
   await expect(tile.locator('.zone-grade-tile-value')).toHaveText('—');
   await expect(tile).toContainText('표가 더 모이면 급지가 나와요');

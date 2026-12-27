@@ -115,11 +115,14 @@ export function DetailPanel({
   const touched = useRef(false);
   const dragged = useRef(false);
   const pull = useRef<number | null>(null);
-  const lower = () => {
-    if (bodyRef.current) bodyRef.current.scrollTop = 0;
-    onExpandedChange(false);
-  };
-  const toggle = () => (expanded ? lower() : onExpandedChange(true));
+  const wasExpanded = useRef(expanded);
+  // The first height shows the grade again, as in the handoff, whatever lowers
+  // the sheet. A sheet that opens at that height keeps the row it centered.
+  useLayoutEffect(() => {
+    if (wasExpanded.current && !expanded && bodyRef.current)
+      bodyRef.current.scrollTop = 0;
+    wasExpanded.current = expanded;
+  }, [expanded]);
   // The grabber and the header move the sheet; only the grabber is pressed.
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     dragged.current = false;
@@ -136,11 +139,11 @@ export function DetailPanel({
     const delta = event.clientY - start.y;
     dragged.current = Math.abs(delta) > DRAG;
     if (delta < -DRAG) onExpandedChange(true);
-    else if (delta > DRAG && expanded) lower();
+    else if (delta > DRAG && expanded) onExpandedChange(false);
     else if (delta > DRAG) onClose();
     // A mouse ends with a click, a finger may not.
     else if (touched.current && event.currentTarget.tagName === 'BUTTON')
-      toggle();
+      onExpandedChange(!expanded);
   };
   const onPointerCancel = () => {
     drag.current = null;
@@ -170,7 +173,7 @@ export function DetailPanel({
             // a mouse's), and a mouse may have dragged. detail=0 is a keyboard
             // or assistive technology.
             if (event.detail === 0 || !(touched.current || dragged.current))
-              toggle();
+              onExpandedChange(!expanded);
           }}
         >
           <span />
@@ -217,7 +220,7 @@ export function DetailPanel({
               event.currentTarget.scrollTop <= 0 &&
               event.changedTouches[0]!.clientY - start > PULL
             )
-              lower();
+              onExpandedChange(false);
           },
           onTouchCancel: () => {
             pull.current = null;
