@@ -23,7 +23,6 @@ export const useReducedMotion = () =>
   useMedia('(prefers-reduced-motion: reduce)');
 /** Whether the desktop window fits; other layouts keep the compact play. */
 export const useWorldcupWindow = () => useLayout() === 'desktop';
-export const hasWorldcupWindow = () => currentLayout() === 'desktop';
 /**
  * `screen` fills a phone above its tab bar and `window` floats over the map.
  * `legacy` is the compact play, left from 768 to 1100px until the tablet.
