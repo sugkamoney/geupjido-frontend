@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { routes } from './helpers/live-map';
 
 /** What scrolls in a detail: the list, or on a phone all below the name. */
 const scroller = (page: Page, isMobile: boolean) =>
@@ -277,6 +278,35 @@ test('level toggle keeps its focus across the compact breakpoint', async ({
   await expect(
     page.getByRole('button', { name: '권역 상세 닫기' }),
   ).toBeFocused();
+});
+
+test('focus on what only one layout has goes to the map in the other', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Resize focus continuity uses desktop Chromium.');
+  const phone = { width: 390, height: 844 };
+  const desktop = { width: 1280, height: 800 };
+  const map = page.getByRole('button', { name: '지도', exact: true });
+  const chip = page.getByRole('button', { name: /지도 상태$/ });
+  await routes(page);
+  await page.setViewportSize(phone);
+  await page.goto('/');
+  await page.getByRole('radio', { name: '초기 급지' }).focus();
+  await page.setViewportSize(desktop);
+  await expect(map).toBeFocused();
+  await page.getByRole('button', { name: '지도 확대' }).focus();
+  await page.setViewportSize(phone);
+  await expect(map).toBeFocused();
+  await chip.focus();
+  await page.setViewportSize(desktop);
+  await expect(map).toBeFocused();
+  await page.setViewportSize(phone);
+  await chip.click();
+  await expect(page.locator('.bottom-sheet')).toBeVisible();
+  await page.setViewportSize(desktop);
+  await expect(page.locator('.bottom-sheet')).toHaveCount(0);
+  await expect(map).toBeFocused();
 });
 
 test('narrow desktop search inside a detail does not obscure the remaining map frame', async ({

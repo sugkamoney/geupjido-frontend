@@ -169,6 +169,9 @@ export function AppShell({
       (next && active?.closest('.shell-level-toggle'))
     )
       closeRef.current?.focus({ preventScroll: true });
+    // A phone zooms with the fingers.
+    if (next && active?.closest('.shell-zoom-controls'))
+      mapButtonRef.current?.focus({ preventScroll: true });
     if (searchEditing) inputRef.current?.focus({ preventScroll: true });
     search.onResultsOpenChange?.(false);
     setSearchEditing(false);
@@ -193,14 +196,15 @@ export function AppShell({
       preventScroll: true,
     });
   }, [activeRail, detail]);
-  // The host takes the record away with the width of its windows, and with it
-  // the focus that was in its panel or on its menu.
+  // What stands on the map differs between the layouts, and the host takes the
+  // record away with the width of its windows. The focus that was there goes
+  // to the map.
   const hasRecord = !!record;
   useLayoutEffect(() => {
-    if (hasRecord || lastFocused.current?.isConnected !== false) return;
+    if (lastFocused.current?.isConnected !== false) return;
     if (document.activeElement === document.body)
       mapButtonRef.current?.focus({ preventScroll: true });
-  }, [hasRecord]);
+  }, [hasRecord, compact]);
   useShellViewport(rootRef);
   const frame = useMapFrame(
     rootRef,
