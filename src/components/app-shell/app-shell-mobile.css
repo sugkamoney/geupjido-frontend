@@ -173,6 +173,32 @@
     max-height: none;
     overflow: visible;
   }
+  /* Figma Mobile/Map Button: 28 high, 44 to press. */
+  .app-shell .shell-show-on-map {
+    position: relative;
+    display: flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 2px;
+    height: 28px;
+    padding: 0 6px 0 10px;
+    border-radius: var(--radius-8);
+    background: var(--action-primary-subtle);
+    color: var(--action-primary-hover);
+    font: var(--type-body-13-semibold);
+  }
+  .shell-show-on-map::before {
+    content: '';
+    position: absolute;
+    inset: -8px 0;
+  }
+  .shell-show-on-map::after {
+    content: '';
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    mask: url('/assets/icons/chevron-right-16.svg') center / auto no-repeat;
+  }
   .shell-detail .shell-list-title {
     padding-bottom: var(--space-8);
     border: 0;
@@ -256,7 +282,8 @@
     color: var(--text-brand);
   }
   /* The screen of a tab. */
-  .shell-ranking {
+  .shell-ranking,
+  .shell-report {
     inset: 0 0 var(--shell-tab-bar);
     z-index: 35;
     width: 100%;

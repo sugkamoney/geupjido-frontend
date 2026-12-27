@@ -259,6 +259,75 @@ describe('a sheet above the ranking', () => {
   });
 });
 
+describe('the report of the mobile shell', () => {
+  const report = () => screen.queryByRole('region', { name: '리포트 패널' });
+  const reportSlot =
+    (sessions: RailPanelContext[] = []): AppShellProps['report'] =>
+    (session) => {
+      sessions.push(session);
+      return <button onClick={session.onZoneSelected}>리포트 줄</button>;
+    };
+
+  it('is a screen of its tab, one at a time with the ranking', async () => {
+    const sessions: RailPanelContext[] = [];
+    const { user } = start({ sessions, report: reportSlot() });
+    await user.click(tab('랭킹'));
+    await user.click(tab('리포트'));
+    expect(ranking()).toBeNull();
+    expect(sessions[0]!.signal.aborted).toBe(true);
+    expect(report()).toBeVisible();
+    expect(tab('리포트')).toHaveAttribute('aria-current', 'page');
+    expect(tab('랭킹')).not.toHaveAttribute('aria-current');
+    expect(isInert(screen.getByText('지도 표지'))).toBe(true);
+    await user.click(tab('지도'));
+    expect(report()).toBeNull();
+    expect(isInert(screen.getByText('지도 표지'))).toBe(false);
+  });
+
+  it('opens a zone above it and gives the focus back to its row', async () => {
+    const { user } = start({ report: reportSlot() });
+    await user.click(button('지도 표지'));
+    await user.click(tab('리포트'));
+    expect(sheet('지도 권역')).toBeNull();
+    await user.click(button('리포트 줄'));
+    expect(sheet('지도 권역')).toBeVisible();
+    expect(isInert(report()!)).toBe(true);
+    await user.click(button('권역 상세 닫기'));
+    expect(report()).toBeVisible();
+    expect(button('리포트 줄')).toHaveFocus();
+  });
+
+  it.each([[['지도']], [['랭킹', '지도']]])(
+    'leaves a raised sheet at its first height on the way over %s',
+    async (tabs) => {
+      const { user } = start({ report: reportSlot() });
+      await user.click(button('지도 표지'));
+      await user.click(tab('리포트'));
+      await user.click(button('리포트 줄'));
+      await user.click(button('상세 펼치기'));
+      expect(sheet('지도 권역')).toHaveAttribute('data-expanded', 'true');
+      for (const name of tabs) await user.click(tab(name));
+      expect(report()).toBeNull();
+      expect(sheet('지도 권역')).toHaveAttribute('data-expanded', 'false');
+    },
+  );
+
+  it('gives the focus to its tab when the row went away', async () => {
+    const { user } = start({ report: reportSlot() });
+    await user.click(button('지도 표지'));
+    await user.click(tab('리포트'));
+    await user.click(button('리포트 줄'));
+    screen.getByText('리포트 줄').remove();
+    await user.click(button('권역 상세 닫기'));
+    expect(tab('리포트')).toHaveFocus();
+  });
+
+  it('keeps my record off the tab bar', async () => {
+    start({ report: reportSlot(), record: () => <p>기록</p> });
+    expect(screen.queryByRole('button', { name: '내 기록' })).toBeNull();
+  });
+});
+
 it('closes the search before the sheet under it', async () => {
   const { user } = start();
   await user.click(button('지도 표지'));

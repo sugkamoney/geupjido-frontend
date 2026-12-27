@@ -13,7 +13,10 @@ const viewports = [
 ] as const;
 
 test.describe('desktop report panel', () => {
-  test.skip(({ isMobile }) => isMobile, 'The report menu is desktop-only.');
+  test.skip(
+    ({ isMobile }) => isMobile,
+    'See mobile-lists.spec.ts for a phone.',
+  );
 
   for (const [width, height] of viewports) {
     for (const state of ['COLLECTING', 'DELAYED'] as const) {
@@ -246,22 +249,24 @@ test.describe('desktop report panel', () => {
   }
 });
 
-test('mobile web keeps the existing shell without the report menu', async ({
+test('mobile web loads the report only when its tab opens', async ({
   page,
   isMobile,
 }) => {
-  test.skip(!isMobile, 'Mobile web report placement is deferred.');
+  test.skip(!isMobile, 'The tab bar of a phone. See mobile-lists.spec.ts.');
   const requests = await routes(page);
+  const reports = () =>
+    requests.filter((path) => path.startsWith('/api/v1/reports'));
   await page.goto('/');
   const menu = page.getByRole('navigation', { name: '주 메뉴' });
-  await expect(menu.getByRole('button', { name: '랭킹' })).toBeVisible();
-  await expect(menu.getByRole('button', { name: /리포트/ })).toHaveCount(0);
   await menu.getByRole('button', { name: '랭킹' }).click();
-  const ranking = page.locator('#shell-ranking');
-  await expect(ranking).toBeVisible();
-  await menu.getByRole('button', { name: '지도' }).click();
-  await expect(ranking).toHaveCount(0);
-  expect(requests.filter((path) => path.startsWith('/api/v1/reports'))).toEqual(
-    [],
-  );
+  await expect(page.locator('#shell-ranking')).toBeVisible();
+  expect(reports()).toEqual([]);
+  await menu.getByRole('button', { name: '리포트' }).click();
+  await expect(page.locator('#shell-ranking')).toHaveCount(0);
+  await expect(page.getByText(latest.summary)).toBeVisible();
+  expect(reports()).toEqual([
+    '/api/v1/reports',
+    `/api/v1/reports/${latest.reportId}`,
+  ]);
 });
