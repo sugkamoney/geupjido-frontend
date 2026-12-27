@@ -64,7 +64,7 @@ test('draws the tab bar of the design', async ({ page }) => {
   const nav = await box(page, '.shell-navigation');
   expect(nav).toEqual({ x: 0, y: 844 - 58, width: 390, height: 58 });
   const items = page.locator('.shell-nav-item');
-  await expect(items).toHaveText(['지도', '월드컵', '랭킹']);
+  await expect(items).toHaveText(['지도', '월드컵', '랭킹', '내 기록']);
   for (const item of await items.all()) {
     const { width, height } = (await item.boundingBox())!;
     expect([width, height]).toEqual([52, 54]);
@@ -220,6 +220,16 @@ test('keeps clear of the notch and the home indicator', async ({
   await inside('.shell-search-input-row');
   await inside('.exploration-mobile-bar .map-basis-switch');
   await inside('.exploration-mobile-bar .map-status[data-chip]');
+  await tab(page, '내 기록').tap();
+  await inside('.record-stats');
+  await page.getByRole('button', { name: /^60판 결과/ }).tap();
+  await inside('.wcm-sheet .wcr-card');
+  await inside('.wcm-sheet > .ui-close');
+  await page.getByRole('button', { name: '60판 결과 닫기' }).tap();
+  await page.getByRole('button', { name: '내 선택 지도 열기' }).tap();
+  await inside('.wcs-back');
+  await inside('.wcs-map');
+  await inside('.wcs-record');
 });
 
 test('leaves the page, not the worldcup of a shared link, on back', async ({
