@@ -40,3 +40,6 @@ export function railCells(game: Game): Cell[] {
           : 'empty',
   );
 }
+/** A zone comparison is not one of the sixty rounds of the day. */
+export const outsideOfDay = (zoneName: string) =>
+  `${zoneName} 단지끼리예요. 하루 60판에서 빠져요.`;

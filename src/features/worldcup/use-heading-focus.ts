@@ -13,11 +13,13 @@ export function useHeadingFocus(
     const node = root.current?.querySelector<HTMLElement>('#worldcup-title');
     if (!node) return;
     const active = document.activeElement as HTMLElement | null;
+    const dialog = node.closest('dialog');
     const valid =
       entered.current &&
       !!active &&
       active.isConnected &&
-      !!node.closest('dialog')?.contains(active) &&
+      // Outside a dialog the visitor may have moved on to the tab bar.
+      (dialog ? dialog.contains(active) : active !== document.body) &&
       !active.matches(':disabled') &&
       active.getClientRects().length > 0;
     entered.current = true;

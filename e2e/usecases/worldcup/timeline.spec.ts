@@ -5,6 +5,7 @@ import {
   openGeneral,
   openZoneDetail,
   pick,
+  play,
   picked,
   readZones,
 } from '../helpers/worldcup';
@@ -174,7 +175,7 @@ test(
     test.skip(!isMobile, '데스크톱은 UC-WC-016');
     await page.goto('/');
     await page.getByRole('button', { name: '월드컵', exact: true }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(play(page)).toBeVisible();
     await expect(page.getByLabel('월드컵 타임라인 패널')).toHaveCount(0);
     await expect(heading(page)).toHaveCount(0);
   },

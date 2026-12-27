@@ -118,6 +118,8 @@ export function AppShell({
   const compact = useLayout() === 'mobile';
   const mobileRanking = compact && activeRail?.panel === 'ranking';
   const mobileWorldcup = compact && !!worldcupTab?.open;
+  // A comparison opened above the ranking ends on the map.
+  if (mobileWorldcup && railSession) setRailSession(null);
   const detailAbove =
     mobileRanking && !!detail && detailOn === activeRail.controller;
   // The sheet of the map waits there while another tab is open.

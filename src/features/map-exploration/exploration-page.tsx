@@ -364,6 +364,7 @@ export function ExplorationPage({
       <AppShell
         {...(live ? { ...rankingSlot, ...reportSlot } : {})}
         record={worldcup.record}
+        worldcupTab={worldcup.worldcupTab}
         onWorldcupStart={(origin) => worldcup.open(origin)}
         timelineVisible={
           live ? liveTimeline.visible : worldcupSource.timeline.visible

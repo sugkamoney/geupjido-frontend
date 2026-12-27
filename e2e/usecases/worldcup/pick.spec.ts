@@ -4,6 +4,7 @@ import { uc } from '../helpers/uc';
 import {
   answered,
   cards,
+  close,
   dimmed,
   expectCounts,
   expectRound,
@@ -26,7 +27,7 @@ type Decision = {
   } | null;
 };
 
-/** 고른 결과를 보여 주는 시간. 새 창은 더 짧다(ac worldcup#3). */
+/** 고른 결과를 보여 주는 시간. 768~1100px의 기존 화면만 더 길다(ac worldcup#3). */
 const feedbackTime = (page: Page) =>
   isCompact(page)
     ? { hidden: 600, visible: 1_100 }
@@ -144,7 +145,7 @@ async function expectAdvanceAfter(
 }
 
 test(
-  'UC-WC-003-E2 비율 비공개 선택 뒤 0.6초(새 창 0.45초)에 다음 대진으로 넘어간다',
+  'UC-WC-003-E2 비율 비공개 선택 뒤 0.45초(768~1100px은 0.6초)에 다음 대진으로 넘어간다',
   uc('UC-WC-003-E2'),
   async ({ page, isMobile }) => {
     await expectAdvanceAfter(page, isMobile, (p) => feedbackTime(p).hidden);
@@ -152,7 +153,7 @@ test(
 );
 
 test(
-  'UC-WC-003-E3 비율 공개 선택 뒤 1.1초(새 창 0.7초)에 다음 대진으로 넘어가고 그동안 두 비율 칩(합 100)이 보인다',
+  'UC-WC-003-E3 비율 공개 선택 뒤 0.7초(768~1100px은 1.1초)에 다음 대진으로 넘어가고 그동안 두 비율 칩(합 100)이 보인다',
   uc('UC-WC-003-E3'),
   async ({ page, isMobile }) => {
     await page.clock.install();
@@ -189,7 +190,7 @@ test(
 );
 
 test(
-  'UC-WC-003-E9 방문자가 나를 포함해 9명이면 비율 칩 없이 0.6초(새 창 0.45초)에 다음 대진으로 넘어간다',
+  'UC-WC-003-E9 방문자가 나를 포함해 9명이면 비율 칩 없이 0.45초(768~1100px은 0.6초)에 다음 대진으로 넘어간다',
   uc('UC-WC-003-E9'),
   async ({ page, isMobile }) => {
     await expectAdvanceAfter(page, isMobile, (p) => feedbackTime(p).hidden, {
@@ -250,7 +251,7 @@ test(
 );
 
 test(
-  'UC-WC-003-E8 처리 중 닫으면 바로 닫히고 늦은 응답은 My Picks를 바꾸지 않는다',
+  'UC-WC-003-E8 처리 중 닫으면 바로 닫히고 늦은 응답은 진행 수를 바꾸지 않는다',
   uc('UC-WC-003-E8'),
   async ({ page, isMobile }) => {
     await openGeneralWithGame(page, isMobile);
@@ -262,8 +263,7 @@ test(
       },
     );
     await pickers(page).nth(0).click();
-    await page.getByRole('button', { name: '월드컵 닫기' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await close(page);
     // 지연된 vote 요청은 그대로 두고(unroute하면 대기 중인 handler와 겹쳐 route가 두 번 처리된다) 다시 연다.
     await page
       .getByRole('button', {

@@ -1,7 +1,7 @@
 import { connect } from 'node:tls';
 import { expect, test } from '@playwright/test';
 import { startWorldcupServer } from './helpers/worldcup-server';
-import { passIntroduction, worldcupUi } from './helpers/worldcup-ui';
+import { kindOf, passIntroduction, worldcupUi } from './helpers/worldcup-ui';
 test.use({ ignoreHTTPSErrors: true });
 // Chromium can leave a preconnected TLS socket that never sends a request.
 // Node does not treat it as idle, so a plain server.close() waits for it.
@@ -29,7 +29,7 @@ test('HTTPS cookie is HttpOnly, Secure and reused for voting and reload resume',
   const server = await startWorldcupServer();
   try {
     await page.goto(server.url);
-    const ui = worldcupUi(page, isMobile);
+    const ui = worldcupUi(page, kindOf(isMobile));
     const open = async () => {
       await page.getByRole('button', { name: '월드컵', exact: true }).click();
       if (!isMobile)
@@ -51,7 +51,7 @@ test('HTTPS cookie is HttpOnly, Secure and reused for voting and reload resume',
     await expect(ui.today(1)).toBeVisible();
     await page.reload();
     await open();
-    await expect(ui.picks(0, 1)).toBeVisible();
+    await expect(isMobile ? ui.today(1) : ui.picks(0, 1)).toBeVisible();
     await ui.pick('왼쪽단지').click();
     await expect(ui.today(2)).toBeVisible();
     expect(server.stats().votes).toBe(2);

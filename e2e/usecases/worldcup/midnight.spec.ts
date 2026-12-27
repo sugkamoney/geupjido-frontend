@@ -4,6 +4,7 @@ import { AFTER_MIDNIGHT, BEFORE_MIDNIGHT, syncClock } from '../helpers/clock';
 import { uc } from '../helpers/uc';
 import {
   cards,
+  close,
   expectCounts,
   expectRound,
   nextGameResponse,
@@ -93,8 +94,7 @@ test(
     await expect(cards(page)).toHaveCount(2);
     await skipAndAdvance(page);
     await skipAndAdvance(page);
-    await page.getByRole('button', { name: '월드컵 닫기' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await close(page);
     await syncClock(page, AFTER_MIDNIGHT);
     const resumed = nextGameResponse(page);
     await page.getByRole('button', { name: '이 권역 단지 비교하기' }).click();
@@ -128,8 +128,7 @@ test(
   uc('UC-WC-013-E3'),
   async ({ page, isMobile }) => {
     await pickOneBeforeMidnight(page, isMobile);
-    await page.getByRole('button', { name: '월드컵 닫기' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await close(page);
     await syncClock(page, AFTER_MIDNIGHT);
     const started = nextStartResponse(page);
     await openGeneralSettled(page, isMobile, { reopen: true });

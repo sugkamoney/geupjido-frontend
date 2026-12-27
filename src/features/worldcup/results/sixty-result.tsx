@@ -82,7 +82,7 @@ function SixtyScreen({
 }: {
   source: WorldcupSource;
   play: WorldcupPlay;
-  onMap: () => void;
+  onMap?: () => void;
 }) {
   const { api, seen } = source;
   const read = useCallback(
@@ -111,9 +111,11 @@ function SixtyScreen({
           <SixtyResultCard result={value} />
         </>
       )}
-      <WindowButton tone="gray" onClick={onMap}>
-        내 선택 지도
-      </WindowButton>
+      {onMap && (
+        <WindowButton tone="gray" onClick={onMap}>
+          내 선택 지도
+        </WindowButton>
+      )}
     </ResultFrame>
   );
 }
@@ -129,7 +131,7 @@ export function SixtyEnd({
   date: string;
   play: WorldcupPlay;
   /** Opens the selection map. */
-  onMap: () => void;
+  onMap?: () => void;
 }) {
   const [opened, setOpened] = useState(() => source.seen.has('sixty', date));
   return opened ? (
