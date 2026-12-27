@@ -163,7 +163,11 @@ export function AppShell({
         desktopMenuFocused)
     )
       mapButtonRef.current?.focus({ preventScroll: true });
-    if (detailRef.current?.contains(active))
+    // An open sheet hides the level toggle.
+    if (
+      detailRef.current?.contains(active) ||
+      (next && active?.closest('.shell-level-toggle'))
+    )
       closeRef.current?.focus({ preventScroll: true });
     if (searchEditing) inputRef.current?.focus({ preventScroll: true });
     search.onResultsOpenChange?.(false);

@@ -268,6 +268,15 @@ test('level toggle keeps its focus across the compact breakpoint', async ({
     await page.setViewportSize({ width: 1280, height: 720 });
     await expect(button).toBeFocused();
   }
+  // The sheet of a phone takes the place of the toggle, so it gets the focus.
+  await page.getByRole('button', { name: '검토 상세 열기' }).click();
+  const zone = page.getByRole('button', { name: '권역', exact: true });
+  await zone.focus();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(zone).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: '권역 상세 닫기' }),
+  ).toBeFocused();
 });
 
 test('narrow desktop search inside a detail does not obscure the remaining map frame', async ({
