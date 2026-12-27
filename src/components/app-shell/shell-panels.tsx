@@ -20,8 +20,11 @@ export function TimelinePanel({
   panelRef,
   header,
   visible = true,
+  covered,
   onStart,
 }: {
+  /** A tablet shows a zone in its place. */
+  covered: boolean;
   header?: ReactNode;
   visible?: boolean;
   onStart?: (origin: HTMLElement) => void;
@@ -35,6 +38,8 @@ export function TimelinePanel({
       id="shell-timeline"
       className="shell-left-panel"
       aria-label="월드컵 타임라인 패널"
+      inert={covered}
+      data-covered={covered || undefined}
       data-layout-region
       data-timeline-scrolled={scrolled}
     >
@@ -270,6 +275,7 @@ export function RailPanel({
   onZoneSelected,
   compact,
   inert,
+  covered,
   onClose,
 }: {
   id: string;
@@ -282,6 +288,8 @@ export function RailPanel({
   compact: boolean;
   /** Under a sheet. */
   inert: boolean;
+  /** A tablet shows a zone in its place, and then this as it was. */
+  covered: boolean;
   onClose: () => void;
 }) {
   const panelRef = useRef<HTMLElement>(null);
@@ -319,7 +327,8 @@ export function RailPanel({
       tabIndex={-1}
       className={`shell-left-panel ${className}`}
       aria-label={label}
-      inert={inert}
+      inert={inert || covered}
+      data-covered={covered || undefined}
       data-layout-region
       onKeyDown={(event) => {
         if (

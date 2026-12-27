@@ -109,22 +109,6 @@ test('opens the worldcup once from an open popover and returns focus', async ({
   await expect(voteButton(page)).toBeFocused();
 });
 
-test('hides only the bubble when a panel leaves no room at 900', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, 'The vote entry is desktop-only.');
-  await page.setViewportSize({ width: 900, height: 720 });
-  await page.goto('/');
-  await expect(bubble(page)).toBeVisible();
-  await page.getByRole('button', { name: '랭킹', exact: true }).click();
-  await expect(page.locator('.shell-left-panel')).toBeVisible();
-  await expect(bubble(page)).toBeHidden();
-  await expect(voteButton(page)).toBeVisible();
-  const panel = (await rectOf(page.locator('.shell-left-panel')))!;
-  expect((await rectOf(voteButton(page)))!.x).toBeGreaterThan(panel.right);
-});
-
 test('the bubble sways 4 without moving the box that decides its room', async ({
   page,
   isMobile,
@@ -156,42 +140,6 @@ test('the bubble sways 4 without moving the box that decides its room', async ({
   expect(start.painted).toBe(start.resting);
   expect(middle.resting).toBe(start.resting);
   expect(middle.painted - start.painted).toBeCloseTo(-4, 2);
-
-  // At the edge of its room beside the ranking (8 and the sway's 4), both ends
-  // of the sway agree. The edge follows from how wide this system draws the text.
-  await page.getByRole('button', { name: '랭킹', exact: true }).click();
-  await expect(page.locator('.shell-left-panel')).toBeVisible();
-  const near = 960;
-  await page.setViewportSize({ width: near, height: 720 });
-  const spare = () =>
-    page.evaluate(() => {
-      const box = (selector: string) =>
-        document.querySelector(selector)!.getBoundingClientRect();
-      return (
-        box('.map-vote-bubble').left - box('.shell-left-panel').right - 8 - 4
-      );
-    });
-  // The card moves once more after the switch does: wait until it rests.
-  await expect
-    .poll(async () => {
-      const before = await spare();
-      await page.waitForTimeout(200);
-      return before < near / 2 && before === (await spare());
-    })
-    .toBe(true);
-  await expect(bubble(page)).toBeVisible();
-  const edge = near - Math.floor(await spare());
-  for (const time of [0, 1200]) {
-    await page.setViewportSize({ width: edge, height: 720 });
-    // Less than 1 to spare, so one px narrower has to hide it.
-    await expect.poll(async () => Math.floor(await spare())).toBe(0);
-    await expect(bubble(page)).toBeVisible();
-    await at(time);
-    await page.setViewportSize({ width: edge - 1, height: 720 });
-    await expect(bubble(page)).toBeHidden();
-    await page.setViewportSize({ width: edge, height: 720 });
-    await expect(bubble(page)).toBeVisible();
-  }
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await painted.evaluate((node) => node.getAnimations().length)).toBe(0);

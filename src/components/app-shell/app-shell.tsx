@@ -113,7 +113,15 @@ export function AppShell({
   const previousDetail = useRef<string | undefined>(undefined);
   const interactionOrigin = useRef<HTMLElement | null>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
-  const compact = useLayout() === 'mobile';
+  const layout = useLayout();
+  const compact = layout === 'mobile';
+  const tablet = layout === 'tablet';
+  const panelOpen = !compact && (timelineOpen || !!activeRail);
+  const activePanel: ShellPanelName | null =
+    activeRail?.panel ?? (panelOpen ? 'timeline' : null);
+  // A tablet has room for one panel. The zone takes the place of the list,
+  // which waits unseen: its scroll and its rows must be there afterwards.
+  const panelCovered = tablet && panelOpen && !!detail;
   /** The list that is the screen of its tab. My record has none on a phone. */
   const mobileList =
     compact && activeRail && activeRail.panel !== 'record'
@@ -134,15 +142,23 @@ export function AppShell({
     if (wasAbove.current && !detailAbove) setSheetExpanded(false);
     wasAbove.current = detailAbove;
   });
-  useLayoutChange((layout, previous) => {
-    const next = layout === 'mobile';
-    // The tablet and the desktop still share one shell.
-    if (next === (previous === 'mobile')) return;
+  useLayoutChange((to, previous) => {
+    const next = to === 'mobile';
     // CSS may hide a list before this runs.
     const active =
       document.activeElement === document.body
         ? lastFocused.current
         : document.activeElement;
+    if (next === (previous === 'mobile')) {
+      // The zone covers the panel of a tablet, and the handle goes away.
+      if (
+        to === 'tablet' &&
+        detail &&
+        (active === handleRef.current || active?.closest('.shell-left-panel'))
+      )
+        closeRef.current?.focus({ preventScroll: true });
+      return;
+    }
     // My record has no compact menu, so only pull focus out of it when the
     // user was inside or on its menu; the lists keep their menus as the return
     // target.
@@ -156,7 +172,7 @@ export function AppShell({
           ?.contains(active) ||
         active === handleRef.current);
     closeRail(
-      detailRef.current?.contains(active) && detailAbove
+      detailRef.current?.contains(active) && (detailAbove || panelCovered)
         ? 'detail'
         : activeRail?.panel !== 'record' || desktopRailFocused
           ? 'menu'
@@ -185,9 +201,6 @@ export function AppShell({
     setMobileNotice(false);
   });
   const editing = compact && searchEditing;
-  const panelOpen = !compact && (timelineOpen || !!activeRail);
-  const activePanel: ShellPanelName | null =
-    activeRail?.panel ?? (panelOpen ? 'timeline' : null);
   useLayoutEffect(() => {
     if (activeRail || !railReturnFocus.current) return;
     const { panel, target } = railReturnFocus.current;
@@ -240,6 +253,8 @@ export function AppShell({
     if (detailAbove) closeRef.current?.focus({ preventScroll: true });
   }, [detailAbove]);
 
+  /** The list that a closed zone gives back. */
+  const listBelow = tablet ? activeRail?.panel : mobileList;
   // Restore after selection overlays have been removed from the committed tree.
   useLayoutEffect(() => {
     if (detail || !restoreDetailFocus.current) return;
@@ -247,22 +262,22 @@ export function AppShell({
     const origin = detailOrigin.current;
     if (
       origin?.isConnected &&
-      // The field of a phone would bring the keyboard over the map.
-      !(compact && origin === inputRef.current) &&
+      // The field of a phone or a tablet would bring the keyboard over the map.
+      !((compact || tablet) && origin === inputRef.current) &&
       !origin.closest('[inert], [hidden]') &&
       !hasHiddenAncestor(origin)
     )
       origin.focus({ preventScroll: true });
     else {
-      const menu =
-        mobileList === 'ranking'
-          ? rankingButtonRef
-          : mobileList === 'report'
-            ? reportButtonRef
-            : mapButtonRef;
+      const menu = {
+        ranking: rankingButtonRef,
+        report: reportButtonRef,
+        record: recordButtonRef,
+        map: mapButtonRef,
+      }[listBelow ?? 'map'];
       menu.current?.focus({ preventScroll: true });
     }
-  }, [detail, mobileList, compact]);
+  }, [detail, listBelow, compact, tablet]);
 
   const closeDetail = (restoreFocus = true) => {
     setSheetExpanded(false);
@@ -276,7 +291,18 @@ export function AppShell({
     if (next === 'gu' && detail) closeDetail(false);
     onLevelChange?.(next);
   };
+  /**
+   * On a tablet a menu takes the zone away from the place of its panel.
+   * Returns whether the panel was under it, so there is nothing to open.
+   */
+  const uncover = (panel: ShellPanelName) => {
+    if (!tablet || !detail) return false;
+    const under = activePanel === panel;
+    closeDetail(under);
+    return under;
+  };
   const openRail = (panel: RailPanelName) => {
+    if (uncover(panel)) return;
     if (mobileWorldcup) worldcupTab?.onClose();
     if (activeRail?.panel === panel) {
       if (compact) closeTopLayer();
@@ -316,6 +342,9 @@ export function AppShell({
       closeTopLayer();
       return;
     }
+    if (uncover('timeline')) return;
+    // Safari leaves the focus on the close button, which may be gone now.
+    if (tablet) origin.focus({ preventScroll: true });
     closeRail();
     setLastPanel('timeline');
     if (compact && onWorldcupStart) onWorldcupStart(origin);
@@ -385,10 +414,11 @@ export function AppShell({
             content={timeline}
             header={timelineHeader}
             visible={timelineVisible}
+            covered={panelCovered}
             onStart={onWorldcupStart}
           />
         )}
-        {!compact && (
+        {!compact && !(tablet && detail) && (
           <PanelHandle
             ref={handleRef}
             className="shell-panel-handle"
@@ -486,15 +516,16 @@ export function AppShell({
           {...railPanels[activeRail.panel]}
           compact={compact}
           inert={detailAbove || mobileWorldcup}
+          covered={panelCovered}
           onClose={() => closeRail('menu')}
           content={activeContent}
           signal={activeRail.controller.signal}
           onZoneSelected={() => {
             if (activeRail.controller.signal.aborted) return;
-            if (compact) {
-              // Back to the row, which stays in its place under the sheet.
+            if (compact || tablet) {
+              // Back to the row, which stays in its place under the zone.
               detailOrigin.current = interactionOrigin.current;
-              setDetailOn(activeRail.controller);
+              if (compact) setDetailOn(activeRail.controller);
               return;
             }
             const menu = railButtons[activeRail.panel].current;

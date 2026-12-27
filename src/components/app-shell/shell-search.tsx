@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { SearchField } from '../ui';
 import { useBackLayer } from './back-layer';
-import { useNarrowDesktop } from './layout';
+import { useStatusChip } from './layout';
 import type { ShellSearch } from './types';
 
 /** Figma 1209:8989: a field under 200 wide shortens its placeholder. */
@@ -16,7 +16,7 @@ function useShortField(
   input: RefObject<HTMLInputElement | null>,
   compact: boolean,
 ) {
-  const narrow = useNarrowDesktop() || compact;
+  const narrow = useStatusChip() || compact;
   const [short, setShort] = useState(false);
   useLayoutEffect(() => {
     const field = input.current?.closest('.ui-search-field');

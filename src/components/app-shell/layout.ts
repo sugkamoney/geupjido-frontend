@@ -10,11 +10,13 @@ export type Layout = 'mobile' | 'tablet' | 'desktop';
 /** Phones, also on their side: those are 293–480 tall, tablets 640 and up. */
 export const MOBILE =
   '(max-width: 767px), (max-width: 1279px) and (max-height: 500px)';
-/** 1280 once the tablet layout is complete. */
-export const DESKTOP_MIN = 1101;
+/** The narrowest design with two panels beside each other. */
+export const DESKTOP_MIN = 1280;
 const DESKTOP = `(min-width: ${DESKTOP_MIN}px)`;
-/** Figma 1209:8504, the 1440 and 1280 designs; the 1920 one starts at 1920. */
-const NARROW_DESKTOP = `${DESKTOP} and (max-width: 1919px)`;
+/** Figma 1209:8504 and 1445:31088: only the 1920 design has the status card. */
+const STATUS_CHIP = '(max-width: 1919px)';
+/** Between the two tablet designs the narrower one, 768, applies. */
+const PORTRAIT = '(max-width: 1023px)';
 
 const matches = (query: string) => window.matchMedia?.(query).matches ?? false;
 
@@ -62,8 +64,11 @@ export function currentLayout(): Layout {
   return layout;
 }
 
-export const isNarrowDesktop = () =>
-  currentLayout() === 'desktop' && matches(NARROW_DESKTOP);
+/** The status is a one-line chip: a tablet, or a desktop up to 1919px. */
+export const hasStatusChip = () =>
+  currentLayout() !== 'mobile' && matches(STATUS_CHIP);
+const isPortraitTablet = () =>
+  currentLayout() === 'tablet' && matches(PORTRAIT);
 
 const listeners = new Set<() => void>();
 let stop: (() => void) | undefined;
@@ -85,7 +90,7 @@ function listen() {
     currentLayout();
     for (const listener of [...listeners]) listener();
   };
-  const queries = [MOBILE, DESKTOP, NARROW_DESKTOP].map((query) =>
+  const queries = [MOBILE, DESKTOP, STATUS_CHIP, PORTRAIT].map((query) =>
     window.matchMedia?.(query),
   );
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -112,8 +117,12 @@ function listen() {
 
 export const useLayout = () => useSyncExternalStore(subscribe, currentLayout);
 
-export const useNarrowDesktop = () =>
-  useSyncExternalStore(subscribe, isNarrowDesktop);
+export const useStatusChip = () =>
+  useSyncExternalStore(subscribe, hasStatusChip);
+
+/** 768–1023px: what stands beside each other on its side stands in two rows. */
+export const usePortraitTablet = () =>
+  useSyncExternalStore(subscribe, isPortraitTablet);
 
 /** Runs on a change while the previous layout's elements are still there. */
 export function useLayoutChange(
