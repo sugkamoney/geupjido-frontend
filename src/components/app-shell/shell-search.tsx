@@ -3,6 +3,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
   type RefObject,
 } from 'react';
 import { SearchField } from '../ui';
@@ -45,7 +46,6 @@ export function ShellSearchRow({
   inputRef: RefObject<HTMLInputElement | null>;
 }) {
   const suppressOpen = useRef(false);
-  const opening = useRef(false);
   const shortField = useShortField(inputRef, compact);
   const close = () => {
     onEditingChange(false);
@@ -57,6 +57,20 @@ export function ShellSearchRow({
     });
   };
   useBackLayer(editing, close);
+  /**
+   * On a phone the click opens the search, not the pointer going down: the
+   * back button comes in under the finger and would take the same press.
+   */
+  const press = (event: MouseEvent<HTMLDivElement>) => {
+    const input = inputRef.current;
+    if (!compact || editing || !input) return;
+    if ((event.target as Element).closest('button')) return;
+    search.onResultsOpenChange?.(true);
+    onEditingChange(true);
+    input.focus({ preventScroll: true });
+    // The press chose no place in a field that moves.
+    input.setSelectionRange(search.value.length, search.value.length);
+  };
   const finishSelection = () => {
     onSelection();
     close();
@@ -102,7 +116,7 @@ export function ShellSearchRow({
           search.onResultsOpenChange?.(false);
       }}
     >
-      <div className="shell-search-input-row">
+      <div className="shell-search-input-row" onClick={press}>
         {editing && (
           <button
             type="button"
@@ -141,23 +155,7 @@ export function ShellSearchRow({
               search.onResultsOpenChange?.(true);
           }}
           onPointerDown={() => {
-            opening.current = compact && !editing;
-            search.onResultsOpenChange?.(true);
-            if (compact) onEditingChange(true);
-          }}
-          onClick={(event) => {
-            // Assistive technology may press without a pointer.
-            if (compact && !editing) {
-              search.onResultsOpenChange?.(true);
-              onEditingChange(true);
-            }
-            // The field moved under the finger, which chose no place in it.
-            if (opening.current)
-              event.currentTarget.setSelectionRange(
-                search.value.length,
-                search.value.length,
-              );
-            opening.current = false;
+            if (!compact || editing) search.onResultsOpenChange?.(true);
           }}
         />
       </div>

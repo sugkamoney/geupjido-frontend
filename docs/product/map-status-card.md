@@ -111,7 +111,7 @@ Figma `1209:8504`(칩 `1209:334`)에 따라 카드 대신 높이 44의 한 줄 �
 
 ## 연결 지점
 
-지도 화면에서 기존 [상태 쿼리](../../src/features/map-status/query.ts)를 `useQuery(mapStatusQueryOptions())`로 소비하고, 카드와 팝오버에 같은 결과와 `refetch`를 전달한다. 기준 선택 또는 팝오버 토글을 쿼리 키에 추가하지 않는다. 데스크톱 [급지 기준 스위치](../architecture/map-basis-switch.md)의 현재 기준을 `MapStatusSlot`의 `basis` prop으로 받아 카드 변형에 넘긴다. 처음 진입은 초기 급지이며, 기준을 바꿔도 상태 요청은 다시 보내지 않는다(RTL·E2E 확인). 모바일은 `MobileMapBar`가 같은 쿼리와 기준을 칩과 시트에 넘긴다. 레이아웃은 [지도 프레임을 받는 지도 화면 조합 지점](../../src/features/map-exploration/exploration-page.tsx#L331)에서 검색·셸과 우측 오버레이의 가용 영역을 맞춘다. `statusContent`는 현재 지도 데이터 알림 슬롯으로 유지한다. 리포트 조회나 주간 스냅샷을 카드 데이터에 섞지 않는다.
+지도 화면에서 기존 [상태 쿼리](../../src/features/map-status/query.ts)를 `useQuery(mapStatusQueryOptions())`로 소비하고, 카드와 팝오버에 같은 결과와 `refetch`를 전달한다. 기준 선택 또는 팝오버 토글을 쿼리 키에 추가하지 않는다. [급지 기준 스위치](../architecture/map-basis-switch.md)의 현재 기준을 데스크톱은 `MapStatusSlot`의 `basis` prop으로 받아 카드 변형에 넘긴다. 처음 진입은 초기 급지이며, 기준을 바꿔도 상태 요청은 다시 보내지 않는다(RTL·E2E 확인). 모바일은 `MobileMapBar`가 같은 쿼리와 기준을 칩과 시트에 넘긴다. 레이아웃은 [지도 프레임을 받는 지도 화면 조합 지점](../../src/features/map-exploration/exploration-page.tsx#L331)에서 검색·셸과 우측 오버레이의 가용 영역을 맞춘다. `statusContent`는 현재 지도 데이터 알림 슬롯으로 유지한다. 리포트 조회나 주간 스냅샷을 카드 데이터에 섞지 않는다.
 
 ## 수용 기준 초안
 

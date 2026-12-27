@@ -349,6 +349,23 @@ test('opens the search over the whole screen', async ({ page }) => {
   await expect(input).toHaveValue('예');
 });
 
+// The back button comes in where the first letter was.
+for (const place of ['the glass', 'the first letter'])
+  test(`takes a press on ${place} for the search input`, async ({ page }) => {
+    await openMap(page);
+    const input = search(page).getByRole('combobox');
+    const text = await box(input);
+    const glass = await box(search(page).locator('img').first());
+    await page.touchscreen.tap(
+      place === 'the glass' ? glass.x + glass.width / 2 : text.x + 4,
+      text.y + text.height / 2,
+    );
+    await expect(page.getByRole('dialog', { name: '지역 검색' })).toBeVisible();
+    await expect(input).toBeFocused();
+    await page.keyboard.type('예시');
+    await expect(input).toHaveValue('예시');
+  });
+
 test('presses nothing in the sheet that a tap has moved', async ({ page }) => {
   await openMap(page);
   await openZone(page);
