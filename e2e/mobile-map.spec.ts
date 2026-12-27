@@ -154,6 +154,12 @@ test('shows the status in a sheet', async ({ page }) => {
   await page.touchscreen.tap(195, 100);
   await expect(dialog).toHaveCount(0);
   await expect(chip(page)).toBeFocused();
+  await chip(page).tap();
+  await expect(dialog).toBeVisible();
+  await page.goBack();
+  await expect(dialog).toHaveCount(0);
+  await expect(chip(page)).toBeFocused();
+  await expect(page).toHaveURL('/');
   expect(requests.filter((path) => path.endsWith('/status'))).toHaveLength(1);
 });
 
@@ -345,7 +351,29 @@ test('presses nothing in the sheet that a tap has moved', async ({ page }) => {
   await openZone(page);
   await page.getByRole('button', { name: '상세 펼치기' }).tap();
   await expect(page.getByRole('button', { name: '상세 접기' })).toBeVisible();
+  await expect(row(page, 0)).toHaveAttribute('aria-pressed', 'false');
   await expect(
-    page.locator('.exploration-rank-row[data-selected=true]'),
+    page.locator('.exploration-rank-list [aria-pressed=true]'),
   ).toHaveCount(0);
+});
+
+test('keeps the pressed row in place when the note about its location comes and goes', async ({
+  page,
+}) => {
+  await openMap(page);
+  await openZone(page);
+  await page.getByRole('button', { name: '상세 펼치기' }).tap();
+  await row(page, 10).evaluate((node) => node.scrollIntoView({ block: 'end' }));
+  const note = page.getByText('이 단지의 위치 정보가 없어', { exact: false });
+  for (const [index, notes] of [
+    [9, 1],
+    [10, 0],
+  ] as const) {
+    const before = await box(row(page, index));
+    await row(page, index).tap();
+    await expect(row(page, index)).toHaveAttribute('aria-pressed', 'true');
+    await expect(note).toHaveCount(notes);
+    await page.waitForTimeout(100);
+    expect(await box(row(page, index))).toEqual(before);
+  }
 });

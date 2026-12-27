@@ -177,6 +177,9 @@
     padding-bottom: var(--space-8);
     border: 0;
   }
+  .shell-detail .shell-list-title p {
+    margin-top: 0;
+  }
   .shell-detail .shell-panel-list {
     overflow: visible;
     scrollbar-gutter: auto;
