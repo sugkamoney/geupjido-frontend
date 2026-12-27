@@ -223,10 +223,10 @@ WorldcupScreen({ play, source, zone, onClose }): JSX.Element
 
 **Interfaces:** Consumes `drawShareImage`, `worldcupStartUrl`. Produces `ShareButton({ result, say }: { result: SixtyResult; say: (text: string) => void })`
 
-- [ ] 이미지는 결과를 받자마자 그려 둔다. 누른 뒤에 그리면 iOS Safari가 공유 창을 막을 수 있다. 다 그리기 전에 누르면 기다리지 않고 링크만 공유한다.
-- [ ] 테스트: 유형이 있으면 `navigator.share`에 `{ title: '민심급지도', files: [minsim-60-result.png], url }`이 간다 / 유형이 없으면 `files` 없이 링크만 / `canShare`가 파일을 거부하면 링크만 / `AbortError`는 아무 안내도 없음 / 링크는 `/?worldcup=start`이고 결과와 방문자 정보가 없음
-- [ ] 테스트: `navigator.share`가 없거나 `AbortError`가 아닌 오류가 나면 같은 자리에 [이미지 저장]과 [링크 복사]가 나온다. 이미지를 그리지 못하면 링크만 공유한다.
-- [ ] 유즈케이스를 고치거나 초안을 만든다: UC-WC-002·003-E5·010·012·013의 "1100px 이하" 문장을 "768~1100px"로 좁히고, UC-WC-019(모바일에서 30판 결과까지 간다)와 UC-WC-020(모바일에서 60판 결과를 공유한다)을 더한다. `draft`인 UC-WC-014도 함께 승인을 요청한다.
+- [x] 이미지는 결과를 받자마자 그려 둔다. 누른 뒤에 그리면 iOS Safari가 공유 창을 막을 수 있다. 다 그리기 전에 누르면 기다리지 않고 링크만 공유한다.
+- [x] 테스트: 유형이 있으면 `navigator.share`에 `{ title: '민심급지도', files: [minsim-60-result.png], url }`이 간다 / 유형이 없으면 `files` 없이 링크만 / `canShare`가 파일을 거부하면 링크만 / `AbortError`는 아무 안내도 없음 / 링크는 `/?worldcup=start`이고 결과와 방문자 정보가 없음
+- [x] 테스트: `navigator.share`가 없거나 `AbortError`가 아닌 오류가 나면 같은 자리에 [이미지 저장]과 [링크 복사]가 나온다. 이미지를 그리지 못하면 링크만 공유한다.
+- [x] 유즈케이스를 고치거나 초안을 만든다: UC-WC-002·003-E5·010·012·013의 "1100px 이하" 문장을 "768~1100px"로 좁히고, UC-WC-019(모바일에서 30판 결과까지 간다)와 UC-WC-020(모바일에서 60판 결과를 공유한다)을 더한다. `draft`인 UC-WC-014도 함께 승인을 요청한다.
 - [ ] 승인 뒤 실제 백엔드 자동 QA를 돌린다. `pnpm check`, E2E 뒤 커밋하고, Android 기기는 `adb reverse tcp:5173 tcp:5173`으로 `localhost:5173`을 열어 공유 창을 확인한다. iPhone은 HTTPS 주소가 있어야 하므로 못 하면 미확인으로 보고한다.
 
 ## PR 5: 모바일 내 기록·내 선택 지도 (월드컵 담당)
