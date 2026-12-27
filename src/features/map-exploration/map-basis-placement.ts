@@ -68,10 +68,11 @@ export function placeBasisSwitch(
 }
 
 /**
- * Beside the chip (Figma 1209:8504, 1445:31088): centered between the search's left edge
- * and the map's right edge while that clears the search and the status chip,
- * otherwise 8 right of the search. When neither fits in the row, as under the
- * wide search of an upright tablet, the switch starts a second row 8 below.
+ * Beside the chip (Figma 1209:8504, 1445:31088): centered between the
+ * search's left edge and the map's right edge while that clears the search and
+ * the status chip, otherwise 8 right of the search. When neither fits in the
+ * row, as under the wide search of an upright tablet, the switch starts a
+ * second row 8 below.
  */
 export function placeBasisSwitchBesideSearch(
   map: Box,
