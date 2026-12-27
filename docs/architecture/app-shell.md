@@ -260,7 +260,7 @@ click은 발생하지 않았다. 탭 처리를 합성 click에 맡긴 구현이 
 
 ## 월드컵 소비자 확장
 
-월드컵은 optional onWorldcupStart·timelineHeader·timelineVisible 슬롯을 추가한다. 데스크톱 시작 버튼과 모바일 직접 진입 callback에 trigger 요소를 전달해 모달 focus 복귀에 사용한다. timeline 표시 여부는 source가 정하고 기존 AppShell 검토 경로는 callback이 없으면 기존 준비 안내를 유지한다. [월드컵 구조](worldcup.md)를 따른다.
+월드컵은 optional onWorldcupStart·timelineHeader·timelineVisible 슬롯을 추가한다. 시작 callback에 trigger 요소를 전달해 닫은 뒤의 focus 복귀에 사용한다. 데스크톱·태블릿은 창이고, 모바일은 `worldcupTab`이 알리는 탭 화면이다. 모바일은 화면 안의 버튼으로 나갈 때만 그 요소(없으면 선택된 탭)로 돌려주고, 다른 탭을 눌러 나가면 누른 탭에 둔다. timeline 표시 여부는 source가 정하고 기존 AppShell 검토 경로는 callback이 없으면 기존 준비 안내를 유지한다. [월드컵 구조](worldcup.md)를 따른다.
 
 ## 모바일 짧은 화면 검색 E2E 대기 조건
 
