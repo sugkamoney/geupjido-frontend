@@ -267,11 +267,6 @@ test('existing map uses server search, real detail and list selection on desktop
     name: '목록 단지 예시단지',
     exact: true,
   });
-  if (isMobile && !(await row.isVisible())) {
-    await page
-      .getByRole('button', { name: '상세 펼치기', exact: true })
-      .click();
-  }
   await row.click();
   await expect(
     page.getByRole('button', { name: '지도 단지 예시단지', exact: true }),
