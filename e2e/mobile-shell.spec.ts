@@ -152,12 +152,15 @@ test('widens the same screens when the phone is turned', async ({ page }) => {
 
   await page.setViewportSize(LANDSCAPE);
   await expect(page.locator('html')).toHaveAttribute('data-layout', 'mobile');
-  expect(await box(page, '.shell-navigation')).toEqual({
-    x: 0,
-    y: 360 - 58,
-    width: 863,
-    height: 58,
-  });
+  // The shell takes its height from an event that comes after the width.
+  await expect
+    .poll(() => box(page, '.shell-navigation'))
+    .toEqual({
+      x: 0,
+      y: 360 - 58,
+      width: 863,
+      height: 58,
+    });
   await expect(tab(page, '랭킹')).toHaveAttribute('aria-current', 'page');
   await expect(sheet(page)).toBeVisible();
   const close = page.getByRole('button', { name: '권역 상세 닫기' });
