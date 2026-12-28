@@ -2,7 +2,7 @@ import { expect, test, type Page } from '../fixtures';
 import { uc } from '../helpers/uc';
 import {
   cards,
-  expectCounts,
+  expectRounds,
   introduction,
   openZoneDetail,
   pickers,
@@ -40,7 +40,7 @@ test(
     );
     await pickers(page).nth(0).click();
     await pickResponse;
-    await expectCounts(page, { picks: 1, set: 1 });
+    await expectRounds(page, 1);
     await skipAndAdvance(page);
     await expect(zoneNames(page)).toHaveText([zone!.zoneName, zone!.zoneName]);
   },
@@ -59,7 +59,7 @@ test(
     await passIntroduction(page);
     await expect(cards(page)).toHaveCount(2);
     await pickers(page).nth(0).click();
-    await expectCounts(page, { picks: 1, set: 1 });
+    await expectRounds(page, 1);
     await skipAndAdvance(page);
     expect((await readProgress(page)).completedRounds).toBe(
       before.completedRounds,
@@ -126,9 +126,7 @@ test(
     const root = play(page);
     // 창에는 늘 있는 status가 따로 있어서, 빈 상태 phase와 대진 자리의 status로 확인한다.
     await expect(playScreen(page)).toHaveAttribute('data-phase', 'empty');
-    await expect(
-      root.locator('.worldcup-state, .wcw-message > [role="status"]').first(),
-    ).toBeVisible();
+    await expect(root.locator('.wcw-message > [role="status"]')).toBeVisible();
     await expect(cards(page)).toHaveCount(0);
     await expect(root.getByRole('alert')).toHaveCount(0);
     await expect(root.getByRole('button', { name: /비교하기/ })).toHaveCount(0);

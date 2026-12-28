@@ -7,10 +7,10 @@ import {
   renderHook,
 } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { DailyProgress, LiveTimeline } from './live-data';
+import { LiveTimeline } from './live-data';
 import { useLiveTimeline } from './use-live-data';
 import { createWorldcupApi } from './api/client';
-import { progressRecord, timelineRecord } from './api/test-data';
+import { timelineRecord } from './api/test-data';
 const api = createWorldcupApi();
 afterEach(() => vi.unstubAllGlobals());
 it('hides sparse activity by the full list and retains an empty zone list when full activity is sufficient', async () => {
@@ -91,27 +91,6 @@ it('discards a late response after switching timeline scopes', async () => {
   await waitFor(() => expect(result.current.read.data).toBeDefined());
   await act(async () => release(new Response(JSON.stringify(timelineRecord))));
   expect(result.current.read.data?.items).toEqual([]);
-});
-it('shows server progress distinct from picks and refreshes after a success revision', async () => {
-  let done = 0;
-  vi.stubGlobal(
-    'fetch',
-    async () =>
-      new Response(
-        JSON.stringify({
-          ...progressRecord,
-          completedRounds: done,
-          remainingRounds: 60 - done,
-          roundsUntilNextMilestone: 30 - done,
-        }),
-      ),
-  );
-  const { rerender } = render(<DailyProgress api={api} revision={0} />);
-  await screen.findByText('오늘 일반 월드컵 0 / 60판');
-  done = 2;
-  rerender(<DailyProgress api={api} revision={1} />);
-  await screen.findByText('오늘 일반 월드컵 2 / 60판');
-  expect(screen.getByText('30판까지 28판 남았어요.')).toBeVisible();
 });
 it('keeps a timeline failure retryable without injecting sample rows', async () => {
   let fail = true;

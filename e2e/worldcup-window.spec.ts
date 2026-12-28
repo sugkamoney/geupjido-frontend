@@ -61,7 +61,6 @@ test('the window sits in the middle with the rail, cards and button of the desig
   ]);
   await expectPlace(page, mapButton(page)).toEqual([20, 576, 224, 44]);
   // The old twenty-cell board stays out.
-  await expect(page.locator('.worldcup-picks')).toHaveCount(0);
 });
 
 test('a second click moves on at once and the pick is saved only once', async ({

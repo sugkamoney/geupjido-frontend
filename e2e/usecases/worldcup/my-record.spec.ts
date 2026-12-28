@@ -17,7 +17,7 @@ import {
 } from '../helpers/worldcup';
 import { passIntroduction } from '../../helpers/worldcup-ui';
 
-// 내 기록. 1101px 이상은 레일의 패널, 휴대폰은 탭 화면이다. 이름·번호·판 수는 서버 응답과 화면이 같은지 본다.
+// 내 기록. 휴대폰은 탭 화면이고 그보다 넓으면 레일의 패널이다. 이름·번호·판 수는 서버 응답과 화면이 같은지 본다.
 // 격리 백엔드는 발행 일정이 꺼져 있어 `다음 반영`이 늘 `–`다. 시각의 모양은 단위 테스트가 본다.
 
 type MyRecord = {

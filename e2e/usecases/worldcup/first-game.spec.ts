@@ -2,7 +2,7 @@ import { expect, test } from '../fixtures';
 import { uc } from '../helpers/uc';
 import {
   cards,
-  expectCounts,
+  expectRounds,
   introduction,
   openGeneral,
   ratios,
@@ -32,7 +32,7 @@ test(
     ]);
     await expect(tiers(page)).toHaveCount(0);
     await expect(ratios(page)).toHaveCount(0);
-    await expectCounts(page, { picks: 0, set: 0 });
+    await expectRounds(page, 0);
   },
 );
 

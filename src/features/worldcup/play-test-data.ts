@@ -27,7 +27,6 @@ export function play(
 ): WorldcupPlay {
   return {
     state: { phase: 'ready', done: 4, ...match(), ...state },
-    feedback: '',
     notice: undefined,
     choose: vi.fn(),
     retry: vi.fn(),

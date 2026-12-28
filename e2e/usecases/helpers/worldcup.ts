@@ -36,14 +36,11 @@ export type GameRecord = {
 
 const GAME_PATH = /\/api\/v1\/worldcup\/(zones\/[^/]+\/)?games(\/current)?$/;
 
-/** 배치 기준은 layout.ts와 같다. 휴대폰은 탭 화면, 768~1100px은 기존 화면, 1101px부터 새 창이다. */
+/** 배치 기준은 layout.ts와 같다. 휴대폰은 탭 화면, 768px부터는 창이다. */
 export function kind(page: Page): WorldcupKind {
   const { width, height } = page.viewportSize()!;
-  if (width < 768 || (width < 1280 && height <= 500)) return 'screen';
-  return width <= 1100 ? 'compact' : 'window';
+  return width < 768 || (width < 1280 && height <= 500) ? 'screen' : 'window';
 }
-/** 768~1100px의 기존 화면. */
-export const isCompact = (page: Page) => kind(page) === 'compact';
 /** 휴대폰의 탭 화면. */
 export const isScreen = (page: Page) => kind(page) === 'screen';
 const ui = (page: Page) => worldcupUi(page, kind(page));
@@ -59,31 +56,27 @@ export const cards = (page: Page) => ui(page).cards;
 /** 처음 설명을 넘기는 버튼. 설명이 보이는 동안에만 있다. */
 export const introduction = (page: Page) =>
   play(page).getByRole('button', {
-    name: /^(시작하기|다음|10판 시작하기)$/,
+    name: /^(다음|10판 시작하기)$/,
   });
-/** 대진에 답하는 버튼. 새 창은 카드 전체가 버튼 하나다. */
+/** 대진에 답하는 버튼. 카드 전체가 버튼 하나다. */
 export const pickers = (page: Page) => ui(page).pickers;
 export const skipButton = (page: Page) => ui(page).skip;
 export const ratios = (page: Page) => ui(page).ratios;
 /** 카드의 단지명. */
 export const names = (page: Page) =>
-  cards(page).locator(
-    { compact: 'h3', window: '.wcw-name', screen: '.wcm-name' }[kind(page)],
-  );
+  cards(page).locator({ window: '.wcw-name', screen: '.wcm-name' }[kind(page)]);
 /** 카드의 권역명. */
 export const zoneNames = (page: Page) =>
   cards(page).locator(
     {
-      compact: '.worldcup-band strong',
       window: '.wcw-zone b',
       screen: '.wcm-zone b',
     }[kind(page)],
   );
-/** 고른 뒤 카드에 공개되는 급지. 새 창은 초기 급지, 기존 화면은 현재 권역 급지다. */
+/** 고른 뒤 카드에 공개되는 초기 급지. */
 export const tiers = (page: Page) =>
   cards(page).locator(
     {
-      compact: '[aria-label^="권역 급지"]',
       window: '.wcw-tier',
       screen: '.wcm-tier',
     }[kind(page)],
@@ -92,49 +85,34 @@ export const picked = (page: Page) =>
   cards(page).and(page.locator('[data-picked=true]'));
 export const dimmed = (page: Page) =>
   cards(page).and(page.locator('[data-dimmed=true]'));
-/** 고른 판이 화면에 남아 있는 동안만 있다. 새 창에서 카드가 밀려나기 시작하면 사라진다. */
+/** 고른 판이 화면에 남아 있는 동안만 있다. 카드가 밀려나기 시작하면 사라진다. */
 export const answered = (page: Page) =>
   page.locator('[data-phase=feedback]:not([data-motion])');
 /** 화면의 진행 단계(data-phase)를 가진 요소. 설명이 보이는 동안에는 없다. */
 export const playScreen = (page: Page) =>
-  page.locator(
-    '.worldcup-play[data-phase], .wcw[data-phase], .wcm-screen[data-phase]',
-  );
-/** 새 창 진행판의 이번 10판. 넘긴 판도 센다. */
+  page.locator('.wcw[data-phase], .wcm-screen[data-phase]');
+/** 창 진행판의 이번 10판. 넘긴 판도 센다. */
 export const railCount = (page: Page) => page.locator('.wcw-count');
-/** 새 창 진행판의 다음 결과까지 남은 진행. */
+/** 창 진행판의 다음 결과까지 남은 진행. */
 export const railGoal = (page: Page) => page.locator('.wcw-goal');
 
 /** 휴대폰의 오늘 판 수(‘12 / 60판’). 권역 단지 비교에는 없다. */
 export const dayCount = (page: Page) => page.locator('.wcm-head span');
 
 /**
- * 이 페이지에서 고른 수(기존 화면의 My Picks)와 이번 10판의 진행을 본다.
- * 휴대폰은 이번 10판을 따로 세지 않아 오늘 판 수나 권역 비교의 채운 칸을 본다.
- * 화면마다 세는 것이 달라 기대값도 따로 받는다.
+ * 고르거나 넘긴 판 수를 본다. 창은 이번 10판을 센다. 휴대폰은 이번 10판을 따로
+ * 세지 않아 오늘 판 수나 권역 비교의 채운 칸을 본다.
  */
-export async function expectCounts(
-  page: Page,
-  { picks, set }: { picks: number; set: number },
-) {
-  if (isCompact(page))
-    await expect(page.locator('.worldcup-picks-count')).toHaveText(
-      picks ? `${picks}개의 선택이 담겼어요` : '아직 담긴 선택이 없어요',
-    );
-  else if (isScreen(page)) {
-    if (!(await page.locator('.wcw-cells').count()))
-      await expect(dayCount(page)).toHaveText(`${set} / 60판`);
-    else
-      await expect(
-        page
-          .locator('.wcw-cells')
-          .locator('[data-state=picked], [data-state=skipped]'),
-      ).toHaveCount(set);
-    await expect(page.locator('.worldcup-picks')).toHaveCount(0);
-  } else {
-    await expect(railCount(page)).toHaveText(`${set} / 10`);
-    await expect(page.locator('.worldcup-picks')).toHaveCount(0);
-  }
+export async function expectRounds(page: Page, rounds: number) {
+  if (!isScreen(page))
+    await expect(railCount(page)).toHaveText(`${rounds} / 10`);
+  else if (await page.locator('.wcw-cells').count())
+    await expect(
+      page
+        .locator('.wcw-cells')
+        .locator('[data-state=picked], [data-state=skipped]'),
+    ).toHaveCount(rounds);
+  else await expect(dayCount(page)).toHaveText(`${rounds} / 60판`);
 }
 
 /** 대진 창이 불러오기(loading)를 끝낼 때까지 기다린다. 열자마자 '없음' 단언이 로딩 화면에서 통과하지 않게 한다. */

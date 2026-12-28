@@ -25,13 +25,6 @@
     --wcw-toast-top: 144px;
   }
 }
-/* Up to 1100px only the compact play shows, laid out as if alone. */
-.wcw-stage[data-window='false'] {
-  display: contents;
-}
-.wcw-stage[data-window='false'] > .wcw-toast {
-  display: none;
-}
 .wcw {
   position: relative;
   width: var(--wcw-width);

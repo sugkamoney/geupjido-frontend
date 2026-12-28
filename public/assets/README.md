@@ -67,10 +67,6 @@ root width/height와 path를 보존한다. `MapSurface`의 해당 slot에서 사
 
 `icons/search-apartment.svg`는 Figma Search/Result Row `595:6566`의 원본16×16 단지 아이콘이다. 검색 인스턴스는 text/tertiary (#9AA0A8) override를 사용하므로 text/primary 기본 `apartment-16.svg`와 구분한다. 원본 width/height를 유지하고 30×20 슬롯의 가운데에 놓는다. 검색창 search-field/close-field와 GradeChip은 기존 공통 자산·토큰을 재사용한다.
 
-## 월드컵 설명 자산
-
-`images/worldcup-explanation.png`는 W-01 `594:20785` image fill 원본(2172×724)이다. 기존 타임라인 그림과 다른 그림이므로 추가했다. 220×181 overflow wrapper 안에서 원본 context대로 width 245.7%, left −120.02%, height 100%로 파란 지도 집만 표시한다. raster를 다시 그리거나 자르지 않았다. 대진 띠는 기존 house-screen.png를 screen 합성하고 버튼·타임라인 왕관도 기존 crown.png를 재사용한다.
-
 ## 월드컵 새 창 자산
 
 `worldcup/type-*.svg` 6개와 `worldcup/result-*.svg` 4개는 12/24 핸드오프 `월드컵-에셋.zip`의 원본이다. `type-*`은 60판 결과의 유형 그림이며 화면에 218×188, 저장하는 이미지에도 같은 파일을 쓴다. `type-location.svg`는 처음 설명 3단계에 176×152로도 쓴다. `result-*`(같은 쪽·둘 다·다른 쪽·없음)은 30판 결과와 60판 유형 없음의 큰 집이며 176×206이다. 집·폭죽·빵빠레·설명 지도는 조각마다 움직여야 해서 같은 원본의 좌표와 색을 `src/features/worldcup/window/`의 `house.tsx`·`art.tsx`·`art-data.ts`에 옮겼다.

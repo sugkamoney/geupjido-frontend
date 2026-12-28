@@ -71,7 +71,6 @@ async function open(
     <WorldcupDialog
       source={source}
       zone={zone}
-      count={0}
       origin={null}
       onClose={onClose}
       onSuccess={vi.fn()}

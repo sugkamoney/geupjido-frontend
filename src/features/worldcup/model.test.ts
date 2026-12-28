@@ -7,27 +7,20 @@ import {
   progressDelay,
 } from './model';
 describe('worldcup presentation', () => {
-  it('does not infer ratios or use a public disclosure threshold', () => {
-    expect(progressDelay({ kind: 'visible', values: [53, 47] }, false)).toBe(
-      1100,
-    );
-    expect(progressDelay({ kind: 'hidden' }, false)).toBe(600);
-    expect(progressDelay({ kind: 'visible', values: [53, 47] }, true)).toBe(
-      600,
-    );
+  it('fits the particle to the last letter of a name', () => {
     expect(objectParticle('압구정')).toBe('을');
     expect(objectParticle('청라')).toBe('를');
     expect(companionParticle('논현')).toBe('과');
     expect(companionParticle('반포')).toBe('와');
   });
-  it('moves on sooner in the desktop window', () => {
+  it('leaves a ratio on screen for longer', () => {
     const visible = { kind: 'visible', values: [53, 47] } as const;
-    expect(progressDelay(visible, false, true)).toBe(700);
-    expect(progressDelay({ kind: 'hidden' }, false, true)).toBe(450);
+    expect(progressDelay(visible, false)).toBe(700);
+    expect(progressDelay({ kind: 'hidden' }, false)).toBe(450);
     // A recovered pick has no ratio to read either.
-    expect(progressDelay(undefined, false, true)).toBe(450);
-    expect(progressDelay(visible, true, true)).toBe(600);
-    expect(progressDelay({ kind: 'hidden' }, true, true)).toBe(600);
+    expect(progressDelay(undefined, false)).toBe(450);
+    expect(progressDelay(visible, true)).toBe(600);
+    expect(progressDelay({ kind: 'hidden' }, true)).toBe(600);
   });
   it.each([
     [200, 276, 26],

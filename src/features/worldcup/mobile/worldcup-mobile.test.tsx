@@ -49,7 +49,6 @@ async function open(
     <WorldcupDialog
       source={createFixtureWorldcupSource(scenario)}
       zone={zoned ? fixtures.zones[0] : undefined}
-      count={0}
       origin={origin}
       onClose={onClose}
       onSuccess={vi.fn()}

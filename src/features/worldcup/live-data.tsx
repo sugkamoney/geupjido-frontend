@@ -1,59 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { WorldcupApi } from './api/client';
-import type { LiveTimelineEntry, Progress } from './api/contracts';
+import type { LiveTimelineEntry } from './api/contracts';
 import { emptyZoneTimeline } from './model';
-import { useRead, useReadClock, type useLiveTimeline } from './use-live-data';
-import { useDelayedFlag } from '../../components/ui';
-export function DailyProgress({
-  api,
-  revision,
-}: {
-  api: WorldcupApi;
-  revision: number;
-}) {
-  const tick = useReadClock();
-  const read = useRead<Progress>(
-    (signal) => api.progress(signal),
-    'progress',
-    `${revision}:${tick}`,
-  );
-  const slow = useDelayedFlag(!read.data && !read.failed);
-  return (
-    <div className="worldcup-daily" aria-label="오늘 일반 월드컵 진행">
-      {read.failed ? (
-        <p role="alert">
-          오늘 진행을 불러오지 못했어요.{' '}
-          <button onClick={read.retry}>진행 다시 불러오기</button>
-        </p>
-      ) : read.data ? (
-        <>
-          <p>
-            오늘 일반 월드컵 {read.data.completedRounds} /{' '}
-            {read.data.dailyLimit}판
-          </p>
-          <small>
-            {read.data.date} 한국 시간 · 선택·넘김 포함 · 권역 비교 제외
-          </small>
-          <p>
-            {read.data.nextMilestone === null
-              ? '오늘 목표를 모두 채웠어요.'
-              : `${read.data.nextMilestone}판까지 ${read.data.roundsUntilNextMilestone}판 남았어요.`}
-          </p>
-        </>
-      ) : (
-        // Same three lines as the loaded block, so the dialog does not grow
-        // when the numbers arrive; the text shows only on a slow load.
-        <>
-          <p role="status">
-            {slow ? '오늘 진행을 불러오고 있어요.' : '\u00a0'}
-          </p>
-          <small aria-hidden="true">{'\u00a0'}</small>
-          <p aria-hidden="true">{'\u00a0'}</p>
-        </>
-      )}
-    </div>
-  );
-}
+import type { useLiveTimeline } from './use-live-data';
 function relativeTime(time: string) {
   const minutes = Math.max(
     0,

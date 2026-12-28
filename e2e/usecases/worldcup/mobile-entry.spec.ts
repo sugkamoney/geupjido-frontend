@@ -23,7 +23,6 @@ test(
       page.getByRole('button', { name: '월드컵', exact: true }),
     ).toHaveAttribute('aria-current', 'page');
     await expect(dayCount(page)).toHaveText('0 / 60판');
-    await expect(page.locator('.worldcup-picks')).toHaveCount(0);
     const [top, bottom] = await Promise.all([
       cards(page).nth(0).boundingBox(),
       cards(page).nth(1).boundingBox(),

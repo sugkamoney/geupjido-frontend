@@ -6,9 +6,8 @@ import {
   cards,
   close,
   dimmed,
-  expectCounts,
+  expectRounds,
   expectRound,
-  isCompact,
   openGeneralWithGame,
   pick,
   picked,
@@ -27,11 +26,8 @@ type Decision = {
   } | null;
 };
 
-/** 고른 결과를 보여 주는 시간. 768~1100px의 기존 화면만 더 길다(ac worldcup#3). */
-const feedbackTime = (page: Page) =>
-  isCompact(page)
-    ? { hidden: 600, visible: 1_100 }
-    : { hidden: 450, visible: 700 };
+/** 고른 결과를 보여 주는 시간(ac worldcup#3). */
+const FEEDBACK = { hidden: 450, visible: 700 };
 
 /** 대진이 뜬 뒤 가짜 시계를 멈춘다. 이후 선택 응답이 잡는 타이머는 runFor로만 진행된다. */
 async function pauseClock(page: Page) {
@@ -46,7 +42,6 @@ test(
     // 고른 결과는 0.45초만 보일 수 있어 시계를 멈추고 본다.
     await page.clock.install();
     const game = await openGeneralWithGame(page, isMobile);
-    const first = game.matchups[0];
     await pauseClock(page);
     const decision = (await (await pick(page, 0)).json()) as Decision;
     await expect(picked(page)).toHaveCount(1);
@@ -56,24 +51,10 @@ test(
       false,
     );
     await expect(ratios(page)).toHaveCount(0);
-    await expectCounts(page, { picks: 1, set: 1 });
-    if (!isCompact(page)) {
-      await expect(
-        page.getByText('아직 고른 사람이 적어서 비율은 안 보여요.'),
-      ).toBeVisible();
-      await page.clock.resume();
-      await expectRound(page, game.matchups[1]);
-      return;
-    }
-    await expect(picked(page).locator('.ui-crown')).toBeVisible();
-    // 명세는 ‘{이름}’만 정한다. 판 유형(같은 권역/다른 권역)에 따라 단지명 또는 권역명이 올 수 있으므로
-    // 고른(왼쪽) 카드의 두 이름 중 하나인지 본다. 다른 카드 이름이면 실패한다.
-    const names = [first.left.name, first.left.zoneName].map((n) =>
-      n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-    );
-    await expect(page.locator('.worldcup-picks-feedback')).toHaveText(
-      new RegExp(`^‘(${names.join('|')})’(을|를) 담았어요$`),
-    );
+    await expectRounds(page, 1);
+    await expect(
+      page.getByText('아직 고른 사람이 적어서 비율은 안 보여요.'),
+    ).toBeVisible();
     await page.clock.resume();
     await expectRound(page, game.matchups[1]);
   },
@@ -105,8 +86,7 @@ test(
 async function expectAdvanceAfter(
   page: Page,
   isMobile: boolean,
-  /** 두 화면의 시간이 달라 페이지가 열린 뒤 정한다. */
-  time: (page: Page) => number,
+  time: number,
   {
     ratioPublic = false,
     otherVisitors = ratioPublic ? 9 : 0,
@@ -135,25 +115,25 @@ async function expectAdvanceAfter(
   ).toBe(ratioPublic);
   await expect(picked(page)).toHaveCount(1);
   await whileFeedback?.();
-  await page.clock.runFor(time(page) - 100);
+  await page.clock.runFor(time - 100);
   await expect(answered(page)).toHaveCount(1);
   await page.clock.runFor(200);
   await expect(answered(page)).toHaveCount(0);
-  // 새 창은 고른 카드가 밀려나는 움직임(0.18초)이 남는다.
+  // 고른 카드가 밀려나는 움직임(0.18초)이 남는다.
   await page.clock.runFor(200);
   await expect(picked(page)).toHaveCount(0);
 }
 
 test(
-  'UC-WC-003-E2 비율 비공개 선택 뒤 0.45초(768~1100px은 0.6초)에 다음 대진으로 넘어간다',
+  'UC-WC-003-E2 비율 비공개 선택 뒤 0.45초에 다음 대진으로 넘어간다',
   uc('UC-WC-003-E2'),
   async ({ page, isMobile }) => {
-    await expectAdvanceAfter(page, isMobile, (p) => feedbackTime(p).hidden);
+    await expectAdvanceAfter(page, isMobile, FEEDBACK.hidden);
   },
 );
 
 test(
-  'UC-WC-003-E3 비율 공개 선택 뒤 0.7초(768~1100px은 1.1초)에 다음 대진으로 넘어가고 그동안 두 비율 칩(합 100)이 보인다',
+  'UC-WC-003-E3 비율 공개 선택 뒤 0.7초에 다음 대진으로 넘어가고 그동안 두 비율 칩(합 100)이 보인다',
   uc('UC-WC-003-E3'),
   async ({ page, isMobile }) => {
     await page.clock.install();
@@ -172,7 +152,7 @@ test(
       decision.roundResult!.leftPercent,
       decision.roundResult!.rightPercent,
     ]);
-    await page.clock.runFor(feedbackTime(page).visible - 100);
+    await page.clock.runFor(FEEDBACK.visible - 100);
     await expect(answered(page)).toHaveCount(1);
     await expect(chips).toHaveCount(2);
     await page.clock.runFor(200);
@@ -185,15 +165,15 @@ test(
   uc('UC-WC-003-E4'),
   async ({ page, isMobile }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expectAdvanceAfter(page, isMobile, () => 600, { ratioPublic: true });
+    await expectAdvanceAfter(page, isMobile, 600, { ratioPublic: true });
   },
 );
 
 test(
-  'UC-WC-003-E9 방문자가 나를 포함해 9명이면 비율 칩 없이 0.45초(768~1100px은 0.6초)에 다음 대진으로 넘어간다',
+  'UC-WC-003-E9 방문자가 나를 포함해 9명이면 비율 칩 없이 0.45초에 다음 대진으로 넘어간다',
   uc('UC-WC-003-E9'),
   async ({ page, isMobile }) => {
-    await expectAdvanceAfter(page, isMobile, (p) => feedbackTime(p).hidden, {
+    await expectAdvanceAfter(page, isMobile, FEEDBACK.hidden, {
       otherVisitors: 8,
       // 전환 뒤에는 칩이 늘 없으므로, 고른 카드가 선택 표시를 보이는 동안 확인한다.
       whileFeedback: () => expect(ratios(page)).toHaveCount(0),
@@ -218,7 +198,7 @@ test(
     await pickers(page).nth(0).click();
     await expect(page.getByRole('alert')).toBeVisible();
     await expect(picked(page)).toHaveCount(0);
-    await expectCounts(page, { picks: 0, set: 0 });
+    await expectRounds(page, 0);
     expect(await shownNames(page)).toEqual(before);
   },
 );
@@ -246,7 +226,7 @@ test(
     );
     await pickers(page).nth(0).click();
     await reload;
-    await expectCounts(page, { picks: 0, set: 0 });
+    await expectRounds(page, 0);
   },
 );
 
@@ -273,7 +253,7 @@ test(
       .click();
     await expect(cards(page)).toHaveCount(2);
     await page.waitForTimeout(2_500);
-    await expectCounts(page, { picks: 0, set: 0 });
+    await expectRounds(page, 0);
   },
 );
 
@@ -297,6 +277,6 @@ test(
     await expectRound(page, game.matchups[1]);
     await expect(picked(page)).toHaveCount(0);
     // 다른 창이 확정한 판도 서버 기록이라 새 창의 진행판에는 들어간다.
-    await expectCounts(page, { picks: 0, set: 1 });
+    await expectRounds(page, 1);
   },
 );

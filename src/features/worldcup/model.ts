@@ -1,15 +1,9 @@
 export type Ratio =
   { kind: 'visible'; values: readonly [number, number] } | { kind: 'hidden' };
-/** How long a pick stays on screen. `window` is the desktop window. */
-export function progressDelay(
-  ratio: Ratio | undefined,
-  reduced: boolean,
-  window = false,
-) {
+/** How long a pick stays on screen. */
+export function progressDelay(ratio: Ratio | undefined, reduced: boolean) {
   if (reduced) return 600;
-  const visible = ratio?.kind === 'visible';
-  if (window) return visible ? 700 : 450;
-  return visible ? 1100 : 600;
+  return ratio?.kind === 'visible' ? 700 : 450;
 }
 /** The type size that keeps a name `width`px wide at 26px on one line. */
 export function fitName(width: number, room: number) {

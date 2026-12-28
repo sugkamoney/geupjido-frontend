@@ -5,7 +5,7 @@ import { uc } from '../helpers/uc';
 import {
   cards,
   close,
-  expectCounts,
+  expectRounds,
   expectRound,
   nextGameResponse,
   nextStartResponse,
@@ -42,7 +42,7 @@ async function pickOneBeforeMidnight(page: Page, isMobile: boolean) {
   const game = await openGeneralWithGame(page, isMobile);
   await pick(page, 0);
   await expectRound(page, game.matchups[1]);
-  await expectCounts(page, { picks: 1, set: 1 });
+  await expectRounds(page, 1);
   return game;
 }
 
@@ -70,7 +70,7 @@ test(
     await pickers(page).nth(0).click();
     await expectNewFirstRound(page, started);
     expect(decisions.count, '전날 판에 선택 요청을 보내면 안 됨').toBe(0);
-    await expectCounts(page, { picks: 1, set: 0 });
+    await expectRounds(page, 0);
     const progress = (await readProgress(page)) as {
       completedRounds: number;
       date: string;
@@ -119,7 +119,7 @@ test(
       'GAME_NOT_FOUND',
     );
     await expectNewFirstRound(page, started);
-    await expectCounts(page, { picks: 1, set: 0 });
+    await expectRounds(page, 0);
   },
 );
 

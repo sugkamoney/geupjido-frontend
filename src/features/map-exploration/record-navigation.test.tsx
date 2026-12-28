@@ -172,5 +172,4 @@ it('has the menu for it on the real map of a tablet', () => {
   view.resize(768, 1024);
   live();
   expect(menu()).toBeVisible();
-  expect(screen.queryByLabelText('익명 사용자')).toBeNull();
 });

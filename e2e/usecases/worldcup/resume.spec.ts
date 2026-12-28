@@ -3,7 +3,7 @@ import { uc } from '../helpers/uc';
 import {
   cards,
   close,
-  expectCounts,
+  expectRounds,
   expectRound,
   nextGameResponse,
   openGeneral,
@@ -31,7 +31,7 @@ test(
     await page.reload();
     await openGeneral(page, isMobile);
     await expectRound(page, game.matchups[3]);
-    await expectCounts(page, { picks: 0, set: 3 });
+    await expectRounds(page, 3);
   },
 );
 

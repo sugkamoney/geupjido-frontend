@@ -7,10 +7,7 @@ import {
 import { RecordScreen } from '../worldcup/mobile/record-screens';
 import { RecordPanel } from '../worldcup/my-record/record-panel';
 import type { Choice, Match, WorldcupSource } from '../worldcup/source';
-import {
-  currentWorldcupSurface,
-  useWorldcupSurface,
-} from '../worldcup/use-media';
+import { useWorldcupSurface } from '../worldcup/use-media';
 import { WorldcupDialog } from '../worldcup/worldcup-dialog';
 import type { Zone, ZoneDetail } from './types';
 
@@ -38,7 +35,7 @@ export function useWorldcupHost({
   open: (origin: HTMLElement, zone?: Zone) => void;
   /** On a phone the worldcup is the screen of a tab, not a window. */
   worldcupTab: AppShellProps['worldcupTab'];
-  record?: AppShellProps['record'];
+  record: AppShellProps['record'];
   /** Grows whenever the visitor's own numbers may have changed. */
   revision: number;
   screens: ReactNode;
@@ -58,14 +55,8 @@ export function useWorldcupHost({
     const timer = setTimeout(() => setAlone(0), 2200);
     return () => clearTimeout(timer);
   }, [alone]);
-  const [picks, setPicks] = useState(0);
   const open = (origin: HTMLElement, zone?: Zone) => {
-    if (
-      currentWorldcupSurface() !== 'legacy' &&
-      zone &&
-      detail?.zone.id === zone.id &&
-      detail.apartments.length === 1
-    ) {
+    if (zone && detail?.zone.id === zone.id && detail.apartments.length === 1) {
       setAlone((n) => n + 1);
       return;
     }
@@ -76,7 +67,6 @@ export function useWorldcupHost({
     setWorldcup(null);
     setRevision((n) => n + 1);
   };
-  /** A tab on a phone and a panel on a desktop; the tablet has none yet. */
   const surface = useWorldcupSurface();
   const [recordWindow, setRecordWindow] = useState<{
     view: RecordView;
@@ -111,7 +101,7 @@ export function useWorldcupHost({
   return {
     open,
     worldcupTab: { open: !!worldcup, onClose: close },
-    record: { screen, window: panel, legacy: undefined }[surface],
+    record: surface === 'screen' ? screen : panel,
     revision,
     screens: (
       <>
@@ -124,16 +114,12 @@ export function useWorldcupHost({
           <WorldcupDialog
             source={source}
             screenNote={note}
-            revision={revision}
             onRefresh={() => setRevision((n) => n + 1)}
             zone={worldcup.zone}
-            count={picks}
             origin={worldcup.origin}
             onClose={close}
             onSuccess={(match, choice) => {
-              if (choice === 'skip') return;
-              setPicks((n) => n + 1);
-              onPick(match, choice);
+              if (choice !== 'skip') onPick(match, choice);
             }}
           />
         )}

@@ -14,7 +14,7 @@ import {
   type GameRecord,
 } from '../helpers/worldcup';
 
-// 30판 결과. 값은 서버가 계산하므로 응답과 화면이 같은지만 본다. 768~1100px에는 결과 화면이 없다.
+// 30판 결과. 값은 서버가 계산하므로 응답과 화면이 같은지만 본다.
 
 type ThirtyResult = {
   selectedRounds: number;

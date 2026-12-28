@@ -13,7 +13,7 @@ import type {
 import { endAfter, toastAfter, type WorldcupEnd } from './flow';
 import { browserSeen, type SeenResults } from './seen-results';
 import type { Choice, Match, MatchCard } from './source';
-import { objectParticle, progressDelay, type Ratio } from './model';
+import { progressDelay, type Ratio } from './model';
 /** General rounds a day; the server counts them. */
 export const DAILY_LIMIT = 60;
 export const DAILY_LIMIT_MESSAGE =
@@ -110,25 +110,16 @@ export function useLiveWorldcup(
   api: WorldcupApi,
   zoneId: string | undefined,
   onSuccess: (match: Match, choice: Choice) => void,
-  /**
-   * `stops`: the desktop window. It shows an `end` after a set instead of going
-   * on to the next game, and leaves a pick on screen for a shorter time.
-   * `seen`: the results that need not stop the play again.
-   */
-  {
-    reduced,
-    stops,
-    seen = browserSeen,
-  }: { reduced: boolean; stops: boolean; seen?: SeenResults },
+  /** `seen`: the results that need not stop the play again. */
+  { reduced, seen = browserSeen }: { reduced: boolean; seen?: SeenResults },
   onRefresh?: () => void,
 ) {
   const [state, setState] = useState<WorldcupState>({ phase: 'loading' }),
-    [feedback, setFeedback] = useState(''),
     [notice, setNotice] = useState<{ id: number; text: string }>();
-  const latest = useRef({ onSuccess, reduced, stops, seen, onRefresh });
+  const latest = useRef({ onSuccess, reduced, seen, onRefresh });
   useEffect(() => {
-    latest.current = { onSuccess, reduced, stops, seen, onRefresh };
-  }, [onSuccess, reduced, stops, seen, onRefresh]);
+    latest.current = { onSuccess, reduced, seen, onRefresh };
+  }, [onSuccess, reduced, seen, onRefresh]);
   const actions = useRef({
     choose: (() => {}) as (choice: Choice) => void,
     retry: () => {},
@@ -146,7 +137,6 @@ export function useLiveWorldcup(
       loadedDate = koreanDate();
     let request: AbortController | undefined,
       advance: ReturnType<typeof setTimeout> | undefined,
-      reset: ReturnType<typeof setTimeout> | undefined,
       hush: ReturnType<typeof setTimeout> | undefined;
     let uncertain:
       { game: Game; round: number; choice: Choice; match: Match } | undefined;
@@ -273,7 +263,7 @@ export function useLiveWorldcup(
       return started;
     };
     const readProgress = async (signal: AbortSignal) => {
-      if (scope || !latest.current.stops) return undefined;
+      if (scope) return undefined;
       try {
         return await api.progress(signal);
       } catch {
@@ -380,19 +370,7 @@ export function useLiveWorldcup(
             }
           : { kind: 'hidden' };
       put({ phase: 'feedback', match, choice, ratio });
-      const picked = choice === 'skip' ? undefined : match.cards[choice];
-      const name =
-        match.kind === 'zone' ? picked?.zone.name : picked?.apartment.name;
       setNotice(undefined);
-      setFeedback(
-        name
-          ? `‘${name}’${objectParticle(name)} 담았어요`
-          : '넘긴 판은 담기지 않아요',
-      );
-      clearTimeout(reset);
-      reset = setTimeout(() => {
-        if (alive) setFeedback('');
-      }, 2400);
       latest.current.onSuccess(match, choice);
       latest.current.onRefresh?.();
       // Read during the feedback so the end screen does not wait for it.
@@ -411,7 +389,7 @@ export function useLiveWorldcup(
       });
       advance = setTimeout(
         () => next?.(),
-        progressDelay(ratio, latest.current.reduced, latest.current.stops),
+        progressDelay(ratio, latest.current.reduced),
       );
     };
     /** After the tenth round: an end screen, or straight on to the next game. */
@@ -419,7 +397,6 @@ export function useLiveWorldcup(
       signal: AbortSignal,
       reading: Promise<Progress | undefined>,
     ) => {
-      if (!latest.current.stops) return load();
       if (scope) return stop('zone');
       put({ phase: 'loading' });
       const known = await reading;
@@ -434,7 +411,6 @@ export function useLiveWorldcup(
       await openNext(signal, {});
       if (!valid(signal)) return;
       latest.current.onRefresh?.();
-      setFeedback(message);
       announce(message);
     };
     /** `false` when the day of the end screen is not over, or not known to be. */
@@ -583,7 +559,6 @@ export function useLiveWorldcup(
     };
     queueMicrotask(() => {
       if (alive) {
-        setFeedback('');
         setNotice(undefined);
         void load();
       }
@@ -593,7 +568,6 @@ export function useLiveWorldcup(
       locked = true;
       request?.abort();
       clearTimeout(advance);
-      clearTimeout(reset);
       clearTimeout(hush);
       actions.current = {
         choose: () => {},
@@ -609,7 +583,6 @@ export function useLiveWorldcup(
   const expire = useCallback(() => actions.current.expire(), []);
   return {
     state,
-    feedback,
     /** Shown for a short time; every one has a new `id`. */
     notice,
     choose: (choice: Choice) => actions.current.choose(choice),
