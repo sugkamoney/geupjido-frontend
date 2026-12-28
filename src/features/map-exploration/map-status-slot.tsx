@@ -7,8 +7,9 @@ import {
   type ComponentType,
 } from 'react';
 import {
-  isNarrowDesktop,
-  useNarrowDesktop,
+  currentLayout,
+  hasStatusChip,
+  useStatusChip,
 } from '../../components/app-shell/layout';
 import type { MapStatus } from '../map-status/validation';
 import {
@@ -25,7 +26,7 @@ export type MapStatusCardProps = {
   data?: MapStatus;
   phase: 'loading' | 'ready' | 'error' | 'refreshing' | 'refresh-error';
   onRetry: () => void;
-  /** Narrow desktop: collapse to the one-line Map/Status Chip. */
+  /** Tablet and narrow desktop: collapse to the one-line Map/Status Chip. */
   chip?: boolean;
   /** A phone: the chip opens its details in a sheet. */
   sheet?: boolean;
@@ -58,7 +59,7 @@ export function MapStatusSlot({
   onVote?: (origin: HTMLElement) => void;
 }) {
   const status = useMapStatus();
-  const chip = useNarrowDesktop();
+  const chip = useStatusChip();
   const ref = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [hasPlacement, setHasPlacement] = useState(false);
@@ -98,14 +99,26 @@ export function MapStatusSlot({
   useShellObstacles(ref, obstacleSelector, (bounds, obstacles) => {
     const slot = ref.current;
     if (!slot) return;
+    const tablet = currentLayout() === 'tablet';
     const boxes = obstacles
       // An unplaced basis switch is visibility:hidden but keeps a stale box.
-      .filter((node) => !node.matches("[data-placed='false']"))
+      // The results of a tablet's search open over the second row.
+      .filter(
+        (node) =>
+          !node.matches("[data-placed='false']") &&
+          !(tablet && node.matches('.shell-search-results')),
+      )
       .map((node) => node.getBoundingClientRect());
-    const next = (isNarrowDesktop() ? placeMapStatusChip : placeMapStatus)(
-      bounds,
-      boxes,
+    const search = obstacles.find((node) =>
+      node.matches('.shell-search-input-row'),
     );
+    const next = hasStatusChip()
+      ? placeMapStatusChip(
+          bounds,
+          boxes,
+          tablet ? search?.getBoundingClientRect() : undefined,
+        )
+      : placeMapStatus(bounds, boxes);
     room.current = { map: bounds, obstacles: boxes };
     placement.current = next;
     setHasPlacement(!!next);

@@ -10,7 +10,7 @@ const voteWidth = 80;
 const voteHeight = 12 + voteWidth;
 const popoverHeight = 326;
 const expandedHeight = triggerHeight + gap + popoverHeight + voteHeight;
-/** Figma Map/Status Chip (1209:334): the narrow desktop's collapsed status. */
+/** Figma Map/Status Chip (1209:334): the collapsed status up to 1919px. */
 export const statusChip = { width: 115, height: 44 };
 const chipExpandedHeight = statusChip.height + gap + popoverHeight + voteHeight;
 
@@ -68,11 +68,14 @@ export function placeMapStatus(map: Box, obstacles: Box[]) {
 }
 
 /**
- * Narrow desktop: the chip and what hangs below it are placed separately, so
+ * Tablet and narrow desktop: the chip and what hangs below it are placed separately, so
  * the search and switch beside the chip never narrow the popover under them.
  * The returned width is the popover's; the height includes the chip.
+ *
+ * `search` is that of a tablet: upright it takes the row (Figma 1249:15628),
+ * and then the chip stands 8 under it.
  */
-export function placeMapStatusChip(map: Box, obstacles: Box[]) {
+export function placeMapStatusChip(map: Box, obstacles: Box[], search?: Box) {
   const left = map.left + inset;
   const right = map.right - inset;
   const top = map.top + inset;
@@ -126,7 +129,8 @@ export function placeMapStatusChip(map: Box, obstacles: Box[]) {
     return { right: x, top: y, ...(room ?? statusChip) };
   };
 
-  const home = place(right, top);
+  const taken = search && search.right + gap > right - statusChip.width;
+  const home = place(right, taken ? search.bottom + gap : top);
   if (home) return home;
   let best: ReturnType<typeof place>;
   for (const x of [right, ...obstacles.map((box) => box.left - gap)]) {

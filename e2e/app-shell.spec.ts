@@ -309,53 +309,33 @@ test('focus on what only one layout has goes to the map in the other', async ({
   await expect(map).toBeFocused();
 });
 
-test('narrow desktop search inside a detail does not obscure the remaining map frame', async ({
+test('tablet keeps the detail and search clear of the map controls', async ({
   page,
   isMobile,
 }) => {
-  test.skip(isMobile, 'Narrow desktop map frame is a desktop scenario.');
-  await page.setViewportSize({ width: 800, height: 600 });
-  await page.goto('/app-shell');
-  await page.getByRole('button', { name: '검토 상세 열기' }).click();
-  const frame = page.locator('.shell-map-placeholder');
-  expect((await frame.boundingBox())!.height).toBe(600);
-});
-
-test('narrow desktop keeps the detail and search clear of the map controls', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, 'Narrow desktop map controls are a desktop scenario.');
-  // Timeline panel: detail x 476 ending 8 left of the map controls (right
-  // 16 + 40); search 16 inside it at x 492, 328 wide or to the detail's inset.
+  test.skip(isMobile, 'The tablet layout is checked with a mouse here.');
+  // The detail takes the place of the timeline: 320 wide at x 80.
   for (const [width, field] of [
-    [1024, 328],
-    [800, 800 - 476 - 64 - 32],
+    [1024, 260],
+    [800, 800 - 408 - 16],
   ] as const) {
     await page.setViewportSize({ width, height: 720 });
     await page.goto('/app-shell');
     await page.getByRole('button', { name: '월드컵', exact: true }).click();
     await page.getByRole('button', { name: '검토 상세 열기' }).click();
+    const frame = page.locator('.shell-map-placeholder');
+    // The map to fit into starts under the search.
+    expect((await frame.boundingBox())!.height).toBe(720 - 68);
+    const detailBox = (await page.locator('.shell-detail').boundingBox())!;
+    expect([detailBox.x, detailBox.width]).toEqual([80, 320]);
     const search = (await page
       .locator('.shell-search-input-row')
       .boundingBox())!;
-    expect(search.x).toBe(492);
-    expect(search.width).toBe(field);
+    expect([search.x, search.width]).toEqual([408, field]);
     const controlsBox = (await page
       .locator('.shell-map-controls')
       .boundingBox())!;
-    expect(search.x + search.width).toBeLessThanOrEqual(controlsBox.x - 8);
-    const detailBox = (await page.locator('.shell-detail').boundingBox())!;
-    expect(detailBox.x + detailBox.width).toBeLessThanOrEqual(
-      controlsBox.x - 8,
-    );
-    // The last list row stays clear of the map controls once scrolled to.
-    const list = page.getByLabel('권역 단지 목록', { exact: true });
-    await list.evaluate(
-      (element) => (element.scrollTop = element.scrollHeight),
-    );
-    const last = (await list.locator(':scope > *').last().boundingBox())!;
-    expect(last.x + last.width).toBeLessThanOrEqual(controlsBox.x);
+    expect(search.y + search.height).toBeLessThanOrEqual(controlsBox.y - 8);
   }
   const controls = page.locator('.shell-map-controls');
   for (const name of [

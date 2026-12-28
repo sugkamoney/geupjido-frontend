@@ -124,6 +124,40 @@ describe('narrow desktop status chip placement', () => {
   });
 });
 
+describe('status chip placement on an upright tablet', () => {
+  const map = box(64, 0, 768, 1024);
+  const controls = box(712, 774, 752, 1008);
+
+  it('stands under a search that takes the whole row', () => {
+    // Zone detail (Figma 1249:15628). The switch comes first in the page.
+    const search = box(408, 16, 752, 60);
+    expect(
+      placeMapStatusChip(
+        map,
+        [
+          box(0, 0, 64, 1024),
+          box(408, 68, 566, 112),
+          box(80, 16, 400, 1008),
+          search,
+          controls,
+        ],
+        search,
+      ),
+    ).toEqual({ right: 752, top: 68, width: 344, height: 470 });
+  });
+
+  it('stays in the row of a search that leaves it room', () => {
+    const search = box(80, 16, 340, 60);
+    expect(
+      placeMapStatusChip(
+        map,
+        [box(0, 0, 64, 1024), box(348, 16, 506, 60), search, controls],
+        search,
+      ),
+    ).toEqual({ right: 752, top: 16, width: 440, height: 470 });
+  });
+});
+
 describe('vote bubble room', () => {
   const map = box(64, 0, 1280, 720);
   it('keeps the bubble when it clears the map edge and every obstacle', () => {

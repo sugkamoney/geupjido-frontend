@@ -25,7 +25,7 @@ export default defineConfig({
       name: 'desktop-chromium',
       testIgnore: [
         /naver-error/,
-        /tablet.*\.spec/,
+        /[\\/]tablet[^\\/]*\.spec/,
         /usecases\//,
         /smoothness\//,
       ],
@@ -38,7 +38,7 @@ export default defineConfig({
       name: 'mobile-chromium',
       testIgnore: [
         /naver-error/,
-        /tablet.*\.spec/,
+        /[\\/]tablet[^\\/]*\.spec/,
         /usecases\//,
         /smoothness\//,
       ],
@@ -48,7 +48,7 @@ export default defineConfig({
       name: 'mobile-webkit',
       testIgnore: [
         /naver-error/,
-        /tablet.*\.spec/,
+        /[\\/]tablet[^\\/]*\.spec/,
         /usecases\//,
         /smoothness\//,
       ],
@@ -57,7 +57,7 @@ export default defineConfig({
     {
       // 가로 1024×768. 세로(768×1024)는 테스트가 창 크기를 바꿔 확인한다.
       name: 'tablet-chromium',
-      testMatch: /tablet.*\.spec/,
+      testMatch: /[\\/]tablet[^\\/]*\.spec/,
       testIgnore: [/usecases\//, /smoothness\//],
       use: {
         ...devices['Desktop Chrome'],

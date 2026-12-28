@@ -1,129 +1,24 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mapStatusFixture } from '../src/features/map-status/map-status-card.fixture';
-import {
-  cityRecord,
-  detailRecord,
-  zoneRecord,
-} from '../src/features/map-exploration/api/test-data';
+import { zoneRecord } from '../src/features/map-exploration/api/test-data';
 import { responseBody } from '../src/features/ranking/api/test-data';
 import { timelineRecord } from '../src/features/worldcup/api/test-data';
+import {
+  boxes,
+  expectNoOverlap,
+  mapRoutes,
+  openRanking,
+  openZone,
+  parts,
+  ready,
+  setLetterSpacing,
+  textWidths,
+} from './helpers/map-layout';
 
-/** Figma 1209:8504. Desktop widths 1101–1919; below and above are unchanged. */
-const city = {
-  ...cityRecord,
-  bounds: { west: 126.98, south: 37.47, east: 127.05, north: 37.53 },
-};
-
+/** Figma 1209:8504. Desktop widths 1280–1919; tablet-map.spec.ts has the rest. */
 test.beforeEach(async ({ page, isMobile }) => {
   test.skip(isMobile, 'The narrow desktop layout has no mobile counterpart.');
-  await page.route('**/api/v1/worldcup/**', (route) =>
-    route.fulfill({ json: { items: [] } }),
-  );
-  await page.route('**/api/v1/rankings/**', (route) =>
-    route.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } }),
-  );
-  await page.route('**/api/v1/map/**', async (route) => {
-    const path = new URL(route.request().url()).pathname;
-    const json = path.endsWith('/cities')
-      ? [city]
-      : path.endsWith('/zones')
-        ? [zoneRecord]
-        : path.endsWith('/complexes')
-          ? []
-          : path.endsWith('/search')
-            ? { cities: [], zones: [], complexes: [] }
-            : path.endsWith('/status')
-              ? mapStatusFixture
-              : { ...detailRecord, zone: zoneRecord, complexes: [] };
-    await route.fulfill({ json });
-  });
+  await mapRoutes(page);
 });
-
-const parts = {
-  panel: '.shell-left-panel',
-  detail: '.shell-detail',
-  search: '.ui-search-field',
-  basis: '.map-basis-switch',
-  toast: '.map-basis-toast',
-  chip: '.map-status-summary',
-  popover: '.map-status-panel',
-  vote: '.map-vote-button',
-  controls: '.shell-map-controls',
-} as const;
-type Part = keyof typeof parts;
-type Rect = { x: number; y: number; width: number; height: number };
-
-/** Rounded boxes of the parts on screen, read in one frame. */
-const boxes = (page: Page) =>
-  page.evaluate((selectors) => {
-    const found: Record<string, Rect> = {};
-    for (const [name, selector] of Object.entries(selectors)) {
-      const node = document.querySelector(selector);
-      if (!node?.getClientRects().length) continue;
-      const box = node.getBoundingClientRect();
-      found[name] = {
-        x: Math.round(box.x),
-        y: Math.round(box.y),
-        width: Math.round(box.width),
-        height: Math.round(box.height),
-      };
-    }
-    return found;
-  }, parts) as Promise<Partial<Record<Part, Rect>>>;
-
-const openZone = async (page: Page) => {
-  await page.getByRole('button', { name: '구 예시구' }).click();
-  await page.getByRole('button', { name: '권역 예시권역' }).click();
-  await expect(page.locator(parts.detail)).toBeVisible();
-};
-const openRanking = async (page: Page) => {
-  await page.getByRole('button', { name: '랭킹', exact: true }).click();
-  await expect(page.locator(parts.panel)).toBeVisible();
-};
-const ready = async (page: Page) => {
-  await expect(page.locator('.map-status-trigger')).toContainText('초기 급지');
-  await page.evaluate(() => document.fonts.ready);
-};
-
-/**
- * Unrounded widths of the parts sized by their text. Systems draw the same
- * font a few px wider or narrower, so edges below follow from these.
- */
-const textWidths = async (page: Page) => {
-  const [chip, basis] = await page.evaluate(
-    (selectors) =>
-      selectors.map(
-        (selector) =>
-          document.querySelector(selector)!.getBoundingClientRect().width,
-      ),
-    [parts.chip, parts.basis],
-  );
-  return {
-    basis: basis!,
-    /** Whole px that the search leaves on top of the design's 115 and 158. */
-    chipExtra: Math.max(0, Math.ceil(chip!) - 115),
-    basisExtra: Math.max(0, Math.ceil(basis!) - 158),
-  };
-};
-
-/** Stands in for a system that draws the font wider or narrower. */
-const setLetterSpacing = (page: Page, letterSpacing: string) =>
-  page.addStyleTag({
-    content: `* { letter-spacing: ${letterSpacing} !important; }`,
-  });
-
-function expectNoOverlap(found: Partial<Record<Part, Rect>>, label: string) {
-  const list = Object.entries(found);
-  for (const [index, [a, one]] of list.entries())
-    for (const [b, two] of list.slice(index + 1))
-      expect(
-        one.x < two.x + two.width &&
-          two.x < one.x + one.width &&
-          one.y < two.y + two.height &&
-          two.y < one.y + one.height,
-        `${label}: ${a} overlaps ${b}`,
-      ).toBe(false);
-}
 
 for (const [width, height, expected] of [
   [
@@ -235,47 +130,33 @@ for (const letterSpacing of ['-0.02em', '0', '0.05em']) {
     };
     await load(1280);
     const { chipExtra, basisExtra } = await textWidths(page);
-    // The switch leaves the row only when the search would go under 160.
-    const lastDropped = 1172 + chipExtra + basisExtra;
-    for (const width of [
-      1919,
-      1439,
-      1200,
-      lastDropped + 1,
-      lastDropped,
-      1101,
-    ]) {
+    for (const width of [1919, 1439, 1280]) {
       await load(width);
       await visitPanelSets(page, async (panels) => {
         const at = `${width} ${panels}`;
-        const dropped = panels === 'both' && width <= lastDropped;
         await expect
           .poll(async () => {
             const { search, basis, chip } = await boxes(page);
             if (!search || !basis || !chip) return null;
             return {
               chip: [chip.x + chip.width, chip.y],
-              basis: dropped
-                ? [basis.x - search.x, basis.y]
-                : [basis.x - search.x - search.width >= 8, basis.y],
-              search: search.width >= 160,
-              // A dropped switch gives its room to the search.
-              alone: dropped
-                ? search.width === Math.min(260, width - 847 - chipExtra)
-                : chip.x - basis.x - basis.width >= 7,
+              basis: [basis.x - search.x - search.width >= 8, basis.y],
+              // Wide text only takes from the search.
+              search:
+                width !== 1280 || panels !== 'both'
+                  ? search.width >= 260
+                  : search.width ===
+                    Math.min(260, 267 - chipExtra - basisExtra),
+              apart: chip.x - basis.x - basis.width >= 7,
             };
           }, at)
           .toEqual({
             chip: [width - 16, 16],
-            basis: dropped ? [0, 68] : [true, 16],
+            basis: [true, 16],
             search: true,
-            alone: true,
+            apart: true,
           });
         expectNoOverlap(await boxes(page), at);
-        if (width === 1200 && panels === 'both')
-          await expect(
-            page.getByRole('combobox', { name: '지역 검색' }),
-          ).toHaveAttribute('placeholder', '권역, 단지 검색');
       });
     }
   });
@@ -287,18 +168,12 @@ test('the popover opens 8 below the chip and pushes the vote button', async ({
   for (const [width, height] of [
     [1440, 900],
     [1280, 800],
-    [1101, 800],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
     await ready(page);
     await openZone(page);
     await openRanking(page);
-    // At 1101 it ends 8 right of the dropped switch, which starts at 708.
-    const panel =
-      width === 1101
-        ? Math.round(width - 16 - 708 - 8 - (await textWidths(page)).basis)
-        : 440;
     await page.locator('.map-status-trigger').click();
     await expect
       .poll(async () => {
@@ -315,7 +190,7 @@ test('the popover opens 8 below the chip and pushes the vote button', async ({
       .toEqual({
         y: 68,
         right: width - 16,
-        width: panel,
+        width: 440,
         gap: 12,
         vote: width - 96,
       });
@@ -351,8 +226,6 @@ test('a chip with an error text keeps its right edge, open or closed', async ({
   for (const [width, height] of [
     [1440, 900],
     [1280, 800],
-    [1223, 800],
-    [1101, 800],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
@@ -400,7 +273,7 @@ test('only the screen width picks the chip, also while the popover is open', asy
   await page.setViewportSize({ width: 1919, height: 900 });
   await expect.poll(async () => (await layout())[3]).toBe(false);
   const { chipExtra, basisExtra } = await textWidths(page);
-  const lastDropped = 1172 + chipExtra + basisExtra;
+  const search = Math.min(260, 267 - chipExtra - basisExtra);
   await page.setViewportSize({ width: 1920, height: 900 });
   await expect.poll(layout).toEqual([390, 360, 340, true]);
   await page.locator('.map-status-trigger').click();
@@ -409,9 +282,7 @@ test('only the screen width picks the chip, also while the popover is open', asy
     [1624, [340, 320, 300, false]],
     [1440, [340, 320, 300, false]],
     [1439, [320, 300, 260, false]],
-    [lastDropped + 1, [320, 300, 160, false]],
-    [lastDropped, [320, 300, 260, false]],
-    [1101, [320, 300, 254 - chipExtra, false]],
+    [1280, [320, 300, search, false]],
     [1920, [390, 360, 340, true]],
   ] as const) {
     await page.setViewportSize({ width, height: 900 });
@@ -425,9 +296,9 @@ test('only the screen width picks the chip, also while the popover is open', asy
       }, `${width}`)
       .toEqual([width - 16, 16]);
   }
-  // 768–1100 keeps its review layout until it has a design.
-  await page.setViewportSize({ width: 1100, height: 900 });
-  await expect.poll(async () => (await boxes(page)).panel?.width).toBe(390);
+  // A tablet shows the zone in the place of the ranking.
+  await page.setViewportSize({ width: 1279, height: 900 });
+  await expect.poll(layout).toEqual([undefined, 320, 260, false]);
 });
 
 test('search results stay readable under the short field', async ({ page }) => {
@@ -547,11 +418,8 @@ test('the collecting note keeps one line and its gaps at every panel width', asy
 });
 
 for (const [width, letterSpacing] of [
-  [1101, '0'],
-  [1101, '0.03em'],
-  [1172, '0'],
-  [1173, '0'],
   [1280, '0'],
+  [1280, '0.03em'],
   [1300, '0'],
   [1440, '0'],
   [1919, '0'],
@@ -581,7 +449,7 @@ for (const [width, letterSpacing] of [
         expect(toast!.x, at).toBeGreaterThanOrEqual(search!.x);
         const right = toast!.x + toast!.width;
         expect(right, at).toBeLessThanOrEqual(vote!.x - 8);
-        // The ends keep 12 (16 after the text in the row) unless it fills the room.
+        // The ends keep 12, and 16 after the text.
         const ends = await page.locator(parts.toast).evaluate((node) => {
           const box = node.getBoundingClientRect();
           return [
@@ -589,9 +457,7 @@ for (const [width, letterSpacing] of [
             box.right - node.lastElementChild!.getBoundingClientRect().right,
           ].map(Math.round);
         });
-        const dropped = basis!.y > search!.y;
-        if (toast!.width < vote!.x - 8 - search!.x - 1)
-          expect(ends, at).toEqual([12, dropped ? 12 : 16]);
+        expect(ends, at).toEqual([12, 16]);
         // It leaves the switch's center only as far as those limits ask.
         const centered = basis!.x + basis!.width / 2 - toast!.width / 2;
         const limited = Math.max(
@@ -624,7 +490,7 @@ test('the basis toast is centered again outside the narrow widths', async ({
   };
   await vote.click();
   await expect.poll(offset).toBeGreaterThan(8);
-  for (const width of [1920, 1100]) {
+  for (const width of [1920, 1279]) {
     await page.setViewportSize({ width, height: 1080 });
     await initial.click();
     await vote.click();

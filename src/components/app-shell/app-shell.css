@@ -25,17 +25,13 @@
 .app-shell[data-detail-open='true'] {
   --shell-search-x: calc(var(--shell-detail-x) + var(--shell-detail) + 8px);
 }
-/* Figma 1209:8504: 1440 up to the 1920 layout, then 1280. The range is also
-   in layout.ts and ranking-panel.css. */
+/* Figma 1209:8504: 1440 up to the 1920 layout, then 1280. */
 @media (max-width: 1919px) {
   :where(html[data-layout='desktop']) {
     .app-shell {
       --shell-panel: 340px;
       --shell-detail: 320px;
       --shell-search: 300px;
-      /* The design's widths. map-basis-slot.tsx raises them to the drawn ones. */
-      --shell-chip: 115px;
-      --shell-basis: 158px;
     }
     .app-shell[data-panel-open='true'] {
       --shell-detail-x: calc(var(--shell-rail) + var(--shell-panel) + 16px);
@@ -51,22 +47,46 @@
     }
   }
 }
+/* Figma 1445:31088: one panel. The zone takes its place, 16 from the edges. */
+:where(html[data-layout='tablet']) {
+  .app-shell {
+    --shell-panel: 320px;
+    --shell-detail: 320px;
+    --shell-search: 260px;
+  }
+  .app-shell,
+  .app-shell[data-panel-open='true'],
+  .app-shell[data-active-panel][data-panel-open='true'] {
+    --shell-detail-x: calc(var(--shell-rail) + 16px);
+  }
+}
+/* The row of the search, the switch and the chip. The range is also in
+   layout.ts and ranking-panel.css. */
 @media (max-width: 1919px) {
-  :where(html[data-layout='desktop']) {
+  :where(html[data-layout='tablet'], html[data-layout='desktop']) {
+    .app-shell {
+      /* The design's widths. map-basis-slot.tsx raises them to the drawn ones. */
+      --shell-chip: 115px;
+      --shell-basis: 158px;
+    }
     .app-shell .shell-search-row {
-      /* Up to the chip: 8, chip, 16. */
-      --search-alone: calc(
-        100% - var(--shell-search-x) - var(--shell-chip) - 24px
+      /* 8, switch, 8, chip, 16. */
+      max-width: calc(
+        100% - var(--shell-search-x) - var(--shell-basis) - var(--shell-chip) -
+          32px
       );
-      /* Up to the switch beside it: the switch and another 8. */
-      --search-beside: calc(var(--search-alone) - var(--shell-basis) - 8px);
-      /* Under 160 the switch drops below the search (map-basis-placement.ts),
-         which then takes its room: the product is 0 or less from 160 up and
-         larger than any row below it. */
-      max-width: max(
-        var(--search-beside),
-        min(var(--search-alone), (160px - var(--search-beside)) * 9999)
-      );
+    }
+  }
+}
+/* An upright tablet: beside a panel the search takes the row, and the switch
+   and the chip stand in a second one (map-basis-placement.ts). */
+@media (max-width: 1023px) {
+  :where(html[data-layout='tablet']) {
+    .app-shell:is([data-panel-open='true'], [data-detail-open='true'])
+      .shell-search-row {
+      --shell-search: 100%;
+      right: 16px;
+      max-width: none;
     }
   }
 }
@@ -207,6 +227,10 @@
   background: var(--bg-surface);
   border-right: var(--stroke-1) solid var(--border-default);
 }
+/* Unseen under the zone of a tablet, with its scroll kept. */
+.shell-left-panel[data-covered] {
+  visibility: hidden;
+}
 .shell-timeline-intro {
   display: flex;
   flex-direction: column;
@@ -232,7 +256,7 @@
 }
 /* The 128 crop fits the 390 panel; narrower panels show the whole picture. */
 @media (max-width: 1919px) {
-  :where(html[data-layout='desktop']) {
+  :where(html[data-layout='tablet'], html[data-layout='desktop']) {
     .shell-timeline-intro > img {
       height: auto;
     }
@@ -415,6 +439,47 @@
     }
   }
 }
+/* The sizes of the design, with 44 to press. */
+:where(html[data-layout='mobile'], html[data-layout='tablet']) {
+  .app-shell .shell-map-controls .ui-map-control {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+  }
+  .shell-map-controls .ui-map-control::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+  }
+}
+:where(html[data-layout='tablet']) {
+  .app-shell .shell-panel-handle {
+    min-width: 0;
+    min-height: 0;
+  }
+  .shell-panel-handle::after {
+    content: '';
+    position: absolute;
+    inset: 0 -12px;
+  }
+}
+/* A finger gets 44, with the cross where the smaller button has it. */
+@media (pointer: coarse) {
+  :where(html[data-layout='tablet']) {
+    .shell-detail-header .ui-close {
+      margin: -8px -12px -8px 0;
+    }
+    .shell-search-row .ui-search-clear {
+      margin-right: calc(-1 * var(--space-12));
+    }
+  }
+}
+/* As wide as the field, over the second row where there is one. */
+:where(html[data-layout='tablet']) {
+  .shell-search-results {
+    width: 100%;
+  }
+}
 /* Figma: level toggle 12 above zoom-in, fit 16 below zoom-out. A phone has
    no zoom controls. */
 :where(html[data-layout='tablet'], html[data-layout='desktop']) {
@@ -472,33 +537,6 @@
   .shell-level-toggle button:hover,
   .shell-text-button:hover {
     background: var(--bg-hover);
-  }
-}
-/* Review placement, awaiting the next design review; not a support minimum. */
-:where(html[data-layout='tablet']) {
-  /* Stops 8 left of the 40-wide map controls at right 16 so it never runs
-     under them. */
-  .shell-detail {
-    max-width: calc(100% - var(--shell-detail-x) - 64px);
-  }
-  .app-shell[data-detail-open='true'] .shell-search-row {
-    left: calc(var(--shell-detail-x) + 16px);
-    right: auto;
-    /* 16 inside the detail, which itself ends 8 left of the map controls. */
-    width: min(328px, calc(100% - var(--shell-detail-x) - 64px - 32px));
-    max-width: none;
-    top: auto;
-    bottom: 32px;
-  }
-  .app-shell[data-detail-open='true'] .shell-detail-body {
-    padding-bottom: 128px;
-  }
-  .app-shell[data-detail-open='true'] .shell-search-results {
-    top: auto;
-    bottom: 100%;
-  }
-  .app-shell[data-detail-open='true'] .shell-search-input-row {
-    z-index: 40;
   }
 }
 .shell-nav-ranking {

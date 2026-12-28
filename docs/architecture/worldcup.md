@@ -1,6 +1,6 @@
 # 월드컵 실제 API 구조와 검증
 
-> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.18 · 갱신: 2026-12-28
+> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.19 · 갱신: 2026-12-28
 
 제품 기준은 [월드컵 SDD](../product/specs/worldcup/README.md), 구현 선택의 근거는 [ADR-009](../history/ADR-009-worldcup-server-game-state.md)다. develop `0b545035` 기반의 지정 Orca worktree에서 FE만 변경했다. 코드 작성·수정은 100% AI다. 최초 인계는 구현·검증까지였고, 후속 사용자 요청으로 커밋·push·develop 대상 PR 생성까지 승인됐다. merge는 포함하지 않는다.
 
@@ -34,7 +34,7 @@
 - `worldcup-dialog.tsx`: `WindowDialog` 안에서 처음 설명을 맡고, 설명 뒤에는 진행 hook을 한 번만 만든다. `useWorldcupSurface()`가 `window`(1101px 이상)·`screen`(모바일)·`legacy`(768~1100px) 가운데 하나를 고르고 각각 `WorldcupWindow`·`WorldcupScreen`·`CompactPlay`를 그린다. `screen`은 dialog가 아니라 `MobileFrame` 안에 그린다. 모바일 경계를 넘으면 화면이 새로 만들어져 서버의 현재 게임을 다시 읽고, 창과 기존 화면 사이에서는 다시 읽지 않는다.
 - `mobile/`: 휴대폰의 탭 화면이다. [모바일 화면](#모바일-화면)에 적는다.
 - `track.tsx`, `use-track-results.ts`: 오늘 60판의 진행 막대와 그 끝의 두 결과다. 30·60판이 되면 결과 API를 읽어 비율과 유형 그림을 넣는다.
-- `use-media.ts`: 어느 화면을 쓰는지와 reduced motion을 읽는다. 폭 기준은 셸의 `layout.ts`(`desktop` 배치)를 따른다(CSS는 dialog가 붙인 `data-window`를 본다). 창의 상태는 지도 페이지의 `worldcup-host.tsx`가 맡고, 모바일이면 셸에 `worldcupTab`으로 알린다.
+- `use-media.ts`: 어느 화면을 쓰는지와 reduced motion을 읽는다. 모바일인지는 셸의 `layout.ts`를 따르고, 새 창의 폭 기준은 셸의 PC 경계(1280px)와 따로 1101px이다(PR 7까지). 그래서 셸이 태블릿인 1101~1279px에서도 새 창을 쓴다(CSS는 dialog가 붙인 `data-window`를 본다). 창의 상태는 지도 페이지의 `worldcup-host.tsx`가 맡고, 모바일이면 셸에 `worldcupTab`으로 알린다.
 - `compact-play.tsx`: 768~1100px의 기존 설명·대진·My Picks다. 실제 카드에 대표 거래·계약일을 표시하고 예시 역·소개는 표시하지 않는다.
 - `window/play-view.tsx`, `use-play-view.ts`, `card-facts.ts`: 새 창과 모바일이 함께 쓴다. 고치면 두 화면이 같이 바뀐다. `usePlayView`가 hook의 상태를 화면에 쓸 값(움직임, 10칸, 권역 이름, 누르면 넘어가기)으로 바꾸고, `PlayMain`이 대진·불러오기·실패·끝 화면·결과 가운데 하나를, `PlayStatus`가 스크린리더 안내와 짧은 알림을 그린다. `cardFacts`는 카드의 값과 읽는 이름을 정한다.
 - `window/`의 나머지: 새 창이다. `worldcup-window.tsx`는 창 틀 안에 진행판·`PlayMain`·[내 선택 지도]를 놓고, 지도를 여닫는 상태만 가진다. `progress-rail`·`match-cards`(창의 카드)·`house`·`window-button`·`intro-steps`·`end-screens`가 부분을 그린다. 모바일은 이 가운데 진행판(10칸 `SetCells`는 함께 쓴다)과 창의 카드만 쓰지 않는다. 그림 자료는 `art-data.ts`(움직이는 조각의 좌표·색)와 `public/assets/worldcup/`에 있다.
@@ -233,6 +233,7 @@ PR10은 최종 재확인(2026-11-20)에도 OPEN이다. 부모의 ResizeObserver 
 | 1.16 | 2026-12-27 | 휴대폰의 탭 화면(`mobile/`), 진행 막대(`track.tsx`), [공유하기](`share-button.tsx`) 추가, 화면을 고르는 `useWorldcupSurface`, 월드컵의 뒤로 가기 칸 제거 |
 | 1.17 | 2026-12-27 | 모바일 예시 화면의 안내 문구(`screenNote`) 추가, 창과 모바일이 함께 쓰는 파일(`play-view.tsx` 등)을 파일 목록에 반영 |
 | 1.18 | 2026-12-28 | 모바일 내 기록 탭(`record-screens.tsx`)과 `SelectionMap`의 `layout`·`onBack`, 스크롤 자리 지키기, 60판 결과의 지도 버튼 추가 |
+| 1.19 | 2026-12-28 | 셸의 PC 경계가 1280px로 바뀌어 새 창의 폭 기준(1101px)이 셸과 따로임을 명시 |
 
 ## PR 제출
 
