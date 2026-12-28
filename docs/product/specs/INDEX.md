@@ -20,7 +20,7 @@
 - [지도 탐색](map-exploration/README.md) · 검토 UI 구현·검증 완료, 실제 연동 대기 · v0.5 (낡음)
   - 최신 Figma·MD의 라벨/핀·선택 상세를 구현하며 실제 지도·API 연결은 별도 추적
 
-- [검색](search/README.md) · 검토용 검색 구현·검증 완료, 실제 API 연결 대기 · v0.3 (낡음)
+- [검색](search/README.md) · 실제 서버 검색 연결, 데스크톱·태블릿·모바일 · v0.5
 
 - [랭킹](ranking/README.md) · 패널 구현·픽스처 검증, 앱 셸 연동 대기 · v0.1 (낡음)
 

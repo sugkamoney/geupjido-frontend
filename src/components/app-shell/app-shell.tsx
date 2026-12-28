@@ -5,7 +5,7 @@ import { ShellNavigation } from './shell-navigation';
 import { DetailPanel, RailPanel, TimelinePanel } from './shell-panels';
 import { ShellSearchRow } from './shell-search';
 import { closeTopLayer, useBackLayer } from './back-layer';
-import { useLayout, useLayoutChange } from './layout';
+import { hasTouchKeyboard, useLayout, useLayoutChange } from './layout';
 import { useMapFrame, useShellViewport } from './use-shell-layout';
 import type {
   AppShellProps,
@@ -240,8 +240,11 @@ export function AppShell({
     const origin = detailOrigin.current;
     if (
       origin?.isConnected &&
-      // The field of a phone or a tablet would bring the keyboard over the map.
-      !((compact || tablet) && origin === inputRef.current) &&
+      // The field would bring the keyboard over the map.
+      !(
+        origin === inputRef.current &&
+        (compact || (tablet && hasTouchKeyboard()))
+      ) &&
       !origin.closest('[inert], [hidden]') &&
       !hasHiddenAncestor(origin)
     )
@@ -273,14 +276,16 @@ export function AppShell({
    * On a tablet a menu takes the zone away from the place of its panel.
    * Returns whether the panel was under it, so there is nothing to open.
    */
-  const uncover = (panel: ShellPanelName) => {
+  const uncover = (panel: ShellPanelName, menu: HTMLElement | null) => {
     if (!tablet || !detail) return false;
     const under = activePanel === panel;
+    // The press asks for the panel, not for the search that found the zone.
+    if (detailOrigin.current === inputRef.current) detailOrigin.current = menu;
     closeDetail(under);
     return under;
   };
   const openRail = (panel: RailPanelName) => {
-    if (uncover(panel)) return;
+    if (uncover(panel, railButtons[panel].current)) return;
     if (mobileWorldcup) worldcupTab?.onClose();
     if (activeRail?.panel === panel) {
       if (compact) closeTopLayer();
@@ -317,7 +322,7 @@ export function AppShell({
       closeTopLayer();
       return;
     }
-    if (uncover('timeline')) return;
+    if (uncover('timeline', origin)) return;
     // Safari leaves the focus on the close button, which may be gone now.
     if (tablet) origin.focus({ preventScroll: true });
     closeRail();

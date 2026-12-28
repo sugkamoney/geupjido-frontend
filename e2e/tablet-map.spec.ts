@@ -1,5 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { zoneRecord } from '../src/features/map-exploration/api/test-data';
+import {
+  searchRecord,
+  zoneRecord,
+} from '../src/features/map-exploration/api/test-data';
 import { responseBody } from '../src/features/ranking/api/test-data';
 import { report, routes } from './helpers/live-map';
 import {
@@ -448,6 +451,27 @@ test('search results open over the second row, which stays', async ({
       [before.basis!.x + 20, before.basis!.y + 20],
     ),
   ).toBe(true);
+});
+
+test('a zone found by touch leaves the keyboard down when it closes', async ({
+  page,
+}) => {
+  await openLists(page);
+  await page.route('**/api/v1/map/search?*', (route) =>
+    route.fulfill({ json: searchRecord }),
+  );
+  await page.goto('/');
+  await ready(page);
+  const field = page.getByRole('combobox', { name: '지역 검색' });
+  for (const under of ['지도', '랭킹']) {
+    await menu(page, under).tap();
+    await field.fill('예시');
+    await page.getByRole('listbox').getByRole('option').first().tap();
+    await expect(closeZone(page)).toBeFocused();
+    await closeZone(page).tap();
+    await expect(detail(page)).toHaveCount(0);
+    await expect(menu(page, under)).toBeFocused();
+  }
 });
 
 /** Texts and boxes that reach out of the panel or are cut by an own edge. */

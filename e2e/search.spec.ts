@@ -57,6 +57,33 @@ test('group limits, highlighting, keyboard wrap and zone focus restoration', asy
   await page.getByRole('button', { name: '권역 상세 닫기' }).click();
   await expect(isMobile ? mapTab(page) : field(page)).toBeFocused();
 });
+for (const width of [1101, 1279])
+  test(`a zone found with a mouse gives the field back at ${width}, a menu does not`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, '손가락으로 쓰는 태블릿은 tablet-map.spec.ts가 본다');
+    await page.setViewportSize({ width, height: 800 });
+    const timeline = page
+      .getByRole('navigation')
+      .getByRole('button', { name: '월드컵', exact: true });
+    const close = page.getByRole('button', { name: '권역 상세 닫기' });
+    await timeline.click();
+    await field(page).fill('압');
+    await field(page).press('Enter');
+    await expect(close).toBeFocused();
+    await close.click();
+    await expect(field(page)).toBeFocused();
+
+    await field(page).fill('압');
+    await field(page).press('Enter');
+    await expect(close).toBeFocused();
+    await timeline.click();
+    await expect(close).toHaveCount(0);
+    await expect(timeline).toBeFocused();
+    // The focus on the field would have opened them over the panel.
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+  });
 test('no results, whitespace, clear, IME and two-stage Escape', async ({
   page,
   isMobile,

@@ -70,6 +70,9 @@ export const hasStatusChip = () =>
 const isPortraitTablet = () =>
   currentLayout() === 'tablet' && matches(PORTRAIT);
 
+/** A focused field brings up a keyboard, which covers the screen. */
+export const hasTouchKeyboard = () => matches('(pointer: coarse)');
+
 const listeners = new Set<() => void>();
 let stop: (() => void) | undefined;
 

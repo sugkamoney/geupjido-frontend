@@ -42,7 +42,20 @@ function Harness(props: Partial<AppShellProps>) {
           : undefined
       }
       onDetailClose={() => setZone(undefined)}
-      search={{ value: query, onValueChange: setQuery }}
+      search={{
+        value: query,
+        onValueChange: setQuery,
+        results: ({ finishSelection }) => (
+          <button
+            onClick={() => {
+              setZone('찾은 권역');
+              finishSelection();
+            }}
+          >
+            찾은 줄
+          </button>
+        ),
+      }}
       {...props}
     />
   );
@@ -68,8 +81,9 @@ const covered = (name: Menu) =>
   panel(name)!.hasAttribute('data-covered');
 const detail = (name: string) => screen.queryByRole('region', { name });
 const handle = () => screen.queryByRole('button', { name: /^패널 / });
-function start(width = 1024, height = 768) {
-  const view = stubViewport(width, height);
+const field = () => screen.getByRole('searchbox');
+function start(width = 1024, height = 768, touch = false) {
+  const view = stubViewport(width, height, touch);
   render(<Harness />);
   return { view, user: userEvent.setup() };
 }
@@ -195,6 +209,62 @@ describe('the one panel of a tablet', () => {
     expect(handle()).toBeInTheDocument();
     await user.click(button('반포 줄'));
     expect(handle()).toBeNull();
+  });
+});
+
+describe('a zone from the search of a tablet', () => {
+  type User = ReturnType<typeof userEvent.setup>;
+  async function find(user: User) {
+    await user.type(field(), '찾');
+    await user.click(button('찾은 줄'));
+    expect(button('권역 상세 닫기')).toHaveFocus();
+  }
+
+  it.each([
+    ['a mouse', false, null, field],
+    ['a mouse, above a list', false, '랭킹', field],
+    // The field would bring the keyboard over the map or the list.
+    ['fingers', true, null, () => menu('지도')],
+    ['fingers, above a list', true, '랭킹', () => menu('랭킹')],
+  ] as const)('gives the focus back with %s', async (_, touch, list, to) => {
+    const { user } = start(1101, 800, touch);
+    if (list) await user.click(menu(list));
+    await find(user);
+    await user.click(button('권역 상세 닫기'));
+    expect(to()).toHaveFocus();
+  });
+
+  it.each([
+    ['랭킹', false],
+    ['랭킹', true],
+    ['월드컵', false],
+    ['월드컵', true],
+  ] as const)(
+    'stays on the menu of the %s that takes it away, touch %s',
+    async (name, touch) => {
+      const { user } = start(1101, 800, touch);
+      await user.click(menu(name));
+      await find(user);
+      await user.click(menu(name));
+      expect(detail('찾은 권역')).toBeNull();
+      expect(covered(name)).toBe(false);
+      expect(menu(name)).toHaveFocus();
+    },
+  );
+
+  it('follows the layout in which it is closed', async () => {
+    const { view, user } = start(1101, 800);
+    await find(user);
+    view.resize(390, 844);
+    await user.click(button('권역 상세 닫기'));
+    expect(menu('지도')).toHaveFocus();
+
+    view.resize(1280, 800);
+    await user.clear(field());
+    await find(user);
+    view.resize(1279, 800);
+    await user.click(button('권역 상세 닫기'));
+    expect(field()).toHaveFocus();
   });
 });
 
