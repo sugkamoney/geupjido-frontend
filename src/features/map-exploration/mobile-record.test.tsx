@@ -121,7 +121,8 @@ it('reads the record again when the result is gone', async () => {
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 it.each([
-  ['a tablet, which has no menu for it', 900, '지도'],
+  ['a tablet without a menu for it', 900, '지도'],
+  ['a tablet with one', 1101, '내 기록'],
   ['a desktop', 1280, '내 기록'],
 ])('closes with everything above it on the width of %s', async (...row) => {
   const [, width, focused] = row;

@@ -28,7 +28,8 @@ it.each([
   'keeps the latest navigation intent across %s even if its source ignores abort',
   async (intent) => {
     vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query === '(prefers-reduced-motion: reduce)',
+      // A desktop, where the timeline and a zone stand beside each other.
+      matches: /reduced-motion|min-width: 1280px/.test(query),
       addEventListener() {},
       removeEventListener() {},
     }));
@@ -96,8 +97,8 @@ it.each([
     await selectB();
     if (intent === 'prior-animation')
       act(() => {
-        vi.stubGlobal('matchMedia', () => ({
-          matches: false,
+        vi.stubGlobal('matchMedia', (query: string) => ({
+          matches: query.includes('min-width: 1280px'),
           addEventListener() {},
           removeEventListener() {},
         }));

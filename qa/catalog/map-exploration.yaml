@@ -76,3 +76,38 @@
       case: 권역 조회가 실패하면 랭킹이 그대로 남아 안내하고, 다시 시도하면 시트가 열린다
   motion: []
   open_questions: []
+
+- id: UC-MAP-003
+  title: 태블릿에서 목록과 상세를 오간다
+  status: approved
+  kind: main
+  sources:
+    - figma: VB4hekcKLXEAyuFPu4zhVU#1249:15317
+    - figma: VB4hekcKLXEAyuFPu4zhVU#1249:15628
+    - ac: app-shell#25
+    - ac: app-shell#26
+    - fe-doc: docs/product/specs/app-shell/requirements.md#태블릿
+    - fe-doc: docs/product/specs/ranking/requirements.md#웹-지원
+  given:
+    - 태블릿 배치(1024×768)에서 기준은 초기 급지이고, 표가 모이기 전인 권역이 랭킹에 있다
+  when:
+    - 레일에서 ‘랭킹’을 누르고 급지 탭을 고른 뒤 권역 줄을 누른다
+    - 상세의 닫기 버튼을 누른다
+  then:
+    - 랭킹이 가려지고 그 자리에 권역 상세가 뜬다. 초기 급지를 보던 중이어도 민심 급지를 보이고(아직 없으면 ‘표가 더 모이면 급지가 나와요’), 접기 손잡이는 없다
+    - 랭킹이 고른 급지 탭 그대로 돌아오고 누른 줄에 포커스가 있다
+  edges:
+    - id: UC-MAP-003-E1
+      technique: state
+      case: 상세가 열린 채 같은 메뉴를 누르면 상세만 닫혀 랭킹으로 돌아오고, 다른 메뉴를 누르면 상세가 닫히고 그 패널이 열린다
+    - id: UC-MAP-003-E2
+      technique: state
+      case: 상세가 열린 채 ‘지도’를 누르면 랭킹이 닫히고 상세는 지도 기준인 초기 급지로 남는다
+    - id: UC-MAP-003-E3
+      technique: boundary
+      case: 세로(768×1024)에서 상세를 열면 검색이 한 줄을 쓰고 기준 스위치와 상태 칩이 둘째 줄로 내려가며 서로 겹치지 않는다
+    - id: UC-MAP-003-E4
+      technique: network
+      case: 권역 조회가 실패하면 랭킹이 그대로 남아 안내하고, 다시 시도하면 상세가 열린다
+  motion: []
+  open_questions: []

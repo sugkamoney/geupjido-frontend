@@ -305,9 +305,10 @@
   text-align: center;
 }
 
-/* Figma 1209:8504: the 340 panel of 1440, then the 320 panel of 1280. */
+/* Figma 1209:8504 and 1249:15317: the 340 panel of 1440, then the 320 panel of
+   1280 and of a tablet. */
 @media (max-width: 1919px) {
-  :where(html[data-layout='desktop']) {
+  :where(html[data-layout='tablet'], html[data-layout='desktop']) {
     /* The 328 retry button is wider than the panel's content. */
     .ranking-status {
       grid-template-columns: minmax(0, 1fr);
@@ -377,6 +378,38 @@
   }
 }
 
+:where(html[data-layout='mobile'], html[data-layout='tablet']) {
+  /* 32 to see, 44 to press. */
+  .ranking-sort {
+    position: relative;
+    min-width: 0;
+    min-height: 32px;
+  }
+
+  .ranking-sort::after {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
+
+  .ranking-region-value {
+    min-height: 32px;
+  }
+
+  .ranking-region select {
+    inset: -6px 0;
+    height: calc(100% + 12px);
+  }
+}
+
+:where(html[data-layout='tablet']) {
+  /* The list would cut the 6 that a filter is pressed above itself. */
+  .ranking-scroll {
+    margin-top: -6px;
+    padding-top: 6px;
+  }
+}
+
 :where(html[data-layout='mobile']) {
   /* The screen of a tab: it scrolls as one under its title. */
   .ranking-panel {
@@ -424,28 +457,6 @@
     flex: none;
     container-type: normal;
     overflow: visible;
-  }
-
-  /* 32 to see, 44 to press. */
-  .ranking-sort {
-    position: relative;
-    min-width: 0;
-    min-height: 32px;
-  }
-
-  .ranking-sort::after {
-    content: '';
-    position: absolute;
-    inset: -6px 0;
-  }
-
-  .ranking-region-value {
-    min-height: 32px;
-  }
-
-  .ranking-region select {
-    inset: -6px 0;
-    height: calc(100% + 12px);
   }
 
   /* In view wherever the pressed row is, and without moving it. */

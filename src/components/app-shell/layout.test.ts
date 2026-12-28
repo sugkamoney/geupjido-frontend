@@ -5,7 +5,8 @@ import {
   currentLayout,
   useLayout,
   useLayoutChange,
-  useNarrowDesktop,
+  usePortraitTablet,
+  useStatusChip,
 } from './layout';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -19,8 +20,9 @@ describe('the layout of a window', () => {
     [1040, 480, 'mobile'],
     [768, 1024, 'tablet'],
     [1024, 640, 'tablet'],
-    [1100, 800, 'tablet'],
-    [1101, 800, 'desktop'],
+    [1101, 800, 'tablet'],
+    [1279, 800, 'tablet'],
+    [1280, 800, 'desktop'],
     [1280, 480, 'desktop'],
   ] as const)('%i×%i is %s', (width, height, layout) => {
     stubViewport(width, height);
@@ -53,21 +55,35 @@ describe('the layout of a window', () => {
       calls.push(`draw ${useLayout()}`);
     });
     calls.length = 0;
-    view.resize(1200, 800);
+    view.resize(1300, 800);
     expect(calls).toEqual([]);
     view.resize(390, 844);
     expect(calls).toEqual(['desktop>mobile', 'draw mobile']);
   });
 
-  it('is a narrow desktop up to 1919px', () => {
+  it('has the status chip from a tablet up to 1919px', () => {
     const view = stubViewport(1920, 1080);
-    const { result } = renderHook(useNarrowDesktop);
+    const { result } = renderHook(useStatusChip);
     expect(result.current).toBe(false);
-    view.resize(1919, 1080);
+    for (const width of [1919, 1280, 1279, 768]) {
+      view.resize(width, 1024);
+      expect(result.current, `${width}`).toBe(true);
+    }
+    // A phone has a chip of its own, above the tab bar.
+    view.resize(767, 1024);
+    expect(result.current).toBe(false);
+  });
+
+  it('stands a tablet upright from 768 to 1023px', () => {
+    const view = stubViewport(768, 1024);
+    const { result } = renderHook(usePortraitTablet);
     expect(result.current).toBe(true);
-    view.resize(1101, 800);
+    view.resize(1023, 1024);
     expect(result.current).toBe(true);
-    view.resize(1100, 800);
+    view.resize(1024, 768);
+    expect(result.current).toBe(false);
+    // A phone on its side.
+    view.resize(863, 360);
     expect(result.current).toBe(false);
   });
 

@@ -1,13 +1,17 @@
 import { useRef, useState } from 'react';
-import { isNarrowDesktop } from '../../components/app-shell/layout';
+import {
+  currentLayout,
+  hasStatusChip,
+} from '../../components/app-shell/layout';
 import { MapBasisSwitch, MapBasisToast } from '../map-basis/basis-switch';
 import type { MapBasis } from '../map-basis/model';
 import { statusChip } from './map-status-placement';
 import {
   basisSwitchWidth,
   gap,
+  inset,
   placeBasisSwitch,
-  placeNarrowBasisSwitch,
+  placeBasisSwitchBesideSearch,
 } from './map-basis-placement';
 import { useShellObstacles } from './use-shell-obstacles';
 
@@ -18,9 +22,10 @@ const panelSelector = [
   '.shell-detail',
 ];
 const searchSelector = '.shell-search-input-row';
+const resultsSelector = '.shell-search-results';
 const obstacleSelector = [
   searchSelector,
-  '.shell-search-results',
+  resultsSelector,
   '.shell-map-controls',
   '.exploration-data-state',
   '.exploration-map-status',
@@ -40,7 +45,7 @@ const selector = [
   '.map-basis-switch',
 ];
 
-/** Desktop map overlay: basis switch with its toast below. */
+/** Tablet and desktop map overlay: basis switch with its toast below. */
 export function MapBasisSlot({
   basis,
   onChange,
@@ -62,7 +67,7 @@ export function MapBasisSlot({
         .map((node) => node.getBoundingClientRect());
     const [chip] = boxes([chipSelector]);
     const [vote] = boxes([voteSelector]);
-    const narrow = isNarrowDesktop();
+    const narrow = hasStatusChip();
     // The search leaves room for both as drawn: their text is a few px wider
     // on some systems, and an error text widens the chip. It must shrink
     // before it is measured, or the switch would not fit and drop below.
@@ -76,11 +81,18 @@ export function MapBasisSlot({
     const [search] = boxes([searchSelector]);
     const next =
       search && narrow
-        ? placeNarrowBasisSwitch(
+        ? placeBasisSwitchBesideSearch(
             map,
             { width, height },
             search,
-            boxes(obstacleSelector.filter((name) => name !== searchSelector)),
+            // The results of a tablet's search open over the second row.
+            boxes(
+              obstacleSelector.filter(
+                (name) =>
+                  name !== searchSelector &&
+                  !(currentLayout() === 'tablet' && name === resultsSelector),
+              ),
+            ),
             chip?.width,
           )
         : placeBasisSwitch(
@@ -93,11 +105,8 @@ export function MapBasisSlot({
     if (!next) return;
     slot.style.left = `${next.left}px`;
     slot.style.top = `${next.top}px`;
-    slot.toggleAttribute(
-      'data-below-search',
-      narrow && !!search && map.top + next.top > search.top,
-    );
-    // The toast stays between the search's left edge and the vote button.
+    // The toast stays between the search's left edge and the vote button. Under
+    // the second row there is no room beside the button, so it lies over it.
     const center = map.left + next.left + width / 2;
     const limit = (name: string, x?: number) => {
       if (narrow && x !== undefined)
@@ -105,7 +114,11 @@ export function MapBasisSlot({
       else slot.style.removeProperty(name);
     };
     limit('--basis-toast-start', search?.left);
-    limit('--basis-toast-end', vote && vote.left - gap);
+    const below = !!search && map.top + next.top > search.top;
+    limit(
+      '--basis-toast-end',
+      below ? map.right - inset : vote && vote.left - gap,
+    );
   });
   return (
     <div
