@@ -343,6 +343,10 @@ describe('the selection map after sixty rounds', () => {
     ['still on its way', () => new Promise<never>(() => {})],
     ['not to be had', () => Promise.reject(new Error('offline'))],
   ])('returns to a result that is %s', async (_, result60) => {
+    // jsdom lays nothing out, and a hidden button cannot keep the focus.
+    vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([
+      {},
+    ] as unknown as DOMRectList);
     const source = createFixtureWorldcupSource('r60');
     // The celebration comes first for a visitor without the result.
     source.seen = createPageSeen();
@@ -358,6 +362,8 @@ describe('the selection map after sixty rounds', () => {
     await act(async () => {});
     history.back();
     await waitFor(() => expect(map()).toBeNull());
+    // The answer comes after the screen, and must leave the focus alone.
+    await act(async () => {});
     expect(result()).toBeVisible();
     expect(button('내 선택 지도')).toHaveFocus();
   });
