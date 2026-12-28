@@ -107,6 +107,7 @@ export function AppShell({
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const mapButtonRef = useRef<HTMLButtonElement | null>(null);
+  const worldcupButtonRef = useRef<HTMLButtonElement | null>(null);
   const handleRef = useRef<HTMLButtonElement | null>(null);
   const detailOrigin = useRef<HTMLElement | null>(null);
   const restoreDetailFocus = useRef(false);
@@ -231,8 +232,8 @@ export function AppShell({
     if (detailAbove) closeRef.current?.focus({ preventScroll: true });
   }, [detailAbove]);
 
-  /** The list that a closed zone gives back. */
-  const listBelow = tablet ? activeRail?.panel : mobileList;
+  /** The panel that a closed zone gives back. */
+  const panelBelow = tablet ? activePanel : mobileList;
   // Restore after selection overlays have been removed from the committed tree.
   useLayoutEffect(() => {
     if (detail || !restoreDetailFocus.current) return;
@@ -254,11 +255,12 @@ export function AppShell({
         ranking: rankingButtonRef,
         report: reportButtonRef,
         record: recordButtonRef,
+        timeline: worldcupButtonRef,
         map: mapButtonRef,
-      }[listBelow ?? 'map'];
+      }[panelBelow ?? 'map'];
       menu.current?.focus({ preventScroll: true });
     }
-  }, [detail, listBelow, compact, tablet]);
+  }, [detail, panelBelow, compact, tablet]);
 
   const closeDetail = (restoreFocus = true) => {
     setSheetExpanded(false);
@@ -385,6 +387,7 @@ export function AppShell({
           recordButtonRef={recordButtonRef}
           review={review}
           mapButtonRef={mapButtonRef}
+          worldcupButtonRef={worldcupButtonRef}
           onMap={openMap}
           onWorldcup={worldcup}
         />
