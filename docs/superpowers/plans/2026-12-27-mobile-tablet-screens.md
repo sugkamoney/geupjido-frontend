@@ -292,7 +292,7 @@ WorldcupScreen({ play, source, zone, onClose }): JSX.Element
 - [x] `CompactIntro`, `CompactPlay`, `MyPicks`, `legacy`, `stops`, `feedback`, 설명 `v1`, 예전 넘기기 시간(1100·600), `DailyProgress`를 지운다. `useLiveWorldcup`은 늘 10·30·60판에서 멈춘다. `rg -n "MyPicks|CompactPlay|legacy|stops|1100px|1101" src e2e`에 월드컵 관련 결과가 없어야 한다.
 - [x] 예전 화면에서만 쓰던 그림(`worldcup-explanation.png` 등)은 다른 곳에서 쓰지 않는지 확인한 뒤 지운다.
 - [x] 유즈케이스의 "768~1100px" 문장을 없애고 UC-WC-021(태블릿에서 월드컵과 내 기록을 쓴다) 초안의 승인을 요청한다. My Picks를 말하는 확정 결정과 남은 검토를 정리한다.
-- [ ] 세 배치 모두에서 실제 백엔드 자동 QA를 돌리고 `pnpm check`, 전체 E2E 뒤 커밋한다. 쓰고 난 Podman 가상머신은 끈다.
+- [ ] 세 배치 모두에서 실제 백엔드 자동 QA를 돌리고 `pnpm check`, 전체 E2E 뒤 커밋한다. 쓰고 난 Podman 가상머신은 끈다. (2026-12-28: `pnpm check`와 전체 E2E는 통과해 커밋했다. 실제 백엔드 자동 QA와 가상머신 끄기가 남았다.)
 
 ---
 
