@@ -5,6 +5,7 @@ import { report, routes } from './helpers/live-map';
 import {
   boxes,
   expectNoOverlap,
+  fontsLoaded,
   mapRoutes,
   openRanking,
   openZone,
@@ -134,6 +135,8 @@ for (const [name, size] of [
     await page.getByRole('button', { name: /^2급지/ }).tap();
     const list = page.locator('.ranking-scroll');
     const row = rankedRow(page, 20);
+    await expect(row).toBeAttached();
+    await fontsLoaded(page);
     await row.scrollIntoViewIfNeeded();
     const place = await list.evaluate((node) => node.scrollTop);
     expect(place).toBeGreaterThan(0);
@@ -176,6 +179,8 @@ test('a zone of the report returns to its place in the report', async ({
   const row = page
     .getByRole('region', { name: '많이 올라간 권역' })
     .getByRole('button', { name: new RegExp(report.risenZones[0]!.zoneName) });
+  await expect(row).toBeAttached();
+  await fontsLoaded(page);
   await row.scrollIntoViewIfNeeded();
   const place = await body.evaluate((node) => node.scrollTop);
   await row.tap();
@@ -405,7 +410,7 @@ test('an error text widens the chip without moving its edge', async ({
     await expect(page.locator('.map-status-trigger')).toHaveText(
       '불러오지 못했어요',
     );
-    await page.evaluate(() => document.fonts.ready);
+    await fontsLoaded(page);
     await visitStates(page, async (state) => {
       const at = `${size.width} ${state}`;
       await expect

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { routes } from './helpers/live-map';
+import { fontsLoaded } from './helpers/map-layout';
 import { passIntroduction } from './helpers/worldcup-ui';
 
 const PORTRAIT = { width: 390, height: 844 };
@@ -359,6 +360,7 @@ test('turns the phone without leaving the map', async ({ page }) => {
   await page.setViewportSize(LANDSCAPE);
   await expect(page.locator('.wcs')).toBeVisible();
   expect(await wide(page)).toBe(false);
+  await fontsLoaded(page);
   await scrollTo(page, 9999);
   await expect(page.locator('.wcs-pages')).toBeInViewport({ ratio: 1 });
 });
