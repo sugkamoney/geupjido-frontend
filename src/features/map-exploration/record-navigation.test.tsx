@@ -1,5 +1,4 @@
 import {
-  act,
   cleanup,
   fireEvent,
   render,
@@ -11,15 +10,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { WorldcupApiError } from '../worldcup/api/client';
 import { myRecordRecord, sixtyRecord } from '../worldcup/api/test-data';
 import { createFixtureWorldcupSource } from '../worldcup/source';
+import { stubViewport } from '../../test/viewport';
 import { ExplorationPage } from './exploration-page';
 import { FixtureMapAdapter } from './fixture-adapter';
 
 const dialog = HTMLDialogElement.prototype as Partial<HTMLDialogElement>;
-let wide = true;
-let listeners: (() => void)[] = [];
+let view: ReturnType<typeof stubViewport>;
 beforeEach(() => {
-  wide = true;
-  listeners = [];
+  view = stubViewport(1280, 800);
   // jsdom has no modal dialog support.
   dialog.showModal = function (this: HTMLDialogElement) {
     this.setAttribute('open', '');
@@ -27,16 +25,6 @@ beforeEach(() => {
   dialog.close = function (this: HTMLDialogElement) {
     this.removeAttribute('open');
   };
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    get matches() {
-      return query === '(min-width: 1101px)' && wide;
-    },
-    addEventListener: (_: string, listener: () => void) =>
-      listeners.push(listener),
-    removeEventListener: (_: string, listener: () => void) => {
-      listeners = listeners.filter((item) => item !== listener);
-    },
-  }));
   localStorage.setItem('geupjido.worldcup.intro.v2', '1');
 });
 afterEach(() => {
@@ -46,11 +34,6 @@ afterEach(() => {
   localStorage.clear();
   vi.unstubAllGlobals();
 });
-const resize = (value: boolean) =>
-  act(async () => {
-    wide = value;
-    listeners.forEach((listener) => listener());
-  });
 const menu = () => screen.queryByRole('button', { name: '내 기록' });
 const panel = () => screen.queryByRole('region', { name: '내 기록 패널' });
 
@@ -76,14 +59,18 @@ it('opens my record on the example routes without the server', async () => {
   expect(await screen.findByText('13 / 60판')).toBeVisible();
   expect(fetcher).not.toHaveBeenCalled();
 });
-it('closes with the width that has no window for it', async () => {
+it('stays open from a desktop to the narrowest tablet', async () => {
   render(<ExplorationPage adapter={new FixtureMapAdapter()} />);
   fireEvent.click(menu()!);
   await screen.findByText('0 / 60판');
-  await resize(false);
-  expect(panel()).toBeNull();
-  expect(menu()).toBeNull();
-  expect(screen.getByRole('button', { name: '지도' })).toHaveFocus();
+  for (const [width, height] of [
+    [1100, 800],
+    [768, 1024],
+  ] as const) {
+    view.resize(width, height);
+    expect(panel()).toBeVisible();
+    expect(menu()).toHaveAttribute('aria-pressed', 'true');
+  }
 });
 const tile = () => screen.findByRole('button', { name: /^60판 결과/ });
 it('opens the last result over the panel and returns to its tile', async () => {
@@ -100,7 +87,7 @@ it('opens the last result over the panel and returns to its tile', async () => {
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(panel()).toBeVisible();
 });
-it('closes the result with the width and does not open it again', async () => {
+it('keeps the result on a tablet and closes it for good on a phone', async () => {
   render(
     <ExplorationPage
       adapter={new FixtureMapAdapter()}
@@ -110,10 +97,12 @@ it('closes the result with the width and does not open it again', async () => {
   fireEvent.click(menu()!);
   fireEvent.click(await tile());
   await screen.findByText(/^11월 19일 1~60판/);
-  await resize(false);
+  view.resize(768, 1024);
+  expect(screen.getByText(/^11월 19일 1~60판/)).toBeVisible();
+  view.resize(390, 844);
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(document.body.style.overflow).toBe('');
-  await resize(true);
+  view.resize(1280, 800);
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(panel()).toBeNull();
 });
@@ -150,8 +139,6 @@ it('opens the selection map before the first round', async () => {
   ).toBeVisible();
   expect(screen.getByRole('dialog', { name: '내 선택 지도' })).toBeVisible();
   expect(screen.getByText(/^검토용 예시 · 실제 투표/)).toBeVisible();
-  await resize(false);
-  expect(screen.queryByRole('dialog')).toBeNull();
 });
 const live = () => {
   const paths: string[] = [];
@@ -181,10 +168,9 @@ it('opens my record of the visitor on the real map', async () => {
   // The note of the worldcup window is about going on with the play.
   expect(screen.queryByText(/이어하기/)).toBeNull();
 });
-it('has no menu for it on the real map up to 1100px', () => {
-  wide = false;
+it('has the menu for it on the real map of a tablet', () => {
+  view.resize(768, 1024);
   live();
-  expect(screen.getByRole('button', { name: '리포트' })).toBeVisible();
-  expect(menu()).toBeNull();
-  expect(screen.getByLabelText('익명 사용자')).toBeVisible();
+  expect(menu()).toBeVisible();
+  expect(screen.queryByLabelText('익명 사용자')).toBeNull();
 });

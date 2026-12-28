@@ -27,17 +27,7 @@ export const useReducedMotion = () =>
  * windows of its own (PR 7).
  */
 export type Surface = 'screen' | 'window' | 'legacy';
-/** Not the edge of the shell: the 1048 window also fits a wide tablet. */
-const WINDOW = '(min-width: 1101px)';
-const surfaceOf = (layout: Layout, fits: boolean): Surface =>
-  layout === 'mobile'
-    ? 'screen'
-    : layout === 'desktop' || fits
-      ? 'window'
-      : 'legacy';
-export const useWorldcupSurface = () =>
-  surfaceOf(useLayout(), useMedia(WINDOW));
-export const currentWorldcupSurface = () =>
-  surfaceOf(currentLayout(), window.matchMedia?.(WINDOW).matches ?? false);
-/** Whether the window fits, and with it those of my record. */
-export const useWorldcupWindow = () => useWorldcupSurface() === 'window';
+const surfaceOf = (layout: Layout): Surface =>
+  layout === 'mobile' ? 'screen' : 'window';
+export const useWorldcupSurface = () => surfaceOf(useLayout());
+export const currentWorldcupSurface = () => surfaceOf(currentLayout());

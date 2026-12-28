@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
+import { usePortraitTablet } from '../../../components/app-shell/layout';
 import type { Zone } from '../../map-exploration/types';
 import { SelectionMap } from '../selection-map/selection-map';
 import type { WorldcupSource } from '../source';
 import { DAILY_LIMIT, type WorldcupPlay } from '../use-live-worldcup';
 import { useHeadingFocus } from '../use-heading-focus';
+import { useTrackResults } from '../use-track-results';
 import { PlayMain, PlayStatus } from './play-view';
-import { MapButton, ProgressRail } from './progress-rail';
+import { MapButton, ProgressRail, ProgressTop } from './progress-rail';
 import { usePlayView } from './use-play-view';
 import { WindowFrame } from './window-frame';
 
-/** The play window from 1101px. It only draws `play`; the dialog owns it. */
+/** The play window of a desktop and a tablet. It only draws `play`; the dialog owns it. */
 export function WorldcupWindow({
   play,
   source,
@@ -29,6 +31,13 @@ export function WorldcupWindow({
     zone,
     { paused: mapOpen, waves: true },
   );
+  const upright = usePortraitTablet();
+  // Only the track shows them, so the rail reads nothing more.
+  const results = useTrackResults(
+    source.api,
+    upright ? view.done : undefined,
+    view.date,
+  );
   useHeadingFocus(root, `${view.phase}:${view.match?.id}`);
   const wasMapOpen = useRef(false);
   useEffect(() => {
@@ -38,11 +47,19 @@ export function WorldcupWindow({
     wasMapOpen.current = mapOpen;
   }, [mapOpen]);
   const openMap = () => setMapOpen(true);
+  const progress = {
+    cells,
+    done: view.done,
+    zoneName,
+    picked,
+    wave: motion === 'wave',
+  };
   return (
     <WindowFrame ref={root} onClose={onClose} {...frame}>
       {mapOpen ? (
         <SelectionMap
           source={source}
+          layout={upright ? 'tall' : 'split'}
           // A pick that was still on its way is read once it is saved.
           revision={play.state.phase === 'pending' ? 'sending' : 'saved'}
           onContinue={() => setMapOpen(false)}
@@ -50,13 +67,11 @@ export function WorldcupWindow({
         />
       ) : (
         <>
-          <ProgressRail
-            cells={cells}
-            done={view.done}
-            zoneName={zoneName}
-            picked={picked}
-            wave={motion === 'wave'}
-          />
+          {upright ? (
+            <ProgressTop {...progress} results={results} />
+          ) : (
+            <ProgressRail {...progress} />
+          )}
           <PlayMain
             view={view}
             motion={motion}

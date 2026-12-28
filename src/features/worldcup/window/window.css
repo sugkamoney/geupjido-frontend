@@ -1,6 +1,29 @@
-/* The worldcup window from 1101px. Lengths are the Figma window (1048 × 640). */
+/* The worldcup window: 1048 × 640 on a desktop, 992 × 640 on a tablet on its
+   side and 728 × 670 on an upright one. Its content is 688 wide in all three. */
 .wcw-stage {
+  --wcw-width: 1048px;
+  --wcw-height: 640px;
+  /* From the rail and from the edge of the window to the content. */
+  --wcw-gap: 48px;
+  --wcw-main-top: 84px;
+  --wcw-main-left: calc(264px + var(--wcw-gap));
+  --wcw-close-top: 20px;
+  --wcw-toast-top: 24px;
   position: relative;
+}
+:where(html[data-layout='tablet']) .wcw-stage {
+  --wcw-width: 992px;
+  --wcw-gap: 20px;
+}
+@media (max-width: 1023px) {
+  :where(html[data-layout='tablet']) .wcw-stage {
+    --wcw-width: 728px;
+    --wcw-height: 670px;
+    --wcw-main-top: 152px;
+    --wcw-main-left: 20px;
+    --wcw-close-top: 16px;
+    --wcw-toast-top: 144px;
+  }
 }
 /* Up to 1100px only the compact play shows, laid out as if alone. */
 .wcw-stage[data-window='false'] {
@@ -11,8 +34,8 @@
 }
 .wcw {
   position: relative;
-  width: 1048px;
-  height: 640px;
+  width: var(--wcw-width);
+  height: var(--wcw-height);
   overflow: hidden;
   border-radius: var(--radius-12);
   background: var(--bg-surface);
@@ -26,8 +49,14 @@
 }
 .wcw-close {
   position: absolute;
-  top: 20px;
-  left: 996px;
+  top: var(--wcw-close-top);
+  left: calc(var(--wcw-width) - 52px);
+}
+/* The larger button of a touch screen stays around the cross. */
+@media (pointer: coarse) {
+  :where(html[data-layout='tablet']) .wcw-close {
+    margin: -6px;
+  }
 }
 .wcw-close .ui-close-default {
   display: none;
@@ -188,11 +217,55 @@
   transition: width 0.4s ease-out;
 }
 
-/* The right side: 48px from the rail and from the edge of the window. */
+/* In place of the rail on an upright tablet. */
+.wcw-rail[data-top] {
+  inset: 0 0 auto;
+  width: auto;
+  height: 136px;
+}
+.wcw-rail > strong > small {
+  margin-left: 8px;
+  color: var(--text-secondary);
+  font: var(--type-body-13-medium);
+}
+.wcw-rail > .wct {
+  position: absolute;
+  top: 41px;
+  right: 20px;
+  left: 20px;
+  margin: 0;
+}
+.wcw-rail > .wcw-cells {
+  position: absolute;
+  top: 80px;
+  left: 20px;
+  grid-template-columns: repeat(10, 32px);
+  gap: 8px;
+}
+.wcw-rail > .wcw-cells > [data-state='empty'] {
+  background: var(--bg-surface);
+}
+/* Left of the close button, which the design draws over its arrow. */
+.wcw-rail[data-top] ~ .wcw-map-open {
+  top: 14px;
+  right: 60px;
+  left: auto;
+  gap: 4px;
+  width: auto;
+  height: 36px;
+  padding: 0 4px 0 12px;
+  background: none;
+  font: var(--type-body-13-semibold);
+}
+.wcw-rail[data-top] ~ .wcw-map-open > svg:first-child {
+  display: none;
+}
+
+/* The match and the results. */
 .wcw-main {
   position: absolute;
-  top: 84px;
-  left: 312px;
+  top: var(--wcw-main-top);
+  left: var(--wcw-main-left);
   width: 688px;
   height: 486px;
 }
@@ -531,8 +604,8 @@
 .wcw-intro h2 {
   position: absolute;
   top: 84px;
-  left: 124px;
-  width: 800px;
+  left: 0;
+  width: 100%;
   margin: 0;
   font: var(--type-title-26-bold);
   text-align: center;
@@ -540,8 +613,8 @@
 .wcw-intro-body {
   position: absolute;
   top: 164px;
-  left: 124px;
-  width: 800px;
+  left: 0;
+  width: 100%;
   margin: 0;
   color: var(--text-secondary);
   font: var(--type-body-14-regular);
@@ -569,13 +642,13 @@
 }
 .wcw-intro .wcw-button {
   top: 522px;
-  left: 364px;
+  left: calc(50% - 160px);
   width: 320px;
 }
 .wcw-map-art {
   position: absolute;
   top: 220px;
-  left: 164px;
+  left: calc(50% - 360px);
   overflow: visible;
 }
 .wcw-map-left {
@@ -603,7 +676,7 @@
 .wcw-examples {
   position: absolute;
   top: 218px;
-  left: 256px;
+  left: calc(50% - 268px);
   width: 536px;
   height: 240px;
 }
@@ -691,7 +764,7 @@
 .wcw-type {
   position: absolute;
   top: 218px;
-  left: 324px;
+  left: calc(50% - 200px);
   width: 400px;
   height: 248px;
   overflow: hidden;
@@ -738,6 +811,16 @@
 }
 .wcw-type .wcw-facts > :first-child b {
   color: var(--action-primary-hover);
+}
+
+@media (max-width: 1023px) {
+  :where(html[data-layout='tablet']) .wcw-intro {
+    top: 20px;
+  }
+  /* 720 wide, which would touch the edges of the window. */
+  :where(html[data-layout='tablet']) .wcw-map-art {
+    transform: scale(0.94);
+  }
 }
 
 /* The screens after a finished set. */
@@ -842,8 +925,8 @@
 .wcw-toast {
   position: absolute;
   z-index: 3;
-  top: 24px;
-  left: 312px;
+  top: var(--wcw-toast-top);
+  left: var(--wcw-main-left);
   display: flex;
   justify-content: center;
   width: 688px;

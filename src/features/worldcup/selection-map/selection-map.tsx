@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -156,7 +157,8 @@ function useSteadyScroll(
 /**
  * Every pick so far, as rounds and as zones. It fills what it is in and reads
  * both halves itself. `split` has the rounds on the left and the map on the
- * right; `stack` has the map first and scrolls down to the rounds.
+ * right; `tall` has the map above the rounds, two beside each other; `stack`
+ * is a page of a phone that scrolls from the map down to the rounds.
  */
 export function SelectionMap({
   source,
@@ -167,7 +169,7 @@ export function SelectionMap({
   revision,
 }: {
   source: WorldcupSource;
-  layout?: 'split' | 'stack';
+  layout?: 'split' | 'tall' | 'stack';
   /** Returns to my record. Without it there is no button. */
   onBack?: () => void;
   /** Goes back to the play. Without it there is no button. */
@@ -226,7 +228,7 @@ export function SelectionMap({
     </div>
   );
   const rounds = (
-    <section className="wcs-history" aria-label="비교 기록">
+    <section key="rounds" className="wcs-history" aria-label="비교 기록">
       <div className="wcs-head" aria-live="polite">
         <h3>
           {zone ? `${zone.name} 기록` : '비교 기록'}
@@ -284,28 +286,8 @@ export function SelectionMap({
       )}
     </section>
   );
-  return (
-    <div
-      ref={root}
-      className="wcs"
-      data-layout={layout}
-      onScroll={stack ? onScroll : undefined}
-      onKeyDown={(event) => {
-        if (event.repeat && (event.key === 'Enter' || event.key === ' '))
-          event.preventDefault();
-      }}
-    >
-      {!stack && rounds}
-      {onBack && (
-        <button
-          type="button"
-          className="wcs-back"
-          aria-label="내 기록으로 돌아가기"
-          onClick={onBack}
-        >
-          <img src="/assets/icons/back.svg" width={24} height={24} alt="" />
-        </button>
-      )}
+  const zones = (
+    <Fragment key="zones">
       <h2 id="worldcup-title" tabIndex={-1}>
         내 선택 지도
       </h2>
@@ -325,7 +307,31 @@ export function SelectionMap({
           )}
         </div>
       )}
-      {stack && rounds}
+    </Fragment>
+  );
+  return (
+    <div
+      ref={root}
+      className="wcs"
+      data-layout={layout}
+      onScroll={stack ? onScroll : undefined}
+      onKeyDown={(event) => {
+        if (event.repeat && (event.key === 'Enter' || event.key === ' '))
+          event.preventDefault();
+      }}
+    >
+      {onBack && (
+        <button
+          type="button"
+          className="wcs-back"
+          aria-label="내 기록으로 돌아가기"
+          onClick={onBack}
+        >
+          <img src="/assets/icons/back.svg" width={24} height={24} alt="" />
+        </button>
+      )}
+      {/* Moved and not drawn again when a tablet turns, so the focus stays. */}
+      {layout === 'split' ? [rounds, zones] : [zones, rounds]}
     </div>
   );
 }

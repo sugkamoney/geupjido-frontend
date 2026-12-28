@@ -2,7 +2,10 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { detailRecord } from '../src/features/map-exploration/api/test-data';
 import { report, routes } from './helpers/live-map';
 
-test.skip(({ isMobile }) => isMobile, '1101px 이상에서만 쓰는 메뉴');
+test.skip(
+  ({ isMobile }) => isMobile,
+  '휴대폰은 mobile-record.spec.ts에서 확인',
+);
 
 /** Opens my record of the example on its own day, 2026-11-20 in Korea. */
 async function open(page: Page, scenario = 'me') {
@@ -201,25 +204,19 @@ test('every button is in reach on a low screen', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('a narrower browser takes the window, the panel and the menu away', async ({
+test('the width of a phone takes the window away for good', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page);
   await tile(page).click();
   await expect(page.locator('.wcr-card')).toBeVisible();
-  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.setViewportSize({ width: 767, height: 800 });
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(panel(page)).toHaveCount(0);
-  await expect(menu(page)).toHaveCount(0);
-  await expect(
-    page.getByRole('button', { name: '지도', exact: true }),
-  ).toBeFocused();
   expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
-  await page.setViewportSize({ width: 1101, height: 800 });
+  await page.setViewportSize({ width: 768, height: 800 });
   await expect(menu(page)).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(panel(page)).toHaveCount(0);
 });
 
 test.describe('on the real map', () => {
@@ -322,18 +319,4 @@ test.describe('on the real map', () => {
         await expect(detail).toBeVisible();
       }
     });
-
-  test('has no menu for it up to 1100px', async ({ page }) => {
-    await routes(page);
-    await page.setViewportSize({ width: 1100, height: 800 });
-    await page.goto('/map-exploration');
-    await expect(
-      rail(page).getByRole('button', { name: '리포트', exact: true }),
-    ).toBeVisible();
-    await expect(menu(page)).toHaveCount(0);
-    await expect(page.locator('.shell-avatar')).toBeVisible();
-    await page.setViewportSize({ width: 1101, height: 800 });
-    await expect(menu(page)).toBeVisible();
-    await expect(page.locator('.shell-avatar')).toHaveCount(0);
-  });
 });

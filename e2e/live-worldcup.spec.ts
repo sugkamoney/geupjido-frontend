@@ -577,53 +577,6 @@ test('a delayed all-timeline navigation cannot replace a newer search selection'
   expect(await map.getAttribute('data-center-lat')).toBe(center);
 });
 
-for (const height of [779, 780, 800, 1080])
-  test(`desktop My Picks stays within the scrollable layout at height ${height}`, async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(isMobile, 'desktop 높이 경계');
-    // The board of picks is only on the compact play.
-    await page.setViewportSize({ width: 1100, height });
-    await mapRoutes(page);
-    await page.route('**/api/v1/worldcup/**', (route) => {
-      const path = new URL(route.request().url()).pathname;
-      const game = gameRecord();
-      game.matchups = game.matchups.map((r) => ({
-        ...r,
-        left: {
-          ...r.left,
-          name: '긴 단지 이름으로 여러 줄을 사용하는 월드컵 회귀 검증 아파트',
-        },
-        right: {
-          ...r.right,
-          name: '다른 긴 단지 이름으로 여러 줄을 사용하는 월드컵 회귀 검증 아파트',
-        },
-      }));
-      return route.fulfill({
-        json: path.endsWith('/progress')
-          ? progressRecord
-          : path.endsWith('/timeline')
-            ? { items: [] }
-            : game,
-      });
-    });
-    await page.goto('/');
-    await open(page, false);
-    await expect(page.locator('.worldcup-card')).toHaveCount(2);
-    const picks = await page.locator('.worldcup-picks').boundingBox(),
-      title = await page.locator('.worldcup-picks h3').boundingBox();
-    expect(picks!.y).toBeGreaterThanOrEqual(0);
-    expect(title!.y).toBeGreaterThanOrEqual(0);
-    await page
-      .getByRole('button', { name: '잘 모르겠어요' })
-      .scrollIntoViewIfNeeded();
-    await expect(
-      page.getByRole('button', { name: '잘 모르겠어요' }),
-    ).toBeVisible();
-    await page.getByRole('button', { name: '월드컵 닫기' }).click();
-  });
-
 test('fractional fifth-grade matchups load and reveal the server tier after voting', async ({
   page,
   isMobile,
@@ -859,7 +812,7 @@ test('the selection map of the live page downloads its outlines again after a fa
   page,
   isMobile,
 }) => {
-  test.skip(isMobile, '1101px 이상에서만 쓰는 창');
+  test.skip(isMobile, '휴대폰에서는 창이 아니라 탭 화면');
   await mapRoutes(page);
   const zones = Object.entries(outlineFile.zones);
   const zone = ([id]: (typeof zones)[number], comparisonCount: number) => ({
@@ -909,7 +862,7 @@ test('a long zone name keeps its records title clear of the buttons', async ({
   page,
   isMobile,
 }) => {
-  test.skip(isMobile, '1101px 이상에서만 쓰는 창');
+  test.skip(isMobile, '휴대폰에서는 창이 아니라 탭 화면');
   await mapRoutes(page);
   const name = '답십리·청량리·용두·제기';
   const [item] = historyRecord.items;

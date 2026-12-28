@@ -6,7 +6,7 @@ import { SixtyBurst } from '../window/end-screens';
 import { WindowButton } from '../window/window-button';
 import { METRIC_LABEL, PERSONALITY } from './personality';
 import { ResultFrame } from './result-frame';
-import { ShareActions } from './share-actions';
+import { ShareLinks } from './share-button';
 import { useResult } from './use-result';
 
 export function SixtyResultCard({
@@ -119,7 +119,7 @@ function SixtyScreen({
     >
       {value && (
         <>
-          {!Share && <ShareActions result={value} say={play.say} />}
+          {!Share && <ShareLinks result={value} say={play.say} />}
           <SixtyResultCard result={value} />
         </>
       )}

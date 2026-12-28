@@ -8,7 +8,8 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { sixtyRecord } from '../api/test-data';
 import { parseSixtyResult } from '../api/validation';
-import { ShareButton } from './share-button';
+import { stubViewport } from '../../../test/viewport';
+import { ShareButton, ShareLinks } from './share-button';
 import { drawShareImage } from './share-image';
 
 vi.mock('./share-image', () => ({ drawShareImage: vi.fn() }));
@@ -142,6 +143,28 @@ it('changes to the two buttons when the sheet fails, with the focus', async () =
   await settle();
   await press();
   expect(screen.queryByRole('button', { name: '공유하기' })).toBeNull();
+  expect(button('이미지 저장')).toHaveFocus();
+  expect(button('링크 복사')).toBeVisible();
+});
+it.each([
+  ['a desktop', 1280, ['이미지 저장', '링크 복사']],
+  ['a tablet', 1279, ['공유하기']],
+  ['the narrowest tablet', 768, ['공유하기']],
+])('stands beside the description of %s', async (_, width, names) => {
+  sharing();
+  stubViewport(width, 800);
+  render(<ShareLinks result={parseSixtyResult(sixtyRecord())} say={vi.fn()} />);
+  await settle();
+  expect(screen.getAllByRole('button').map((node) => node.textContent)).toEqual(
+    names,
+  );
+});
+it('has both ways beside the description when the sheet fails', async () => {
+  sharing(() => Promise.reject(new Error('no')));
+  stubViewport(1024, 768);
+  render(<ShareLinks result={parseSixtyResult(sixtyRecord())} say={vi.fn()} />);
+  await settle();
+  await press();
   expect(button('이미지 저장')).toHaveFocus();
   expect(button('링크 복사')).toBeVisible();
 });

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-test.skip(({ isMobile }) => isMobile, '1101px 이상에서만 쓰는 창');
+test.skip(({ isMobile }) => isMobile, '휴대폰에서는 창이 아니라 탭 화면');
 test.beforeEach(({ page }) =>
   page.setViewportSize({ width: 1280, height: 800 }),
 );
@@ -137,29 +137,8 @@ test('a low screen scrolls to the close button and the action', async ({
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('the narrow play takes over the same game at 1100px and back', async ({
-  page,
-}) => {
-  await open(page);
-  await cards(page).first().click();
-  await expect(page.locator('.wcw-cells [data-state=current]')).toHaveText('2');
-  await page.setViewportSize({ width: 1100, height: 800 });
-  await expect(page.locator('.worldcup-card')).toHaveCount(2);
-  await expect(page.locator('.wcw')).toHaveCount(0);
-  await expect(page.getByText('1개의 선택이 담겼어요')).toBeVisible();
-  await page.setViewportSize({ width: 1101, height: 800 });
-  await expect(cards(page)).toHaveCount(2);
-  await expect(page.locator('.wcw-cells [data-state=current]')).toHaveText('2');
-});
-
 const V2 = 'geupjido.worldcup.intro.v2';
-test('three steps explain the window once and leave the old record alone', async ({
-  page,
-}) => {
-  await page.goto('/worldcup');
-  await page.evaluate(() =>
-    localStorage.setItem('geupjido.worldcup.intro.v1', '1'),
-  );
+test('three steps explain the window once', async ({ page }) => {
   await open(page, 'mixed', true);
   await expect(page.locator('.wcw-rail')).toHaveCount(0);
   await expectPlace(page, page.locator('.wcw-button')).toEqual([
@@ -255,6 +234,9 @@ test('thirty rounds show their result and sixty lead to the type', async ({
     page.getByRole('heading', { name: '급지 순서와 같은 쪽을 주로 골랐어요' }),
   ).toBeVisible();
   await expect(page.getByText('60판 결과까지')).toBeVisible();
+  // The count ends with its bar.
+  const count = await place(page, page.locator('.wcw-goal > small'));
+  expect(Math.abs(count[0]! + count[2]! - 244)).toBeLessThanOrEqual(1);
   await expectPlace(page, page.locator('.wcr-card')).toEqual([
     312, 170, 688, 320,
   ]);
@@ -286,41 +268,6 @@ test('thirty rounds show their result and sixty lead to the type', async ({
     324, 388, 664, 90,
   ]);
   await expect(cards(page)).toHaveCount(0);
-});
-
-for (const [scenario, title] of [
-  ['end10', '10판 완료!'],
-  ['end30', '30판 결과'],
-] as const)
-  test(`the narrow play goes on when ${scenario} is on screen`, async ({
-    page,
-  }) => {
-    await open(page, scenario);
-    await cards(page).first().click();
-    await expect(page.getByRole('heading', { name: title })).toBeVisible();
-    await page.setViewportSize({ width: 1100, height: 800 });
-    await expect(page.locator('.worldcup-play')).toHaveAttribute(
-      'data-phase',
-      'ready',
-    );
-    await expect(page.locator('.worldcup-card')).toHaveCount(2);
-  });
-
-test('the narrow play shows the daily limit after sixty rounds', async ({
-  page,
-}) => {
-  await open(page, 'r60');
-  await expect(
-    page.getByRole('heading', { name: '입지 근본파' }),
-  ).toBeVisible();
-  await page.setViewportSize({ width: 1100, height: 800 });
-  await expect(page.locator('.worldcup-play')).toHaveAttribute(
-    'data-phase',
-    'limit',
-  );
-  await expect(
-    page.getByText(/오늘 일반 월드컵을 모두 마쳤어요/),
-  ).toBeVisible();
 });
 
 test('reduced motion keeps only the bar of the countdown', async ({ page }) => {
@@ -531,15 +478,4 @@ test('a low screen reaches every button of the selection map', async ({
   }
   await page.getByRole('button', { name: '비교 계속하기' }).click();
   await expect(cards(page)).toHaveCount(2);
-});
-
-test('the narrow play takes the place of the selection map at 1100px', async ({
-  page,
-}) => {
-  await open(page);
-  await mapButton(page).click();
-  await expect(page.locator('.wcs-map')).toBeVisible();
-  await page.setViewportSize({ width: 1100, height: 800 });
-  await expect(page.locator('.worldcup-card')).toHaveCount(2);
-  await expect(page.locator('.wcs')).toHaveCount(0);
 });

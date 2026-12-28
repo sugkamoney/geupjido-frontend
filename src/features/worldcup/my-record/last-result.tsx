@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { ResultFrame } from '../results/result-frame';
-import { ShareActions } from '../results/share-actions';
+import { ShareLinks } from '../results/share-button';
 import { SixtyResultCard, type ShareSlot } from '../results/sixty-result';
 import { useResult } from '../results/use-result';
 import type { WorldcupSource } from '../source';
@@ -57,7 +57,7 @@ export function LastResult({
     >
       {value && (
         <>
-          {!Share && <ShareActions result={value} say={say} />}
+          {!Share && <ShareLinks result={value} say={say} />}
           <SixtyResultCard result={value} past />
           {Share && <Share result={value} say={say} />}
         </>

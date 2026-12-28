@@ -121,11 +121,9 @@ it('reads the record again when the result is gone', async () => {
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 it.each([
-  ['a tablet without a menu for it', 900, '지도'],
-  ['a tablet with one', 1101, '내 기록'],
-  ['a desktop', 1280, '내 기록'],
-])('closes with everything above it on the width of %s', async (...row) => {
-  const [, width, focused] = row;
+  ['a tablet', 900],
+  ['a desktop', 1280],
+])('closes with everything above it on the width of %s', async (_, width) => {
   start();
   await open();
   const tile = screen.getByRole('button', { name: /^60판 결과/ });
@@ -135,7 +133,7 @@ it.each([
   view.resize(width, 800);
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(screen.queryByText('12 / 60판')).toBeNull();
-  await waitFor(() => expect(tab(focused)).toHaveFocus());
+  await waitFor(() => expect(tab('내 기록')).toHaveFocus());
   view.resize(390, 844);
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(tab('지도')).toHaveAttribute('aria-current', 'page');

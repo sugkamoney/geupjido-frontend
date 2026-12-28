@@ -8,6 +8,7 @@
 @import '../features/map-exploration/map-exploration.css' layer(components);
 @import '../features/search/search.css' layer(components);
 @import '../features/worldcup/worldcup.css' layer(components);
+@import '../features/worldcup/track.css' layer(components);
 @import '../features/worldcup/window/window.css' layer(components);
 @import '../features/worldcup/results/results.css' layer(components);
 @import '../features/worldcup/selection-map/selection-map.css' layer(components);

@@ -1,18 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLayout } from '../../../components/app-shell/layout';
 import type { SixtyResult } from '../api/contracts';
 import { worldcupStartUrl } from '../start-link';
 import { WindowButton } from '../window/window-button';
 import { FILE_NAME, ShareActions } from './share-actions';
 import { drawShareImage } from './share-image';
 
-/** Opens the share sheet of the phone with the image and the start link. */
+/**
+ * Opens the share sheet of a phone or a tablet with the image and the start
+ * link. `link` stands beside the description instead of below the card.
+ */
 export function ShareButton({
   result,
   say,
+  link: beside = false,
 }: {
   result: SixtyResult;
   /** Shows a short notice on the screen. */
   say: (text: string) => void;
+  link?: boolean;
 }) {
   const image = useRef<File>(undefined);
   const sharing = useRef(false);
@@ -63,12 +69,35 @@ export function ShareButton({
       sharing.current = false;
     }
   };
-  return (
-    <WindowButton tone="primary" arrow={false} onClick={() => void share()}>
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+  const size = beside ? 18 : 20;
+  const content = (
+    <>
+      <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 15V4M8 7.5 12 3.5l4 4M7 11H5.5A1.5 1.5 0 0 0 4 12.5v6A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H17" />
       </svg>
       공유하기
+    </>
+  );
+  return beside ? (
+    <div className="wcr-share">
+      <button type="button" onClick={() => void share()}>
+        {content}
+      </button>
+    </div>
+  ) : (
+    <WindowButton tone="primary" arrow={false} onClick={() => void share()}>
+      {content}
     </WindowButton>
+  );
+}
+/** Beside the description in a window: a tablet has the share sheet. */
+export function ShareLinks(props: {
+  result: SixtyResult;
+  say: (text: string) => void;
+}) {
+  return useLayout() === 'tablet' ? (
+    <ShareButton {...props} link />
+  ) : (
+    <ShareActions {...props} />
   );
 }

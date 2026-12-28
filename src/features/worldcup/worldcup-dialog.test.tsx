@@ -9,17 +9,16 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fixtures } from '../map-exploration/fixtures';
 import type { Zone } from '../map-exploration/types';
+import { stubViewport } from '../../test/viewport';
 import { WorldcupApiError } from './api/client';
 import type { FixtureScenario } from './fixture-api';
 import { createFixtureWorldcupSource, type WorldcupSource } from './source';
 import { WorldcupDialog } from './worldcup-dialog';
 
 const dialog = HTMLDialogElement.prototype as Partial<HTMLDialogElement>;
-const V1 = 'geupjido.worldcup.intro.v1';
 const V2 = 'geupjido.worldcup.intro.v2';
-let wide = true;
+let view: ReturnType<typeof stubViewport>;
 let reduced = false;
-let listeners: (() => void)[] = [];
 beforeEach(() => {
   vi.useFakeTimers();
   // jsdom has no modal dialog support.
@@ -29,20 +28,18 @@ beforeEach(() => {
   dialog.close = function (this: HTMLDialogElement) {
     this.removeAttribute('open');
   };
-  wide = true;
   reduced = false;
-  listeners = [];
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    get matches() {
-      if (query.includes('reduced-motion')) return reduced;
-      return query.includes('1101px') && wide;
-    },
-    addEventListener: (_: string, listener: () => void) =>
-      listeners.push(listener),
-    removeEventListener: (_: string, listener: () => void) => {
-      listeners = listeners.filter((item) => item !== listener);
-    },
-  }));
+  view = stubViewport(1280, 800);
+  const sizes = window.matchMedia;
+  vi.stubGlobal('matchMedia', (query: string) =>
+    query.includes('reduced-motion')
+      ? {
+          matches: reduced,
+          addEventListener() {},
+          removeEventListener() {},
+        }
+      : sizes(query),
+  );
   localStorage.clear();
 });
 afterEach(() => {
@@ -56,12 +53,10 @@ const pass = (ms: number) =>
   act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
   });
-const resize = (value: boolean) =>
-  act(async () => {
-    wide = value;
-    listeners.forEach((listener) => listener());
-    await vi.advanceTimersByTimeAsync(0);
-  });
+const turn = async (width: number, height: number) => {
+  view.resize(width, height);
+  await pass(0);
+};
 async function open(
   scenario: FixtureScenario | WorldcupSource,
   { zone, introduction = false }: { zone?: Zone; introduction?: boolean } = {},
@@ -70,10 +65,7 @@ async function open(
     typeof scenario === 'string'
       ? createFixtureWorldcupSource(scenario)
       : scenario;
-  if (!introduction) {
-    localStorage.setItem(V1, '1');
-    localStorage.setItem(V2, '1');
-  }
+  if (!introduction) localStorage.setItem(V2, '1');
   const onClose = vi.fn();
   render(
     <WorldcupDialog
@@ -128,8 +120,8 @@ it('only notes twenty rounds, once, also across a width change', async () => {
   expect(screen.getByText('0 / 10')).toBeVisible();
   await pass(1900);
   expect(screen.queryByText('20판 완료!')).toBeNull();
-  await resize(false);
-  await resize(true);
+  await turn(768, 1024);
+  await turn(1280, 800);
   expect(screen.queryByText('20판 완료!')).toBeNull();
 });
 const thirty = '급지 순서와 같은 쪽을 주로 골랐어요';
@@ -232,20 +224,6 @@ it('does not run in circles when the server denies a result it counts', async ()
   // Once per mount; StrictMode mounts twice.
   expect(result30).toHaveBeenCalledTimes(2);
 });
-it.each(['ready', 'loading', 'failed'])(
-  'goes on when the window gets narrow on a %s thirty-round result',
-  async (kind) => {
-    const source = createFixtureWorldcupSource('r30');
-    if (kind === 'loading') source.api.result30 = () => new Promise(() => {});
-    if (kind === 'failed')
-      source.api.result30 = () => Promise.reject(new WorldcupApiError(503));
-    await open(source);
-    expect(title('30판 결과')).toBeVisible();
-    await resize(false);
-    await pass(300);
-    expect(document.querySelectorAll('.worldcup-card')).toHaveLength(2);
-  },
-);
 it('ignores a held Enter on the thirty-round result', async () => {
   await open('r30');
   expect(fireEvent.keyDown(go(), { key: 'Enter', repeat: true })).toBe(false);
@@ -332,64 +310,6 @@ it('finishes a zone comparison with the way back to the map', async () => {
   fireEvent.click(screen.getByRole('button', { name: '지도 보기' }));
   expect(onClose).toHaveBeenCalledTimes(1);
 });
-it.each([
-  ['end10', '10판 완료!'],
-  ['end30', '30판 결과'],
-] as const)(
-  'goes on to the next match when %s ends and the window gets narrow',
-  async (scenario, title) => {
-    await open(scenario);
-    await pick();
-    expect(screen.getByRole('heading', { name: title })).toBeVisible();
-    await resize(false);
-    await pass(300);
-    expect(
-      screen.getByRole('heading', { name: '어디 살고 싶으세요?' }),
-    ).toBeVisible();
-    expect(document.querySelectorAll('.worldcup-card')).toHaveLength(2);
-    // The countdown of the closed screen no longer runs.
-    await pass(5000);
-    expect(document.querySelectorAll('.worldcup-card')).toHaveLength(2);
-    // Later ends do not come back in the narrow play.
-    expect(document.querySelector('.worldcup-play')).toHaveAttribute(
-      'data-phase',
-      'ready',
-    );
-  },
-);
-it.each(['party', 'loading', 'failed', 'ready'])(
-  'shows the daily limit when the window gets narrow on the %s of sixty rounds',
-  async (kind) => {
-    const source = createFixtureWorldcupSource('end60');
-    if (kind === 'loading') source.api.result60 = () => new Promise(() => {});
-    if (kind === 'failed')
-      source.api.result60 = () => Promise.reject(new WorldcupApiError(503));
-    await open(source);
-    await pick();
-    if (kind !== 'party') fireEvent.click(reveal());
-    await pass(100);
-    await resize(false);
-    await pass(300);
-    expect(document.querySelector('.worldcup-play')).toHaveAttribute(
-      'data-phase',
-      'limit',
-    );
-    expect(screen.getByText(/오늘 일반 월드컵을 모두 마쳤어요/)).toBeVisible();
-  },
-);
-it('starts the next zone game when the window gets narrow at its end', async () => {
-  await open('hidden', { zone: busiest });
-  for (let round = 1; round <= 10; round++) {
-    await pick();
-    await pass(180);
-  }
-  await resize(false);
-  await pass(300);
-  expect(document.querySelector('.worldcup-play')).toHaveAttribute(
-    'data-phase',
-    'ready',
-  );
-});
 it('explains the window first, without the rail, and then starts', async () => {
   await open('mixed', { introduction: true });
   expect(
@@ -402,62 +322,10 @@ it('explains the window first, without the rail, and then starts', async () => {
   await pass(100);
   expect(cards()).toHaveLength(2);
 });
-it('drops a narrow zone explanation when the window gets wide', async () => {
-  wide = false;
+it('records nothing for a zone comparison', async () => {
   await open('mixed', { introduction: true, zone: busiest });
-  expect(screen.getByRole('button', { name: '시작하기' })).toBeVisible();
-  await resize(true);
-  await pass(100);
-  expect(screen.queryByRole('button', { name: '시작하기' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '다음' })).toBeNull();
   expect(cards()).toHaveLength(2);
-  await resize(false);
-  expect(screen.queryByRole('button', { name: '시작하기' })).toBeNull();
-});
-/** Opens again as the next visit to the worldcup, at the given width. */
-async function reopen(value: boolean) {
-  cleanup();
-  wide = value;
-  await open('mixed', { introduction: true });
-}
-const steps = () => screen.queryByRole('button', { name: '다음' });
-const old = () => screen.queryByRole('button', { name: '시작하기' });
-const play = () => screen.queryByRole('heading', { name: /어디에? 살고/ });
-it.each([
-  { from: '1000px', to: '1280px', start: false },
-  { from: '1280px', to: '1000px', start: true },
-])(
-  'records both explanations when the width goes from $from to $to',
-  async ({ start }) => {
-    wide = start;
-    await open('mixed', { introduction: true });
-    expect(start ? steps() : old()).toBeVisible();
-    expect(localStorage.getItem(start ? V2 : V1)).toBe('1');
-    expect(localStorage.getItem(start ? V1 : V2)).toBeNull();
-    await resize(!start);
-    expect(start ? old() : steps()).toBeVisible();
-    // Closing without starting counts as well.
-    await reopen(true);
-    expect(steps()).toBeNull();
-    expect(play()).toBeVisible();
-    await reopen(false);
-    expect(old()).toBeNull();
-    expect(play()).toBeVisible();
-  },
-);
-it('does not repeat an explanation of an earlier visit when the width changes', async () => {
-  localStorage.setItem(V2, '1');
-  wide = false;
-  await open('mixed', { introduction: true });
-  expect(old()).toBeVisible();
-  await resize(true);
-  await pass(100);
-  expect(steps()).toBeNull();
-  expect(cards()).toHaveLength(2);
-});
-it('records nothing for a zone comparison in the window', async () => {
-  await open('mixed', { introduction: true, zone: busiest });
-  expect(steps()).toBeNull();
-  expect(localStorage.getItem(V1)).toBeNull();
   expect(localStorage.getItem(V2)).toBeNull();
 });
 const changed = '다른 요청으로 진행이 바뀌어 최신 대진을 불러왔어요.';
@@ -591,11 +459,73 @@ it('gives the introduction no way to the map', async () => {
   await open('mixed', { introduction: true });
   expect(screen.queryByRole('button', { name: '내 선택 지도' })).toBeNull();
 });
-it('leaves the map for the compact play when the window gets narrow', async () => {
-  await open('mixed');
+const track = () => screen.queryByRole('img', { name: /^오늘 60판 중/ });
+it('shows the day above the cards only on an upright tablet', async () => {
+  const source = createFixtureWorldcupSource('end30');
+  const result30 = vi.spyOn(source.api, 'result30');
+  await open(source);
+  const names = () => cards()[0]!.textContent;
+  const before = names();
+  expect(track()).toBeNull();
+  expect(screen.getByText('30판 결과까지')).toBeVisible();
+  await turn(1024, 768);
+  expect(track()).toBeNull();
+  await turn(768, 1024);
+  expect(track()).toBeVisible();
+  expect(screen.getByText('29 / 60판')).toBeVisible();
+  expect(screen.queryByText('30판 결과까지')).toBeNull();
+  expect(names()).toBe(before);
+  await turn(1280, 800);
+  expect(track()).toBeNull();
+  expect(names()).toBe(before);
+  expect(result30).not.toHaveBeenCalled();
+});
+it('reads the results of the track only where it is on screen', async () => {
+  const source = createFixtureWorldcupSource('r60');
+  const result30 = vi.spyOn(source.api, 'result30');
+  await open(source);
+  expect(title('입지 근본파')).toBeVisible();
+  expect(result30).not.toHaveBeenCalled();
+  await turn(768, 1024);
+  expect(result30).toHaveBeenCalled();
+  expect(track()).toHaveAccessibleName(/60판 결과 입지 근본파/);
+  expect(title('입지 근본파')).toBeVisible();
+});
+it('has the ten cells of a zone comparison above the cards', async () => {
+  view.resize(768, 1024);
+  await open('hidden', { zone: busiest });
+  await pick();
+  expect(track()).toBeNull();
+  expect(
+    screen.getByText(/단지끼리예요\. 하루 60판에서 빠져요\./),
+  ).toBeVisible();
+  expect(document.querySelectorAll('.wcw-cells > span')).toHaveLength(10);
+  expect(
+    document.querySelectorAll('.wcw-cells [data-state="picked"]'),
+  ).toHaveLength(1);
+});
+it('keeps the open zone and page of the map when the tablet turns', async () => {
+  view.resize(1024, 768);
+  await open('map');
   fireEvent.click(mapButtons()[0]!);
   await pass(100);
-  await resize(false);
-  expect(screen.queryByRole('region', { name: '비교 기록' })).toBeNull();
-  expect(document.querySelector('.worldcup-play')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: /^압구정, 비교/ }));
+  await pass(100);
+  const next = screen.getByRole('button', { name: '다음' });
+  fireEvent.click(next);
+  await pass(100);
+  next.focus();
+  const order = () =>
+    screen
+      .getByRole('region', { name: '비교 기록' })
+      .compareDocumentPosition(
+        screen.getByRole('heading', { name: '내 선택 지도' }),
+      );
+  expect(order()).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  await turn(768, 1024);
+  // Tab follows the screen, where the map is on top now.
+  expect(order()).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+  expect(screen.getByText('2 / 13')).toBeVisible();
+  expect(screen.getByRole('button', { name: '전체 기록 보기' })).toBeVisible();
+  expect(next).toHaveFocus();
 });

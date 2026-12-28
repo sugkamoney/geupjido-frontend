@@ -1,10 +1,13 @@
-/* The selection map, 1048px wide and as high as its window. */
+/* The selection map, as large as its window: 1048 or 992 wide, and on an
+   upright tablet 728 with the map on top. */
 .wcs {
   --pick-none: var(--gray-100);
   --pick-few: var(--map-pick-few);
   --pick-low: var(--blue-200);
   --pick-mid: var(--blue-400);
   --pick-high: var(--blue-700);
+  /* Right of the map. */
+  --wcs-edge: 32px;
   position: absolute;
   inset: 0;
 }
@@ -33,6 +36,10 @@
   --pick: var(--pick-high);
 }
 
+html[data-layout='tablet'] .wcs {
+  --wcs-edge: 20px;
+}
+
 /* The map on the right. */
 .wcs h2 {
   position: absolute;
@@ -51,8 +58,8 @@
 .wcs-map {
   position: absolute;
   top: 92px;
+  right: var(--wcs-edge);
   left: 532px;
-  width: 484px;
   height: 340px;
 }
 .wcs-map > svg {
@@ -341,8 +348,9 @@
 }
 .wcs-message-map {
   top: 92px;
+  right: var(--wcs-edge);
   left: 532px;
-  width: 484px;
+  width: auto;
 }
 .wcs-continue {
   position: absolute;
@@ -370,6 +378,100 @@
   .wcs-continue:enabled:hover {
     background: var(--action-primary-hover);
   }
+}
+
+/* An upright tablet (Figma 1365:10584): the map over four rounds, 2 × 2. */
+/* In the worldcup the button below the rounds makes the window higher. */
+.wcw:has(> [data-layout='tall'] .wcs-continue) {
+  --wcw-height: 854px;
+}
+[data-layout='tall'] > h2,
+[data-layout='tall'] > .wcs-sub,
+[data-layout='tall'] > .wcs-bubble,
+[data-layout='tall'] > .wcs-legend {
+  left: 20px;
+}
+[data-layout='tall'] > .wcs-map,
+[data-layout='tall'] > .wcs-message-map {
+  top: 86px;
+  left: 20px;
+  height: 290px;
+}
+[data-layout='tall'] > .wcs-bubble {
+  top: 340px;
+}
+[data-layout='tall'] > .wcs-legend {
+  top: 396px;
+  grid-template-columns: 120px 100px 140px 120px 105px auto;
+}
+[data-layout='tall'] > .wcs-history {
+  inset: 432px 0 0;
+  width: auto;
+}
+[data-layout='tall'] .wcs-head {
+  max-width: 440px;
+}
+[data-layout='tall'] .wcs-all {
+  right: 148px;
+}
+[data-layout='tall'] .wcs-pages {
+  top: 16px;
+}
+[data-layout='tall'] .wcs-page {
+  top: 68px;
+}
+[data-layout='tall'] .wcs-records {
+  grid-template-columns: 340px 340px;
+}
+[data-layout='tall'] .wcs-record {
+  display: grid;
+  grid-template-columns: 140px 32px 126px;
+  gap: 11px 5px;
+  width: 100%;
+  height: 100%;
+  min-height: 108px;
+  padding: 15px 16px 0;
+}
+[data-layout='tall'] .wcs-candidate {
+  position: static;
+  width: auto;
+}
+[data-layout='tall'] .wcs-name {
+  align-items: flex-start;
+}
+[data-layout='tall'] .wcs-name > svg {
+  height: 22px;
+}
+/* A third line would push the rounds under the button. */
+[data-layout='tall'] .wcs-name > b {
+  display: -webkit-box;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+[data-layout='tall'] .wcs-versus {
+  position: static;
+  padding-top: 13px;
+}
+[data-layout='tall'] .wcs-day {
+  position: static;
+  grid-column: 1 / -1;
+  align-self: end;
+}
+[data-layout='tall'] .wcs-empty {
+  top: 158px;
+  right: 20px;
+  width: auto;
+}
+[data-layout='tall'] .wcs-history > .wcs-message {
+  top: 68px;
+  right: 20px;
+  width: auto;
+  height: 268px;
+}
+[data-layout='tall'] .wcs-continue {
+  top: 358px;
 }
 
 /* The screen of a phone (Figma 1364:9522): the map, then the rounds. What is
