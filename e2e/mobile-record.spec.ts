@@ -325,7 +325,12 @@ test('cuts nothing off on the narrowest phone', async ({ page }) => {
       Array.from(node.querySelectorAll<HTMLElement>('*'))
         .filter((part) => {
           const box = part.getBoundingClientRect();
-          if (!box.width || part.closest('svg, img, .sr-only')) return false;
+          // The label of the example data ends in an ellipsis on purpose.
+          if (
+            !box.width ||
+            part.closest('svg, img, .sr-only, .worldcup-fixture-note')
+          )
+            return false;
           return (
             box.left < 0 ||
             box.right > window.innerWidth + 0.5 ||

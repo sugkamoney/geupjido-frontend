@@ -30,6 +30,8 @@ export function WorldcupScreen({
 }) {
   const root = useRef<HTMLElement>(null);
   const [mapOpen, setMapOpen] = useState(false);
+  /** The day whose result opened the map, and has it again afterwards. */
+  const [resultDay, setResultDay] = useState<string>();
   /** The tab that closed the map, which keeps the focus. */
   const pressed = useRef<HTMLElement>(null);
   const closeMap = () => {
@@ -103,7 +105,11 @@ export function WorldcupScreen({
             source={source}
             Card={MobileCard}
             Share={ShareButton}
-            onMap={() => setMapOpen(true)}
+            resultOpen={!!view.date && resultDay === view.date}
+            onMap={() => {
+              setResultDay(view.date);
+              setMapOpen(true);
+            }}
             onClose={onClose}
           />
         </div>

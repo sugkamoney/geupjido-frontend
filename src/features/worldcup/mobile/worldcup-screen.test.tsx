@@ -11,6 +11,7 @@ import { closeTopLayer } from '../../../components/app-shell/back-layer';
 import { stubViewport } from '../../../test/viewport';
 import { fixtures } from '../../map-exploration/fixtures';
 import { match, play } from '../play-test-data';
+import { createPageSeen } from '../seen-results';
 import { createFixtureWorldcupSource, fixtureWorldcupSource } from '../source';
 import type { WorldcupPlay } from '../use-live-worldcup';
 import { WorldcupScreen } from './worldcup-screen';
@@ -336,6 +337,28 @@ describe('the selection map after sixty rounds', () => {
     history.back();
     await waitFor(() => expect(result()).toBeVisible());
     expect(map()).toBeNull();
+    expect(button('내 선택 지도')).toHaveFocus();
+  });
+  it.each([
+    ['still on its way', () => new Promise<never>(() => {})],
+    ['not to be had', () => Promise.reject(new Error('offline'))],
+  ])('returns to a result that is %s', async (_, result60) => {
+    const source = createFixtureWorldcupSource('r60');
+    // The celebration comes first for a visitor without the result.
+    source.seen = createPageSeen();
+    source.api.result60 = result60;
+    show(
+      play({ done: 60, phase: 'end', end: 'sixty', date: '2026-11-20' }),
+      false,
+      source,
+    );
+    fireEvent.click(button('내 급지 감각 보기'));
+    await act(async () => {});
+    fireEvent.click(button('내 선택 지도'));
+    await act(async () => {});
+    history.back();
+    await waitFor(() => expect(map()).toBeNull());
+    expect(result()).toBeVisible();
     expect(button('내 선택 지도')).toHaveFocus();
   });
   it('returns to the result when its tab is pressed again', async () => {
