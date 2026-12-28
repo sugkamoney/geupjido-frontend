@@ -2,9 +2,8 @@ import { expect, test } from '../fixtures';
 import { uc } from '../helpers/uc';
 import {
   dimmed,
-  expectCounts,
+  expectRounds,
   expectRound,
-  isCompact,
   names,
   openGeneralWithGame,
   shownNames,
@@ -27,11 +26,7 @@ test(
     await skip(page);
     await expect(tiers(page)).toHaveCount(2);
     await expect(dimmed(page)).toHaveCount(0);
-    await expectCounts(page, { picks: 0, set: 1 });
-    if (isCompact(page))
-      await expect(page.locator('.worldcup-picks-feedback')).toHaveText(
-        '넘긴 판은 담기지 않아요',
-      );
+    await expectRounds(page, 1);
     // 아직 전환 전: 같은 판에서 급지 공개·흐림 없음이 확인됐다.
     await expectRound(page, game.matchups[0]);
     await page.clock.resume();

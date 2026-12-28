@@ -4,8 +4,7 @@ import { uc } from '../helpers/uc';
 import {
   cards,
   dayCount,
-  expectCounts,
-  isCompact,
+  expectRounds,
   isScreen,
   kind,
   openGeneralSettled,
@@ -19,7 +18,7 @@ import {
   type CardRecord,
 } from '../helpers/worldcup';
 
-// 카드의 표시 항목과 오늘 진행. 새 창(1101px 이상), 모바일, 768~1100px의 기존 화면은 항목·문구가 다르다.
+// 카드의 표시 항목과 오늘 진행. 창과 모바일은 항목·문구가 다르다.
 
 const households = (card: CardRecord) =>
   card.households.toLocaleString('ko-KR');
@@ -39,7 +38,7 @@ async function expectWindowCard(page: Page, index: 0 | 1, card: CardRecord) {
     `세대수${households(card)}`,
     `면적${Math.round(sale.exclusiveAreaSquareMeters)}m²`,
   ]);
-  // 계약일은 새 창에 두지 않는다.
+  // 계약일은 창에 두지 않는다.
   await expect(view).not.toContainText(sale.contractDate);
 }
 
@@ -60,22 +59,6 @@ async function expectScreenCard(page: Page, index: 0 | 1, card: CardRecord) {
   await expect(view).not.toContainText(sale.contractDate);
 }
 
-async function expectCompactCard(page: Page, index: 0 | 1, card: CardRecord) {
-  const view = cards(page).nth(index);
-  const sale = card.representativeSale;
-  for (const text of [
-    card.name,
-    card.cityName,
-    card.zoneName,
-    `${card.approvalYear}년`,
-    `${households(card)}세대`,
-    `${sale.exclusiveAreaSquareMeters}m²`,
-    `대표 거래 ${(sale.priceTenThousandWon / 10_000).toFixed(2)}억`,
-    `계약일 ${sale.contractDate}`,
-  ])
-    await expect(view).toContainText(text);
-}
-
 test(
   'UC-WC-009 대진 카드에 단지 정보와 거래를 보이고 급지는 고른 뒤 공개한다',
   uc('UC-WC-009'),
@@ -86,7 +69,6 @@ test(
     const expectCard = {
       window: expectWindowCard,
       screen: expectScreenCard,
-      compact: expectCompactCard,
     }[kind(page)];
     await expectCard(page, 0, left);
     await expectCard(page, 1, right);
@@ -97,26 +79,20 @@ test(
     await pick(page, 0);
     await expect(picked(page)).toHaveCount(1);
     await expect(tiers(page)).toHaveText(
-      isCompact(page)
-        ? [left, right].map((card) => card.zoneTier.toFixed(1))
-        : // 초기 급지가 없는 단지는 숫자를 보이지 않는다(현재 급지로 대신하지 않는다).
-          [left, right].flatMap(({ initialTier }) =>
-            initialTier === null ? [] : `초기 급지${initialTier.toFixed(1)}`,
-          ),
+      // 초기 급지가 없는 단지는 숫자를 보이지 않는다(현재 급지로 대신하지 않는다).
+      [left, right].flatMap(({ initialTier }) =>
+        initialTier === null ? [] : `초기 급지${initialTier.toFixed(1)}`,
+      ),
     );
   },
 );
 
-/** 새 창은 다음 결과까지, 모바일은 오늘 판 수, 기존 화면은 오늘 판 수와 다음 목표까지 남은 판을 보인다. */
+/** 창은 다음 결과까지, 모바일은 오늘 판 수를 보인다. */
 async function expectProgress(
   page: Page,
-  { goal, today, left }: { goal: string[]; today: number; left: string },
+  { goal, today }: { goal: string[]; today: number },
 ) {
-  if (isCompact(page)) {
-    const daily = page.getByLabel('오늘 일반 월드컵 진행');
-    await expect(daily).toContainText(`오늘 일반 월드컵 ${today} / 60판`);
-    await expect(daily).toContainText(left);
-  } else if (isScreen(page))
+  if (isScreen(page))
     await expect(dayCount(page)).toHaveText(`${today} / 60판`);
   else
     for (const text of goal)
@@ -133,11 +109,10 @@ test(
     await pick(page, 0);
     await expect(picked(page)).toHaveCount(0);
     await skipAndAdvance(page);
-    await expectCounts(page, { picks: 1, set: 2 });
+    await expectRounds(page, 2);
     await expectProgress(page, {
       goal: ['30판 결과까지', '2 / 30'],
       today: 2,
-      left: '30판까지 28판 남았어요.',
     });
     await expect(play(page)).not.toContainText('리포트');
   },
@@ -147,22 +122,18 @@ for (const { done, ...expected } of [
   {
     done: 29,
     goal: ['30판 결과까지', '29 / 30'],
-    left: '30판까지 1판 남았어요.',
   },
   {
     done: 30,
     goal: ['60판 결과까지', '0 / 30'],
-    left: '60판까지 30판 남았어요.',
   },
   {
     done: 59,
     goal: ['60판 결과까지', '29 / 30'],
-    left: '60판까지 1판 남았어요.',
   },
   {
     done: 60,
     goal: ['60판 결과까지', '30 / 30'],
-    left: '오늘 목표를 모두 채웠어요.',
   },
 ])
   test(

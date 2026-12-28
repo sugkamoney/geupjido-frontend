@@ -121,12 +121,6 @@ export function ShellNavigation({
           </button>
         )}
       </div>
-      {/* My record shows who the visitor is, so its menu replaces this. */}
-      {!onRecord && (
-        <span className="shell-avatar" aria-label="익명 사용자">
-          익
-        </span>
-      )}
     </nav>
   );
 }

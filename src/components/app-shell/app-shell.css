@@ -206,17 +206,6 @@
 .shell-nav-versus {
   --shell-icon: url('/assets/icons/shell-versus-selected.svg');
 }
-.shell-avatar {
-  margin-top: auto;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-full);
-  background: var(--bg-selected-subtle);
-  font: var(--type-caption-12-semibold);
-  flex-shrink: 0;
-}
 .shell-left-panel {
   position: absolute;
   inset: 0 auto 0 var(--shell-rail);

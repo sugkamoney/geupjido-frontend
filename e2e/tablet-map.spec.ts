@@ -8,6 +8,7 @@ import { report, routes } from './helpers/live-map';
 import {
   boxes,
   expectNoOverlap,
+  fontsLoaded,
   mapRoutes,
   openRanking,
   openZone,
@@ -78,42 +79,10 @@ async function openLists(page: Page) {
   });
 }
 
-for (const width of [1101, 1279])
-  test(`${width}px has the shell of a tablet and still the worldcup window and my record`, async ({
-    page,
-  }) => {
-    await routes(page);
-    await page.setViewportSize({ width, height: 800 });
-    await page.addInitScript(() =>
-      localStorage.setItem('geupjido.worldcup.intro.v2', '1'),
-    );
-    await page.goto('/');
-    await expect(page.locator('html')).toHaveAttribute('data-layout', 'tablet');
-    await menu(page, '월드컵').click();
-    await page.getByRole('button', { name: '월드컵 시작' }).click();
-    const frame = page.locator('.wcw');
-    await expect(page.locator('.wcw-card')).toHaveCount(2);
-    const box = (await frame.boundingBox())!;
-    expect([box.width, box.height]).toEqual([1048, 640]);
-    await page.getByRole('button', { name: '월드컵 닫기' }).click();
-
-    await menu(page, '내 기록').click();
-    const record = page.locator(PANELS['내 기록']);
-    expect((await record.boundingBox())!.width).toBe(320);
-    await record.getByRole('button', { name: /결과/ }).first().click();
-    await expect(page.locator('.wcr-card')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await record.getByRole('button', { name: /내 선택 지도/ }).click();
-    await expect(page.locator('#worldcup-title')).toHaveText('내 선택 지도');
-    expect((await frame.boundingBox())!.width).toBe(1048);
-  });
-
 test('every panel is 320 wide and gives its place to a zone', async ({
   page,
 }) => {
   await openLists(page);
-  // My record has a menu from 1101px until its tablet windows (PR 7).
-  await page.setViewportSize({ width: 1101, height: 768 });
   await page.goto('/');
   for (const [name, selector] of Object.entries(PANELS)) {
     await menu(page, name).click();
@@ -169,6 +138,8 @@ for (const [name, size] of [
     await page.getByRole('button', { name: /^2급지/ }).tap();
     const list = page.locator('.ranking-scroll');
     const row = rankedRow(page, 20);
+    await expect(row).toBeAttached();
+    await fontsLoaded(page);
     await row.scrollIntoViewIfNeeded();
     const place = await list.evaluate((node) => node.scrollTop);
     expect(place).toBeGreaterThan(0);
@@ -211,6 +182,8 @@ test('a zone of the report returns to its place in the report', async ({
   const row = page
     .getByRole('region', { name: '많이 올라간 권역' })
     .getByRole('button', { name: new RegExp(report.risenZones[0]!.zoneName) });
+  await expect(row).toBeAttached();
+  await fontsLoaded(page);
   await row.scrollIntoViewIfNeeded();
   const place = await body.evaluate((node) => node.scrollTop);
   await row.tap();
@@ -440,7 +413,7 @@ test('an error text widens the chip without moving its edge', async ({
     await expect(page.locator('.map-status-trigger')).toHaveText(
       '불러오지 못했어요',
     );
-    await page.evaluate(() => document.fonts.ready);
+    await fontsLoaded(page);
     await visitStates(page, async (state) => {
       const at = `${size.width} ${state}`;
       await expect

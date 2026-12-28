@@ -1,3 +1,4 @@
+import { usePortraitTablet } from '../../../components/app-shell/layout';
 import { SelectionMap } from '../selection-map/selection-map';
 import type { WorldcupSource } from '../source';
 import { WindowDialog } from '../window/window-dialog';
@@ -26,6 +27,7 @@ export function RecordDialog({
   onGone: () => void;
 }) {
   const { notice, say } = useNotice();
+  const layout = usePortraitTablet() ? 'tall' : 'split';
   return (
     <WindowDialog origin={origin} onClose={onClose}>
       <div className="wcw-stage record-window" data-view={view}>
@@ -36,7 +38,7 @@ export function RecordDialog({
         >
           {view === 'map' ? (
             // The play is not behind this window, so there is no way back to it.
-            <SelectionMap source={source} canContinue={false} />
+            <SelectionMap source={source} layout={layout} canContinue={false} />
           ) : (
             <LastResult source={source} say={say} onGone={onGone} />
           )}

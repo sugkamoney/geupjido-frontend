@@ -35,6 +35,7 @@ afterEach(async () => {
   delete dialog.showModal;
   delete dialog.close;
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   localStorage.clear();
 });
 const menu = () => screen.getByRole('navigation', { name: '주 메뉴' });
@@ -121,11 +122,9 @@ it('reads the record again when the result is gone', async () => {
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 it.each([
-  ['a tablet without a menu for it', 900, '지도'],
-  ['a tablet with one', 1101, '내 기록'],
-  ['a desktop', 1280, '내 기록'],
-])('closes with everything above it on the width of %s', async (...row) => {
-  const [, width, focused] = row;
+  ['a tablet', 900],
+  ['a desktop', 1280],
+])('closes with everything above it on the width of %s', async (_, width) => {
   start();
   await open();
   const tile = screen.getByRole('button', { name: /^60판 결과/ });
@@ -135,8 +134,49 @@ it.each([
   view.resize(width, 800);
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(screen.queryByText('12 / 60판')).toBeNull();
-  await waitFor(() => expect(tab(focused)).toHaveFocus());
+  await waitFor(() => expect(tab('내 기록')).toHaveFocus());
   view.resize(390, 844);
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(tab('지도')).toHaveAttribute('aria-current', 'page');
+});
+/** jsdom has no layout: whatever is in the document counts as visible. */
+const everythingShows = () =>
+  vi
+    .spyOn(Element.prototype, 'getClientRects')
+    .mockReturnValue([{}] as unknown as DOMRectList);
+it.each([
+  ['the result', /^60판 결과/, '내 급지 감각'],
+  ['the map', '내 선택 지도 열기', '내 선택 지도'],
+])(
+  'takes the focus of the window of %s to its tab when the width becomes a phone',
+  async (_, name, title) => {
+    everythingShows();
+    view.resize(1024, 768);
+    start();
+    await open();
+    const tile = screen.getByRole('button', { name });
+    tile.focus();
+    fireEvent.click(tile);
+    await screen.findByRole('heading', { name: title });
+    screen.getByRole('button', { name: '내 기록 창 닫기' }).focus();
+    view.resize(390, 844);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await act(async () => {});
+    expect(tab('내 기록')).toHaveFocus();
+  },
+);
+it('keeps the focus on the explanation when the width becomes a phone', async () => {
+  everythingShows();
+  localStorage.clear();
+  view.resize(1024, 768);
+  start();
+  fireEvent.click(tab('월드컵'));
+  const opener = await screen.findByRole('button', { name: '월드컵 시작' });
+  opener.focus();
+  fireEvent.click(opener);
+  (await screen.findByRole('button', { name: '다음' })).focus();
+  view.resize(390, 844);
+  await act(async () => {});
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByRole('button', { name: '다음' })).toHaveFocus();
 });

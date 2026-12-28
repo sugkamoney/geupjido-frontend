@@ -4,7 +4,6 @@ import { uc } from '../helpers/uc';
 import {
   cards,
   expectRound,
-  isCompact,
   kind,
   nextGameResponse,
   nextStartResponse,
@@ -16,7 +15,7 @@ import {
 } from '../helpers/worldcup';
 
 // 10판을 마친 뒤의 흐름. 진행은 백엔드 제어 API(progress)로 만든다.
-// 새 창(1101px 이상)과 모바일은 10판에서 한 번 멈추고 20·40·50판은 알림만 띄운다. 768~1100px은 끊지 않는다.
+// 10판에서 한 번 멈추고 20·40·50판은 알림만 띄운다.
 
 const heading = (page: Page, name: string) =>
   play(page).getByRole('heading', { name, exact: true });
@@ -45,10 +44,8 @@ test(
     await expectRound(page, game.matchups[9]);
     const started = nextStartResponse(page);
     expect((await pick(page, 0)).ok()).toBe(true);
-    if (!isCompact(page)) {
-      await expect(heading(page, '10판 완료!')).toBeVisible();
-      await expect(cards(page)).toHaveCount(0);
-    }
+    await expect(heading(page, '10판 완료!')).toBeVisible();
+    await expect(cards(page)).toHaveCount(0);
     // 버튼 없이 3초 뒤 저절로 넘어간다.
     await expectNextSet(page, started);
     await expect(heading(page, '10판 완료!')).toHaveCount(0);

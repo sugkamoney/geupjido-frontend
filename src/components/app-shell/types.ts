@@ -51,7 +51,6 @@ export type AppShellProps = {
   map: (context: { frame: MapFrame; level: DisplayLevel }) => ReactNode;
   ranking?: (context: RailPanelContext) => ReactNode;
   report?: (context: RailPanelContext) => ReactNode;
-  /** Pass it only where its windows fit; its menu comes and goes with it. */
   record?: (context: RecordPanelContext) => ReactNode;
   timeline?: ReactNode;
   timelineHeader?: ReactNode;

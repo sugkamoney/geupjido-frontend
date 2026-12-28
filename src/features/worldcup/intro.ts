@@ -1,27 +1,22 @@
-/** The window from 1101px has its own explanation, so each is shown once. */
-const KEYS = {
-  v1: 'geupjido.worldcup.intro.v1',
-  v2: 'geupjido.worldcup.intro.v2',
-};
-/** `v1` up to 1100px, `v2` in the desktop window. */
-export type IntroVersion = keyof typeof KEYS;
+/** `v1` was the explanation of an earlier screen, which said something else. */
+const KEY = 'geupjido.worldcup.intro.v2';
 /** Stands in for localStorage when the browser blocks it. */
-const page = new Set<IntroVersion>();
-export function hasSeenIntroduction(version: IntroVersion) {
-  if (page.has(version)) return true;
+let seenOnPage = false;
+export function hasSeenIntroduction() {
+  if (seenOnPage) return true;
   try {
-    return window.localStorage.getItem(KEYS[version]) === '1';
+    return window.localStorage.getItem(KEY) === '1';
   } catch {
     return false;
   }
 }
 /** Call on display, so closing without starting counts as well. */
-export function markIntroduction(version: IntroVersion) {
+export function markIntroduction() {
   try {
-    window.localStorage.setItem(KEYS[version], '1');
-    if (hasSeenIntroduction(version)) return;
+    window.localStorage.setItem(KEY, '1');
+    if (hasSeenIntroduction()) return;
   } catch {
     /* Page memory remains available when storage is blocked. */
   }
-  page.add(version);
+  seenOnPage = true;
 }

@@ -48,10 +48,7 @@ it('resumes the server next round and locks rapid choices until server feedback'
   });
   const onSuccess = success();
   const { result } = renderHook(() =>
-    useLiveWorldcup(api, undefined, onSuccess, {
-      reduced: false,
-      stops: false,
-    }),
+    useLiveWorldcup(api, undefined, onSuccess, { reduced: false }),
   );
   await waitFor(() => expect(result.current.state.phase).toBe('ready'));
   expect(result.current.state.match?.cursor).toBe(3);
@@ -81,7 +78,7 @@ it('resynchronizes a 409 without claiming a new successful choice', async () => 
   });
   const onSuccess = success();
   const { result } = renderHook(() =>
-    useLiveWorldcup(api, undefined, onSuccess, { reduced: true, stops: false }),
+    useLiveWorldcup(api, undefined, onSuccess, { reduced: true }),
   );
   await waitFor(() => expect(result.current.state.phase).toBe('ready'));
   act(() => result.current.choose(1));
@@ -102,7 +99,7 @@ it('reconciles a lost response before retry and does not write the round twice',
   });
   const onSuccess = success();
   const { result } = renderHook(() =>
-    useLiveWorldcup(api, undefined, onSuccess, { reduced: true, stops: false }),
+    useLiveWorldcup(api, undefined, onSuccess, { reduced: true }),
   );
   await waitFor(() => expect(result.current.state.phase).toBe('ready'));
   act(() => result.current.choose(0));
@@ -112,14 +109,14 @@ it('reconciles a lost response before retry and does not write the round twice',
   expect(writes).toBe(1);
   expect(onSuccess).toHaveBeenCalledTimes(1);
 });
-it('starts the next set after ten rounds and displays a daily limit without retrying a vote', async () => {
+it('shows the daily limit when only the start of a game tells that the day is over', async () => {
   server((_path, init) =>
     init.method === 'POST'
       ? new Response('{"code":"DAILY_GAME_LIMIT_REACHED"}', { status: 429 })
       : gameRecord(10),
   );
   const { result } = renderHook(() =>
-    useLiveWorldcup(api, undefined, success(), { reduced: true, stops: false }),
+    useLiveWorldcup(api, undefined, success(), { reduced: true }),
   );
   await waitFor(() => expect(result.current.state.phase).toBe('limit'));
 });
@@ -128,14 +125,14 @@ it('does not submit yesterday cards across Korean midnight', async () => {
   vi.setSystemTime(new Date('2026-11-20T14:59:59Z'));
   const calls = server(() => gameRecord());
   const { result } = renderHook(() =>
-    useLiveWorldcup(api, undefined, success(), { reduced: true, stops: false }),
+    useLiveWorldcup(api, undefined, success(), { reduced: true }),
   );
   await waitFor(() => expect(result.current.state.phase).toBe('ready'));
   vi.setSystemTime(new Date('2026-11-20T15:00:01Z'));
   act(() => result.current.choose(0));
   await waitFor(() => expect(result.current.state.phase).toBe('ready'));
   expect(calls.filter((c) => c.startsWith('PUT'))).toHaveLength(0);
-  expect(result.current.feedback).toContain('날짜');
+  expect(result.current.notice?.text).toContain('날짜');
 });
 it('uses zone flow and offers only server alternatives when the zone cannot start', async () => {
   const calls = server((path) =>
@@ -146,7 +143,7 @@ it('uses zone flow and offers only server alternatives when the zone cannot star
         : new Response('{"code":"GAME_NOT_FOUND"}', { status: 404 }),
   );
   const { result } = renderHook(() =>
-    useLiveWorldcup(api, 'zone-a', success(), { reduced: false, stops: false }),
+    useLiveWorldcup(api, 'zone-a', success(), { reduced: false }),
   );
   await waitFor(() => expect(result.current.state.phase).toBe('empty'));
   expect(result.current.state.alternatives?.[0]?.zoneId).toBe('zone-b');
@@ -167,8 +164,7 @@ it('ignores old scope responses and late writes after unmount', async () => {
   );
   const onSuccess = success();
   const { result, rerender, unmount } = renderHook(
-    ({ scope }) =>
-      useLiveWorldcup(api, scope, onSuccess, { reduced: true, stops: false }),
+    ({ scope }) => useLiveWorldcup(api, scope, onSuccess, { reduced: true }),
     { initialProps: { scope: undefined as string | undefined } },
   );
   await waitFor(() => expect(result.current.state.phase).toBe('ready'));
@@ -188,7 +184,8 @@ it('rechecks a general game when an in-flight load crosses Korean midnight', asy
   vi.setSystemTime(new Date('2026-11-20T14:59:59Z'));
   let release: (value: unknown) => void = () => {};
   let reads = 0;
-  server(() => {
+  server((path) => {
+    if (path.endsWith('/progress')) return progressRecord;
     reads++;
     return reads === 1
       ? new Promise((r) => {
@@ -197,7 +194,7 @@ it('rechecks a general game when an in-flight load crosses Korean midnight', asy
       : gameRecord(2);
   });
   const { result } = renderHook(() =>
-    useLiveWorldcup(api, undefined, success(), { reduced: true, stops: false }),
+    useLiveWorldcup(api, undefined, success(), { reduced: true }),
   );
   await waitFor(() => expect(reads).toBe(1));
   vi.setSystemTime(new Date('2026-11-20T15:00:01Z'));
@@ -218,7 +215,7 @@ it('does not repeat POST when the start response was lost after creating a game'
       : new Response('{"code":"GAME_NOT_FOUND"}', { status: 404 });
   });
   const { result } = renderHook(() =>
-    useLiveWorldcup(api, undefined, success(), { reduced: true, stops: false }),
+    useLiveWorldcup(api, undefined, success(), { reduced: true }),
   );
   await waitFor(() => expect(result.current.state.phase).toBe('failed'));
   act(() => {
@@ -246,7 +243,7 @@ it('does not claim a recovered vote if the server recorded a skip instead', asyn
   });
   const onSuccess = success();
   const { result } = renderHook(() =>
-    useLiveWorldcup(api, undefined, onSuccess, { reduced: true, stops: false }),
+    useLiveWorldcup(api, undefined, onSuccess, { reduced: true }),
   );
   await waitFor(() => expect(result.current.state.phase).toBe('ready'));
   act(() => result.current.choose(0));
@@ -263,11 +260,12 @@ it('restarts reconciliation if a retry GET crosses Korean midnight', async () =>
   let release: (value: unknown) => void = () => {};
   let reads = 0,
     writes = 0;
-  server((_path, init) => {
+  server((path, init) => {
     if (init.method === 'PUT') {
       writes++;
       throw new TypeError('lost');
     }
+    if (path.endsWith('/progress')) return progressRecord;
     reads++;
     return reads === 2
       ? new Promise((r) => {
@@ -277,7 +275,7 @@ it('restarts reconciliation if a retry GET crosses Korean midnight', async () =>
   });
   const onSuccess = success();
   const { result } = renderHook(() =>
-    useLiveWorldcup(api, undefined, onSuccess, { reduced: true, stops: false }),
+    useLiveWorldcup(api, undefined, onSuccess, { reduced: true }),
   );
   await waitFor(() => expect(result.current.state.phase).toBe('ready'));
   act(() => result.current.choose(0));
@@ -310,7 +308,7 @@ it('keeps the same zone game across Korean midnight instead of using general day
   });
   const onSuccess = success();
   const { result } = renderHook(() =>
-    useLiveWorldcup(api, 'zone-a', onSuccess, { reduced: true, stops: false }),
+    useLiveWorldcup(api, 'zone-a', onSuccess, { reduced: true }),
   );
   await waitFor(() => expect(result.current.state.phase).toBe('ready'));
   vi.setSystemTime(new Date('2026-11-20T15:00:01Z'));
@@ -345,7 +343,7 @@ it('sends an unsaved choice again on retry and counts it once', async () => {
   });
   const onSuccess = success();
   const { result } = renderHook(() =>
-    useLiveWorldcup(api, undefined, onSuccess, { reduced: true, stops: false }),
+    useLiveWorldcup(api, undefined, onSuccess, { reduced: true }),
   );
   await waitFor(() => expect(result.current.state.phase).toBe('ready'));
   act(() => result.current.choose(0));
@@ -360,7 +358,7 @@ it('sends an unsaved choice again on retry and counts it once', async () => {
   expect(writes).toBe(2);
   expect(onSuccess).toHaveBeenCalledTimes(1);
 });
-it('advances at 1100ms or 600ms and resets feedback separately at 2400ms', async () => {
+it('moves on by itself 700ms after a ratio, 450ms without one, and 600ms with less motion', async () => {
   vi.useFakeTimers();
   const settle = () => act(async () => vi.advanceTimersByTimeAsync(0));
   const wait = (ms: number) => act(async () => vi.advanceTimersByTimeAsync(ms));
@@ -381,7 +379,7 @@ it('advances at 1100ms or 600ms and resets feedback separately at 2400ms', async
         : gameRecord(),
     );
     const view = renderHook(() =>
-      useLiveWorldcup(api, undefined, success(), { reduced, stops: false }),
+      useLiveWorldcup(api, undefined, success(), { reduced }),
     );
     await settle();
     act(() => view.result.current.choose(0));
@@ -389,22 +387,14 @@ it('advances at 1100ms or 600ms and resets feedback separately at 2400ms', async
     expect(view.result.current.state.phase).toBe('feedback');
     return view;
   };
-  const visible = await play(true, false);
-  expect(visible.result.current.feedback).toBe('‘왼쪽단지’를 담았어요');
-  await wait(1099);
-  expect(visible.result.current.state.phase).toBe('feedback');
-  await wait(1);
-  expect(visible.result.current.state.phase).toBe('ready');
-  expect(visible.result.current.feedback).toBe('‘왼쪽단지’를 담았어요');
-  await wait(1300);
-  expect(visible.result.current.feedback).toBe('');
-  visible.unmount();
-  for (const [available, reduced] of [
-    [false, false],
-    [true, true],
+  for (const [available, reduced, delay] of [
+    [true, false, 700],
+    [false, false, 450],
+    [true, true, 600],
+    [false, true, 600],
   ] as const) {
     const { result, unmount } = await play(available, reduced);
-    await wait(599);
+    await wait(delay - 1);
     expect(result.current.state.phase).toBe('feedback');
     await wait(1);
     expect(result.current.state.phase).toBe('ready');
@@ -417,7 +407,7 @@ it('refuses a zone game that contains another zone', async () => {
     path.endsWith('/zones') ? [zoneSelectionRecord] : gameRecord(),
   );
   const { result } = renderHook(() =>
-    useLiveWorldcup(api, 'zone-a', success(), { reduced: true, stops: false }),
+    useLiveWorldcup(api, 'zone-a', success(), { reduced: true }),
   );
   await waitFor(() => expect(result.current.state.phase).toBe('failed'));
   act(() => result.current.choose(0));
@@ -436,7 +426,7 @@ it('retries only the next game when it fails to load after the tenth round', asy
   });
   const onSuccess = success();
   const { result } = renderHook(() =>
-    useLiveWorldcup(api, undefined, onSuccess, { reduced: true, stops: false }),
+    useLiveWorldcup(api, undefined, onSuccess, { reduced: true }),
   );
   await waitFor(() => expect(result.current.state.phase).toBe('ready'));
   act(() => result.current.choose(0));
@@ -499,17 +489,11 @@ function today(done: number, date = '2026-11-20') {
 function play(zone?: string) {
   const onSuccess = success();
   const phases: string[] = [];
-  const { result, rerender } = renderHook(
-    ({ stops }) => {
-      const value = useLiveWorldcup(api, zone, onSuccess, {
-        reduced: true,
-        stops,
-      });
-      phases.push(value.state.phase);
-      return value;
-    },
-    { initialProps: { stops: true } },
-  );
+  const { result } = renderHook(() => {
+    const value = useLiveWorldcup(api, zone, onSuccess, { reduced: true });
+    phases.push(value.state.phase);
+    return value;
+  });
   const until = (phase: string) =>
     waitFor(() => expect(result.current.state.phase).toBe(phase));
   return {
@@ -517,7 +501,6 @@ function play(zone?: string) {
     phases,
     onSuccess,
     until,
-    setStops: (stops: boolean) => rerender({ stops }),
     /** Picks a side and skips the wait before the next screen. */
     pick: async (choice: 0 | 'skip' = 0) => {
       await until('ready');
@@ -583,14 +566,6 @@ it('opens the sixty-round result without starting a game when today is finished'
     'GET /api/v1/worldcup/progress',
     'GET /api/v1/worldcup/games/current',
   ]);
-});
-it('leaves the sixty-round result for the limit notice once screens no longer stop', async () => {
-  today(60);
-  const { result, until, setStops } = play();
-  await until('end');
-  setStops(false);
-  act(() => result.current.proceed());
-  await until('limit');
 });
 it('opens the thirty-round result that was not seen today, then moves on', async () => {
   const day = today(30, '2026-11-21');
@@ -694,15 +669,6 @@ it('plays today when the finished day turns over while progress is loading', asy
   await until('ready');
   expect(result.current.state.done).toBe(0);
 });
-it('never reads the daily progress while the screens do not stop', async () => {
-  const calls = server(() => gameRecord());
-  const { result } = renderHook(() =>
-    useLiveWorldcup(api, undefined, success(), { reduced: true, stops: false }),
-  );
-  await waitFor(() => expect(result.current.state.phase).toBe('ready'));
-  expect(calls).toEqual(['GET /api/v1/worldcup/games/current']);
-});
-
 it('counts the day right when another tab already started the game after thirty', async () => {
   const day = today(30, '2026-11-23');
   day.game = gameRecord();
@@ -725,7 +691,7 @@ it('gives the cards the initial tier the server sent and never fills a missing o
   game.matchups[0]!.right.initialTier = null;
   server(() => game);
   const { result } = renderHook(() =>
-    useLiveWorldcup(api, undefined, success(), { reduced: true, stops: false }),
+    useLiveWorldcup(api, undefined, success(), { reduced: true }),
   );
   await waitFor(() => expect(result.current.state.phase).toBe('ready'));
   expect(
@@ -742,7 +708,7 @@ it('leaves the ratio unknown for a pick found after a lost response', async () =
     return stored;
   });
   const { result } = renderHook(() =>
-    useLiveWorldcup(api, undefined, success(), { reduced: true, stops: false }),
+    useLiveWorldcup(api, undefined, success(), { reduced: true }),
   );
   await waitFor(() => expect(result.current.state.phase).toBe('ready'));
   act(() => result.current.choose(0));
@@ -751,7 +717,7 @@ it('leaves the ratio unknown for a pick found after a lost response', async () =
   await waitFor(() => expect(result.current.state.phase).toBe('feedback'));
   expect(result.current.state.ratio).toBeUndefined();
 });
-it('tells a changed match apart from the note of a pick', async () => {
+it('drops the notice of a changed match with the next pick', async () => {
   let stored = gameRecord();
   server((_path, init) => {
     if (init.method !== 'PUT') return stored;
@@ -763,7 +729,7 @@ it('tells a changed match apart from the note of a pick', async () => {
     return stored;
   });
   const { result } = renderHook(() =>
-    useLiveWorldcup(api, undefined, success(), { reduced: true, stops: false }),
+    useLiveWorldcup(api, undefined, success(), { reduced: true }),
   );
   await waitFor(() => expect(result.current.state.phase).toBe('ready'));
   act(() => result.current.choose(0));
@@ -773,7 +739,6 @@ it('tells a changed match apart from the note of a pick', async () => {
   );
   act(() => result.current.choose(0));
   await waitFor(() => expect(result.current.state.phase).toBe('feedback'));
-  expect(result.current.feedback).toContain('담았어요');
   expect(result.current.notice).toBeUndefined();
 });
 it('leaves an ended result for the match of the new day only once the day turned', async () => {

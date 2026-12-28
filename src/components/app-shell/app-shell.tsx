@@ -186,7 +186,6 @@ export function AppShell({
   useLayoutEffect(() => {
     if (activeRail || !railReturnFocus.current) return;
     const { panel, target } = railReturnFocus.current;
-    // The host takes my record away with the width; fall back to the map.
     const menu =
       {
         ranking: rankingButtonRef,
@@ -198,15 +197,13 @@ export function AppShell({
       preventScroll: true,
     });
   }, [activeRail, detail]);
-  // What stands on the map differs between the layouts, and the host takes the
-  // record away with the width of its windows. The focus that was there goes
-  // to the map.
-  const hasRecord = !!record;
+  // What stands on the map differs between the layouts. The focus that was
+  // there goes to the map.
   useLayoutEffect(() => {
     if (lastFocused.current?.isConnected !== false) return;
     if (document.activeElement === document.body)
       mapButtonRef.current?.focus({ preventScroll: true });
-  }, [hasRecord, compact]);
+  }, [compact]);
   useShellViewport(rootRef);
   const frame = useMapFrame(
     rootRef,

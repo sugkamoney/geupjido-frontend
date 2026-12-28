@@ -182,8 +182,7 @@ describe('the styles', () => {
     eager: true,
   });
 
-  // The old worldcup screen keeps its own rules until it is deleted (PR 7).
-  it.each(Object.keys(files).filter((name) => !name.endsWith('/worldcup.css')))(
+  it.each(Object.keys(files))(
     '%s picks a layout by <html data-layout>, not by a width',
     (name) => {
       const queries = files[name]!.match(/@media[^{]*/g) ?? [];

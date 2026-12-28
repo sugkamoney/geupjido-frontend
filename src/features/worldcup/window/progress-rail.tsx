@@ -1,4 +1,7 @@
+import type { ComponentProps } from 'react';
 import { outsideOfDay, railGoal, type Cell } from '../flow';
+import { Track } from '../track';
+import type { TrackResults } from '../use-track-results';
 import { Chevron } from './window-button';
 
 function Check() {
@@ -90,7 +93,33 @@ export function ProgressRail({
     </aside>
   );
 }
-/** At the foot of the rail, but after the cards for the Tab key. */
+/** In place of the rail on an upright tablet: the day, across the top. */
+export function ProgressTop({
+  cells,
+  done,
+  zoneName,
+  picked,
+  wave,
+  results,
+}: ComponentProps<typeof ProgressRail> & { results: TrackResults }) {
+  return (
+    <aside className="wcw-rail" data-top aria-label="오늘 진행">
+      <strong>
+        아파트 고르기
+        {done !== undefined && <small>{`${done} / 60판`}</small>}
+      </strong>
+      {zoneName === undefined ? (
+        <Track done={done} results={results} />
+      ) : (
+        <>
+          <p>{outsideOfDay(zoneName)}</p>
+          <SetCells cells={cells} picked={picked} wave={wave} />
+        </>
+      )}
+    </aside>
+  );
+}
+/** Beside the progress, but after the cards for the Tab key. */
 export function MapButton({ onOpen }: { onOpen: () => void }) {
   return (
     <button

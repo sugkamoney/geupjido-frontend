@@ -8,6 +8,7 @@ import {
   complexRecord,
   searchRecord,
 } from '../src/features/map-exploration/api/test-data';
+import { fontsLoaded } from './helpers/map-layout';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/v1/worldcup/timeline*', (route) =>
@@ -121,7 +122,7 @@ test('short desktop scrolls the popover and keeps the summary in place', async (
   const summary = page.locator('.map-status-summary');
   await expect(summary).toHaveText('초기 급지');
   // The summary is 1px taller in the fallback font; compare after web fonts load.
-  await page.evaluate(() => document.fonts.ready);
+  await fontsLoaded(page);
   const trigger = summary.getByRole('button', { name: '초기 급지 지도 상태' });
   await trigger.click();
   const panel = page.getByRole('region', { name: '초기 급지 상태' });
@@ -205,6 +206,7 @@ test('map and viewport updates preserve manual list scrolling after selection', 
   await expect
     .poll(() => list.evaluate((node) => node.scrollHeight - node.clientHeight))
     .toBeGreaterThan(500);
+  await fontsLoaded(page);
   await list.evaluate((node) => {
     node.scrollTop = 500;
   });

@@ -78,9 +78,19 @@ export const openRanking = async (page: Page) => {
   await page.getByRole('button', { name: '랭킹', exact: true }).click();
   await expect(page.locator(parts.panel)).toBeVisible();
 };
+/**
+ * The rows get their final height with the web fonts. The browser then moves a
+ * scrolled list to keep its rows in place, and Playwright scrolls a row that is
+ * no longer whole before it taps, so a place read earlier is not the place of
+ * the press. Call it once the text to measure is there.
+ */
+export const fontsLoaded = (page: Page) =>
+  page.evaluate(async () => {
+    await document.fonts.ready;
+  });
 export const ready = async (page: Page) => {
   await expect(page.locator('.map-status-trigger')).toContainText('초기 급지');
-  await page.evaluate(() => document.fonts.ready);
+  await fontsLoaded(page);
 };
 
 /**

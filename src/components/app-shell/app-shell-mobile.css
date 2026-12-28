@@ -36,8 +36,7 @@
     border-right: 0;
     border-top: var(--stroke-1) solid var(--border-default);
   }
-  .shell-logo,
-  .shell-avatar {
+  .shell-logo {
     display: none;
   }
   .shell-menu-items {

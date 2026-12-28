@@ -5,19 +5,15 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-it('remembers each explanation by the screen it was shown on', async () => {
+it('remembers the explanation, but not the one of the screen before it', async () => {
+  // Left by the play that the windows replaced.
+  localStorage.setItem('geupjido.worldcup.intro.v1', '1');
   const { hasSeenIntroduction, markIntroduction } = await import('./intro');
-  expect(hasSeenIntroduction('v1')).toBe(false);
-  markIntroduction('v1');
-  expect(localStorage.getItem('geupjido.worldcup.intro.v1')).toBe('1');
-  expect(hasSeenIntroduction('v1')).toBe(true);
-  expect(hasSeenIntroduction('v2')).toBe(false);
-  markIntroduction('v2');
+  expect(hasSeenIntroduction()).toBe(false);
+  markIntroduction();
   expect(localStorage.getItem('geupjido.worldcup.intro.v2')).toBe('1');
   vi.resetModules();
-  const fresh = await import('./intro');
-  expect(fresh.hasSeenIntroduction('v1')).toBe(true);
-  expect(fresh.hasSeenIntroduction('v2')).toBe(true);
+  expect((await import('./intro')).hasSeenIntroduction()).toBe(true);
 });
 it.each(['getItem', 'setItem'] as const)(
   'remembers within the page when %s is blocked',
@@ -26,9 +22,8 @@ it.each(['getItem', 'setItem'] as const)(
     vi.spyOn(Storage.prototype, method).mockImplementation(() => {
       throw new Error('blocked');
     });
-    expect(hasSeenIntroduction('v2')).toBe(false);
-    markIntroduction('v2');
-    expect(hasSeenIntroduction('v2')).toBe(true);
-    expect(hasSeenIntroduction('v1')).toBe(false);
+    expect(hasSeenIntroduction()).toBe(false);
+    markIntroduction();
+    expect(hasSeenIntroduction()).toBe(true);
   },
 );

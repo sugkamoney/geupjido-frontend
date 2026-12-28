@@ -1,16 +1,26 @@
 /* The windows of my record: the worldcup window without its rail or button. */
-.record-window[data-view='map'] > .wcw {
-  height: 576px;
+.record-window[data-view='map'] {
+  --wcw-height: 576px;
 }
-.record-window[data-view='result'] > .wcw {
-  width: 784px;
-  height: 502px;
-}
-.record-window[data-view='result'] .wcw-close {
-  left: 732px;
+.record-window[data-view='result'] {
+  --wcw-width: 784px;
+  --wcw-height: 502px;
+  --wcw-main-top: 48px;
+  --wcw-main-left: 48px;
 }
 .record-window[data-view='result'] .wcw-main {
-  top: 48px;
-  left: 48px;
   height: 406px;
+}
+/* A tablet has one result for both ways to hold it. */
+html[data-layout='tablet'] .record-window[data-view='result'] {
+  --wcw-width: 728px;
+  --wcw-height: 446px;
+  --wcw-main-top: 20px;
+  --wcw-main-left: 20px;
+  --wcw-close-top: 16px;
+}
+@media (max-width: 1023px) {
+  html[data-layout='tablet'] .record-window[data-view='map'] {
+    --wcw-height: 792px;
+  }
 }

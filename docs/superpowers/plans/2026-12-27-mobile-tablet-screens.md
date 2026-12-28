@@ -271,7 +271,7 @@ WorldcupScreen({ play, source, zone, onClose }): JSX.Element
 
 **Interfaces:** Consumes `Track`, `useTrackResults`, `ShareButton`, `SelectionMap`의 `layout`, `usePortraitTablet`
 
-- [ ] 창 크기 E2E(오차 1px, 화면 가운데)
+- [x] 창 크기 E2E(오차 1px, 화면 가운데)
 
 | 창                              | 1024×768 | 768×1024 |
 | ------------------------------- | -------- | -------- |
@@ -280,19 +280,19 @@ WorldcupScreen({ play, source, zone, onClose }): JSX.Element
 | 내 기록에서 연 60판 결과        | 728×446  | 728×446  |
 | 내 기록에서 연 내 선택 지도     | 992×576  | 728×792  |
 
-- [ ] 가로: 진행판 264를 그대로 두고 오른쪽 내용의 양쪽 여백을 20으로 줄인다(내용 688, 카드 320×320 두 장 그대로).
-- [ ] 세로: 진행판 대신 위쪽 136에 `Track`과 [내 선택 지도]가 있고 막대 규칙은 모바일과 같다. 카드는 왼쪽 20·위 238, 버튼은 오른쪽 20·위 590이다. 단지 비교는 같은 자리에 10칸 판(칸 32, 사이 8)을 둔다. 내 선택 지도는 `stack`이고 기록 네 개가 2×2다.
-- [ ] 태블릿의 60판 결과 공유는 [공유하기] 하나다. 1280부터는 지금처럼 두 버튼이다. 768~1279px 전체에 내 기록 메뉴가 있다.
-- [ ] 화면이 창보다 낮은 태블릿(1024×640, 944×656)에서도 닫기와 마지막 버튼에 스크롤로 닿는다. 창을 연 채 가로와 세로를 오가도 하던 판, 결과, 보던 권역과 쪽이 그대로다. 커밋한다.
+- [x] 가로: 진행판 264를 그대로 두고 오른쪽 내용의 양쪽 여백을 20으로 줄인다(내용 688, 카드 320×320 두 장 그대로).
+- [x] 세로: 진행판 대신 위쪽 136에 `Track`과 [내 선택 지도]가 있고 막대 규칙은 모바일과 같다. 카드는 왼쪽 20·위 238, 버튼은 오른쪽 20·위 590이다. 단지 비교는 같은 자리에 10칸 판(칸 32, 사이 8)을 둔다. 내 선택 지도는 `stack`이고 기록 네 개가 2×2다.
+- [x] 태블릿의 60판 결과 공유는 [공유하기] 하나다. 1280부터는 지금처럼 두 버튼이다. 768~1279px 전체에 내 기록 메뉴가 있다.
+- [x] 화면이 창보다 낮은 태블릿(1024×640, 944×656)에서도 닫기와 마지막 버튼에 스크롤로 닿는다. 창을 연 채 가로와 세로를 오가도 하던 판, 결과, 보던 권역과 쪽이 그대로다. 커밋한다.
 
 ### Task 12: 예전 화면 삭제와 마무리
 
 **Files:** Delete `compact-play.tsx` · Modify `worldcup-dialog.tsx`, `use-live-worldcup.ts`, `intro.ts`, `model.ts`, `live-data.tsx`, `worldcup.css`, `exploration-page.tsx`, 각 테스트, `e2e/usecases/helpers/worldcup.ts`, `qa/catalog/worldcup.yaml`, `docs/product/{platform-support,design-handoff}.md`, `docs/product/specs/worldcup/*`, `docs/architecture/{worldcup,auto-qa,app-shell}.md`
 
-- [ ] `CompactIntro`, `CompactPlay`, `MyPicks`, `legacy`, `stops`, `feedback`, 설명 `v1`, 예전 넘기기 시간(1100·600), `DailyProgress`를 지운다. `useLiveWorldcup`은 늘 10·30·60판에서 멈춘다. `rg -n "MyPicks|CompactPlay|legacy|stops|1100px|1101" src e2e`에 월드컵 관련 결과가 없어야 한다.
-- [ ] 예전 화면에서만 쓰던 그림(`worldcup-explanation.png` 등)은 다른 곳에서 쓰지 않는지 확인한 뒤 지운다.
-- [ ] 유즈케이스의 "768~1100px" 문장을 없애고 UC-WC-021(태블릿에서 월드컵과 내 기록을 쓴다) 초안의 승인을 요청한다. My Picks를 말하는 확정 결정과 남은 검토를 정리한다.
-- [ ] 세 배치 모두에서 실제 백엔드 자동 QA를 돌리고 `pnpm check`, 전체 E2E 뒤 커밋한다. 쓰고 난 Podman 가상머신은 끈다.
+- [x] `CompactIntro`, `CompactPlay`, `MyPicks`, `legacy`, `stops`, `feedback`, 설명 `v1`, 예전 넘기기 시간(1100·600), `DailyProgress`를 지운다. `useLiveWorldcup`은 늘 10·30·60판에서 멈춘다. `rg -n "MyPicks|CompactPlay|legacy|stops|1100px|1101" src e2e`에 월드컵 관련 결과가 없어야 한다.
+- [x] 예전 화면에서만 쓰던 그림(`worldcup-explanation.png` 등)은 다른 곳에서 쓰지 않는지 확인한 뒤 지운다.
+- [x] 유즈케이스의 "768~1100px" 문장을 없애고 UC-WC-021(태블릿에서 월드컵과 내 기록을 쓴다) 초안의 승인을 요청한다. My Picks를 말하는 확정 결정과 남은 검토를 정리한다.
+- [x] 세 배치 모두에서 실제 백엔드 자동 QA를 돌리고 `pnpm check`, 전체 E2E 뒤 커밋한다. 쓰고 난 Podman 가상머신은 끈다. (2026-12-28: `pnpm check`와 전체 E2E는 통과해 커밋했다. 실제 백엔드 자동 QA는 173 통과·실패 0이다. 가상머신은 PR 7 병합 뒤에 끈다.)
 
 ---
 

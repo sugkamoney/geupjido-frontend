@@ -10,6 +10,7 @@ import {
   weeklyReportListFixtures,
 } from '../src/features/weekly-report/fixtures';
 import { latest, report, routes } from './helpers/live-map';
+import { fontsLoaded } from './helpers/map-layout';
 
 test.skip(({ isMobile }) => !isMobile, 'The lists of a phone');
 test.beforeEach(async ({ page }) => {
@@ -163,6 +164,7 @@ test('leaves only the title when a list is scrolled', async ({ page }) => {
   await openRanking(page);
   const check = async (panel: Locator, name: string, leaving: Locator[]) => {
     const title = panel.getByRole('heading', { name, exact: true });
+    await fontsLoaded(page);
     const before = await box(title);
     await expect(panel).not.toHaveAttribute('data-scrolled');
     await scrollTo(panel, 300);
