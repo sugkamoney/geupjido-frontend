@@ -12,8 +12,8 @@
 # 바뀐 문장과 UC-WC-014·019·020을 같은 날 사용자가 모두 승인했다.
 # 2026-12-28: 모바일에 내 기록 탭과 내 선택 지도(1245:10213)가 생겨 UC-WC-017·018의 ‘1101px 이상’ 조건을 넓히고 E8을 바꿨다.
 # 이 바뀐 문장을 같은 날 사용자가 모두 승인했다.
-# 2026-12-28: 태블릿도 월드컵 창을 써서 768~1100px의 예전 화면이 없어졌다. 그 폭의 문장을 지우고 UC-WC-021(태블릿)을 초안으로 더했다.
-# UC-WC-003-E5는 없어진 화면만 보므로 삭제를 제안한다. 바뀐 문장과 함께 사용자 확인을 기다린다.
+# 2026-12-28: 태블릿도 월드컵 창을 써서 768~1100px의 예전 화면이 없어졌다. 그 폭의 문장을 지우고 UC-WC-021(태블릿)을 더했다.
+# 없어진 화면만 보던 UC-WC-003-E5(My Picks 문구)는 지웠고 번호는 다시 쓰지 않는다. 바뀐 문장까지 같은 날 사용자가 모두 승인했다.
 
 - id: UC-WC-001
   title: 처음 방문자가 월드컵을 시작하면 설명 뒤 첫 대진을 본다
@@ -112,12 +112,6 @@
     - id: UC-WC-003-E4
       technique: motion
       case: reduced motion이면 공개 여부와 상관없이 0.6초에 다음 대진으로 넘어간다
-    - id: UC-WC-003-E5
-      technique: motion
-      case: 768~1100px의 My Picks 선택 피드백은 2.4초 뒤 평소 문구로 돌아간다(모바일과 1101px 이상은 My Picks가 없어 해당하지 않는다)
-      status: needs-review
-      open_questions:
-        - '2026-12-28 태블릿 창이 생기면서 My Picks와 이 문구가 있던 예전 화면이 모두 없어졌다. 볼 화면이 없으므로 이 엣지와 아래 motion의 2400ms 항목을 지우는 것을 제안한다. 사용자 승인이 필요하다'
     - id: UC-WC-003-E6
       technique: network
       case: 선택 요청이 500이면 선택 표시·진행 수 증가·다음 판이 생기지 않는다
@@ -144,11 +138,6 @@
     - target: 비율 공개 선택 뒤 다음 대진 전환
       property: delay
       expected: 700ms
-      tolerance: 100ms
-      source: ac:worldcup#3
-    - target: My Picks 선택 피드백 문구(768~1100px)
-      property: display-duration
-      expected: 2400ms
       tolerance: 100ms
       source: ac:worldcup#3
   open_questions: []
@@ -674,7 +663,7 @@
 
 - id: UC-WC-021
   title: 태블릿에서 월드컵과 내 기록을 쓴다
-  status: draft
+  status: approved
   kind: main
   sources:
     - figma: VB4hekcKLXEAyuFPu4zhVU#1445:31088
