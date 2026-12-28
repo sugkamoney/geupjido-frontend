@@ -152,6 +152,18 @@ describe('the one panel of a tablet', () => {
     },
   );
 
+  it.each(['랭킹', '내 기록'] as const)(
+    'gives the focus to the menu of the %s when the label went away',
+    async (name) => {
+      const { user } = start();
+      await user.click(menu(name));
+      await user.click(screen.getByText('지도 표지'));
+      screen.getByText('지도 표지').remove();
+      await user.click(button('권역 상세 닫기'));
+      expect(menu(name)).toHaveFocus();
+    },
+  );
+
   it('opens a panel in the place of a zone that stood alone', async () => {
     const { user } = start();
     await user.click(screen.getByText('지도 표지'));
@@ -228,4 +240,34 @@ describe('a window that becomes a tablet or stops being one', () => {
     expect(detail('반포')).toBeVisible();
     expect(button('권역 상세 닫기')).toHaveFocus();
   });
+
+  it('keeps the focus in the zone that covers my record', async () => {
+    const { view, user } = start();
+    await user.click(menu('내 기록'));
+    await user.click(screen.getByText('지도 표지'));
+    expect(covered('내 기록')).toBe(true);
+    view.resize(390, 844);
+    expect(panel('내 기록')).toBeNull();
+    expect(detail('지도 권역')).toBeVisible();
+    expect(button('권역 상세 닫기')).toHaveFocus();
+  });
+
+  it.each([
+    ['a phone', [1024, 768], [390, 844]],
+    ['a tablet', [390, 844], [1024, 768]],
+  ] as const)(
+    'leaves my record for its menu on the way to %s',
+    async (_name, [width, height], to) => {
+      const { view, user } = start(width, height);
+      await user.click(menu('내 기록'));
+      button('이어 하기').focus();
+      view.resize(to[0], to[1]);
+      expect(panel('내 기록')).toBeNull();
+      expect(menu('내 기록')).toHaveFocus();
+      // The way back does not open it again.
+      view.resize(width, height);
+      expect(panel('내 기록')).toBeNull();
+      expect(menu('내 기록')).toHaveFocus();
+    },
+  );
 });

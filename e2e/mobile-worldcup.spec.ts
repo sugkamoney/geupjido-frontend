@@ -251,8 +251,16 @@ for (const scenario of [
           )
           .map((node) => node.className || node.tagName),
       );
-    const last = page.locator('.wcm .wcw-button, .wcr-share').last();
-    await expectBox(page, '.wcm .wcw-button, .wcr-share', [16, 722, 358, 48]);
+    // Beside or above the way to the map: mobile-record.spec.ts.
+    const last = page.locator('.wcm .wcw-button').last();
+    await expectBox(page, sixty ? '.wcr-actions' : '.wcm .wcw-button', [
+      16,
+      null,
+      358,
+      null,
+    ]);
+    const foot = (await last.boundingBox())!;
+    expect(Math.round(foot.y + foot.height)).toBe(770);
     expect(await cut()).toEqual([]);
     if (sixty) {
       const places = await page
@@ -296,10 +304,7 @@ test('shares the result of sixty rounds from the sheet of the phone', async ({
   // The image is drawn before the press.
   await tab(page, '월드컵').tap();
   await passIntroduction(page);
-  await expectBox(page, '.wcm .wcw-button', [16, 722, 358, 48]);
-  await expect(page.getByRole('button', { name: '내 선택 지도' })).toHaveCount(
-    0,
-  );
+  await expectBox(page, '.wcm .wcw-button', [16, 722, 175, 48]);
   const last = () =>
     page.evaluate(() => (window as unknown as { shared: unknown[] }).shared);
   await expect(async () => {

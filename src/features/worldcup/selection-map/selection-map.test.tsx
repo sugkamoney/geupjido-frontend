@@ -416,6 +416,39 @@ it('starts at its title and returns there when the pressed record is gone', asyn
   await settle();
   expect(button(/^논현, 비교/)).toHaveFocus();
 });
+const follows = (first: Element, second: Element) =>
+  !!(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+const picture = () =>
+  screen.getByRole('group', { name: /^권역마다 지금까지 고른 비율/ });
+it('reads the rounds before the map in the window', async () => {
+  await show();
+  expect(follows(records(), picture())).toBe(true);
+  expect(follows(button('다음'), rows()[0]!)).toBe(true);
+});
+it('reads the map before the rounds on a phone, and the pages after them', async () => {
+  await show({ layout: 'stack', onContinue: vi.fn() });
+  const heading = screen.getByRole('heading', { name: '내 선택 지도' });
+  const order = [
+    heading,
+    picture(),
+    records(),
+    rows()[0]!,
+    button('다음'),
+    button('비교 계속하기'),
+  ];
+  order.slice(1).forEach((node, i) => {
+    expect(follows(order[i]!, node), `${i}`).toBe(true);
+  });
+});
+it('goes back only where there is something to go back to', async () => {
+  const onBack = vi.fn();
+  await show({ layout: 'stack', onBack });
+  await click('내 기록으로 돌아가기');
+  expect(onBack).toHaveBeenCalledOnce();
+  cleanup();
+  await show({ layout: 'stack' });
+  expect(screen.queryByRole('button', { name: /돌아가기/ })).toBeNull();
+});
 it('never answers a held key', async () => {
   await show();
   expect(

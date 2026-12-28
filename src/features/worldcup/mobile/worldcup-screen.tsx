@@ -1,10 +1,12 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useBackLayer } from '../../../components/app-shell/back-layer';
 import type { Zone } from '../../map-exploration/types';
 import { outsideOfDay } from '../flow';
 import { ShareButton } from '../results/share-button';
+import { SelectionMap } from '../selection-map/selection-map';
 import type { WorldcupSource } from '../source';
 import { Track } from '../track';
-import type { WorldcupPlay } from '../use-live-worldcup';
+import { DAILY_LIMIT, type WorldcupPlay } from '../use-live-worldcup';
 import { useFromTop, useHeadingFocus } from '../use-heading-focus';
 import { useTrackResults } from '../use-track-results';
 import { PlayMain, PlayStatus } from '../window/play-view';
@@ -27,16 +29,38 @@ export function WorldcupScreen({
   onClose: () => void;
 }) {
   const root = useRef<HTMLElement>(null);
+  const [mapOpen, setMapOpen] = useState(false);
+  /** The tab that closed the map, which keeps the focus. */
+  const pressed = useRef<HTMLElement>(null);
+  const closeMap = () => {
+    const active = document.activeElement as HTMLElement | null;
+    pressed.current =
+      active === document.body || root.current?.contains(active)
+        ? null
+        : active;
+    setMapOpen(false);
+  };
+  useBackLayer(mapOpen, closeMap);
   const { view, motion, cells, zoneName, picked, frame } = usePlayView(
     play,
     zone,
-    { waves: false },
+    { paused: mapOpen, waves: false },
   );
   const { done, phase } = view;
   const results = useTrackResults(source.api, done, view.date);
   useHeadingFocus(root, `${phase}:${view.match?.id}`);
   // Not between the matches, where the visitor scrolled to what is needed.
   useFromTop(view.end);
+  const wasMapOpen = useRef(false);
+  useEffect(() => {
+    // After the effects of the result that is back, which look for its title.
+    if (wasMapOpen.current && !mapOpen)
+      (
+        pressed.current ??
+        root.current?.querySelector<HTMLElement>('.wcr-actions > :last-child')
+      )?.focus({ preventScroll: true });
+    wasMapOpen.current = mapOpen;
+  }, [mapOpen]);
   return (
     <section
       ref={root}
@@ -44,36 +68,46 @@ export function WorldcupScreen({
       aria-labelledby="worldcup-title"
       {...frame}
     >
-      <div className="wcm-page">
-        <header className="wcm-head">
-          <strong>아파트 고르기</strong>
-          {done !== undefined && <span>{`${done} / 60판`}</span>}
-        </header>
-        {zoneName !== undefined ? (
-          <div className="wcm-box">
-            <SetCells cells={cells} picked={picked} />
-            <p>{outsideOfDay(zoneName)}</p>
-          </div>
-        ) : done !== undefined ? (
-          <div className="wcm-box">
-            <Track done={done} results={results} />
-          </div>
-        ) : (
-          // Keeps the place of a count that is still on its way.
-          phase === 'loading' && <div className="wcm-box" data-empty />
-        )}
-        <PlayMain
-          view={view}
-          motion={motion}
-          cells={cells}
-          zoneName={zoneName}
-          play={play}
+      {mapOpen ? (
+        <SelectionMap
+          layout="stack"
           source={source}
-          Card={MobileCard}
-          Share={ShareButton}
-          onClose={onClose}
+          onContinue={closeMap}
+          canContinue={view.phase !== 'limit' && (done ?? 0) < DAILY_LIMIT}
         />
-      </div>
+      ) : (
+        <div className="wcm-page">
+          <header className="wcm-head">
+            <strong>아파트 고르기</strong>
+            {done !== undefined && <span>{`${done} / 60판`}</span>}
+          </header>
+          {zoneName !== undefined ? (
+            <div className="wcm-box">
+              <SetCells cells={cells} picked={picked} />
+              <p>{outsideOfDay(zoneName)}</p>
+            </div>
+          ) : done !== undefined ? (
+            <div className="wcm-box">
+              <Track done={done} results={results} />
+            </div>
+          ) : (
+            // Keeps the place of a count that is still on its way.
+            phase === 'loading' && <div className="wcm-box" data-empty />
+          )}
+          <PlayMain
+            view={view}
+            motion={motion}
+            cells={cells}
+            zoneName={zoneName}
+            play={play}
+            source={source}
+            Card={MobileCard}
+            Share={ShareButton}
+            onMap={() => setMapOpen(true)}
+            onClose={onClose}
+          />
+        </div>
+      )}
       <PlayStatus view={view} play={play} />
     </section>
   );

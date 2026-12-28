@@ -3,7 +3,9 @@ import { setProgress } from '../helpers/control';
 import { AFTER_MIDNIGHT, BEFORE_MIDNIGHT, syncClock } from '../helpers/clock';
 import { uc } from '../helpers/uc';
 import {
+  close,
   expectRound,
+  isScreen,
   openGeneral,
   openGeneralSettled,
   openGeneralWithGame,
@@ -15,7 +17,7 @@ import {
 } from '../helpers/worldcup';
 import { passIntroduction } from '../../helpers/worldcup-ui';
 
-// 내 선택 지도(1101px 이상). 값은 서버 응답과 화면이 같은지 본다.
+// 내 선택 지도. 1101px 이상은 월드컵 창에서, 휴대폰은 내 기록 탭에서 연다. 값은 서버 응답과 화면이 같은지 본다.
 // 격리 백엔드의 가상 권역은 경계 파일에 없어 지도에 그려지지 않는다. 권역은 기록에서 눌러 연다.
 // 색과 지도 누르기는 fixture E2E와 단위 테스트가 본다.
 
@@ -33,12 +35,20 @@ type HistoryPage = {
 const HISTORY = '/api/v1/worldcup/selections/history';
 const MAP = '/api/v1/worldcup/selections/map';
 
-test.beforeEach(({ isMobile }) => {
-  test.skip(isMobile, '1101px 이상 새 창의 화면');
-});
-
-const mapButton = (page: Page) =>
-  page.getByRole('button', { name: '내 선택 지도', exact: true });
+const recordTab = (page: Page) =>
+  page.getByRole('button', { name: '내 기록', exact: true });
+/** 월드컵을 하다가 내 선택 지도를 연다. 휴대폰의 대진에는 버튼이 없어 내 기록 탭을 거친다. */
+async function openMap(page: Page) {
+  if (isScreen(page)) await recordTab(page).click();
+  await page
+    .getByRole('button', {
+      name: isScreen(page) ? '내 선택 지도 열기' : '내 선택 지도',
+      exact: true,
+    })
+    .click();
+}
+/** 지도와 기록이 함께 있는 화면. PC는 창 안, 휴대폰은 탭 안이다. */
+const mapScreen = (page: Page) => page.locator('.wcs');
 const records = (page: Page) => page.locator('.wcs-record');
 const title = (page: Page, name: string) =>
   page
@@ -77,7 +87,7 @@ test(
     await expectRound(page, game.matchups[1]);
     expect((await pick(page, 1)).ok()).toBe(true);
     await expectRound(page, game.matchups[2]);
-    await mapButton(page).click();
+    await openMap(page);
     await expect(title(page, '비교 기록 2')).toBeVisible();
     const [first, second] = game.matchups;
     await expectRecords(page, [
@@ -92,6 +102,11 @@ test(
         selectedComplexId: first.left.complexId,
       },
     ] as unknown as HistoryItem[]);
+    if (isScreen(page)) {
+      await page.getByRole('button', { name: '내 기록으로 돌아가기' }).click();
+      await expect(mapScreen(page)).toHaveCount(0);
+      await expect(page.getByText('2 / 60판')).toBeVisible();
+    }
     await page.getByRole('button', { name: '비교 계속하기' }).click();
     await expectRound(page, game.matchups[2]);
   },
@@ -105,13 +120,13 @@ test(
     expect(zone, 'canStart=true 권역이 시드에 있어야 함').toBeTruthy();
     await openGeneral(page, isMobile);
     await skipAndAdvance(page);
-    await page.getByRole('button', { name: '월드컵 닫기' }).click();
+    await close(page);
     await openZoneDetail(page, zone!.zoneName);
     await page.getByRole('button', { name: '이 권역 단지 비교하기' }).click();
     await passIntroduction(page);
     await waitForPlaySettled(page);
     expect((await pick(page, 0)).ok()).toBe(true);
-    await mapButton(page).click();
+    await openMap(page);
     await expect(title(page, '비교 기록 0')).toBeVisible();
     await expect(records(page)).toHaveCount(0);
   },
@@ -124,7 +139,7 @@ test(
     await page.goto('/');
     await setProgress(page, 10);
     await openGeneralSettled(page, isMobile);
-    await mapButton(page).click();
+    await openMap(page);
     await expect(title(page, '비교 기록 10')).toBeVisible();
     // 한 쪽이 모두 같은 권역 판일 수 있어 다른 권역 판이 있는 쪽까지 넘긴다.
     let opened: HistoryItem | undefined;
@@ -173,7 +188,7 @@ test(
     await setProgress(page, 3);
     await syncClock(page, AFTER_MIDNIGHT);
     await openGeneralSettled(page, isMobile);
-    await mapButton(page).click();
+    await openMap(page);
     await expect(title(page, '비교 기록 3')).toBeVisible();
     await expect(records(page)).toHaveCount(3);
     for (const record of await records(page).all())
@@ -201,6 +216,10 @@ test(
     await expect(
       page.getByRole('button', { name: '비교 계속하기' }),
     ).toHaveCount(0);
+    if (!isScreen(page)) return;
+    await page.goBack();
+    await expect(mapScreen(page)).toHaveCount(0);
+    await expect(page.locator('.wcr-card')).toBeVisible();
   },
 );
 
@@ -214,8 +233,8 @@ test(
     );
     await openGeneral(page, isMobile);
     expect((await pick(page, 0)).ok()).toBe(true);
-    await mapButton(page).click();
-    await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
+    await openMap(page);
+    await expect(mapScreen(page).getByRole('alert')).toBeVisible();
     await expect(records(page)).toHaveCount(1);
     await page.unroute(fail);
     let histories = 0;
@@ -225,9 +244,11 @@ test(
     const again = page.waitForResponse(
       (r) => new URL(r.url()).pathname === MAP,
     );
-    await page.getByRole('button', { name: '다시 시도', exact: true }).click();
+    await mapScreen(page)
+      .getByRole('button', { name: '다시 시도', exact: true })
+      .click();
     expect((await again).ok()).toBe(true);
-    await expect(page.getByRole('dialog').getByRole('alert')).toHaveCount(0);
+    await expect(mapScreen(page).getByRole('alert')).toHaveCount(0);
     await expect(records(page)).toHaveCount(1);
     expect(histories, '기록은 다시 읽지 않아야 함').toBe(0);
   },
