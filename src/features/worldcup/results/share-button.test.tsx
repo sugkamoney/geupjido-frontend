@@ -168,3 +168,26 @@ it('has both ways beside the description when the sheet fails', async () => {
   expect(button('이미지 저장')).toHaveFocus();
   expect(button('링크 복사')).toBeVisible();
 });
+it('keeps the focus on what shares when a large tablet turns', async () => {
+  sharing();
+  const view = stubViewport(1366, 1024);
+  render(
+    <>
+      <ShareLinks result={parseSixtyResult(sixtyRecord())} say={vi.fn()} />
+      <button>다른 버튼</button>
+    </>,
+  );
+  await settle();
+  button('링크 복사').focus();
+  view.resize(1024, 1366);
+  expect(button()).toHaveFocus();
+  view.resize(1366, 1024);
+  expect(button('이미지 저장')).toHaveFocus();
+  // It takes no focus that was not there.
+  button('다른 버튼').focus();
+  view.resize(1024, 1366);
+  expect(button('다른 버튼')).toHaveFocus();
+  button('다른 버튼').blur();
+  view.resize(1366, 1024);
+  expect(document.body).toHaveFocus();
+});

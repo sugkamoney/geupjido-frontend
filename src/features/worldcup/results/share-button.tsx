@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLayout } from '../../../components/app-shell/layout';
 import type { SixtyResult } from '../api/contracts';
 import { worldcupStartUrl } from '../start-link';
@@ -95,9 +95,27 @@ export function ShareLinks(props: {
   result: SixtyResult;
   say: (text: string) => void;
 }) {
-  return useLayout() === 'tablet' ? (
-    <ShareButton {...props} link />
-  ) : (
-    <ShareActions {...props} />
+  const tablet = useLayout() === 'tablet';
+  const root = useRef<HTMLDivElement>(null);
+  const focused = useRef(false);
+  // A large tablet is a desktop on its side, so turning it changes the buttons
+  // under the focus.
+  useLayoutEffect(() => {
+    if (focused.current && document.activeElement === document.body)
+      root.current!.querySelector('button')!.focus({ preventScroll: true });
+  }, [tablet]);
+  return (
+    <div
+      ref={root}
+      className="wcr-share-links"
+      onFocus={() => {
+        focused.current = true;
+      }}
+      onBlur={() => {
+        focused.current = false;
+      }}
+    >
+      {tablet ? <ShareButton {...props} link /> : <ShareActions {...props} />}
+    </div>
   );
 }

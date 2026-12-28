@@ -184,6 +184,10 @@
 .wcr-sixty .wcr-stats > :first-child .wcr-bar > b {
   background: var(--action-primary);
 }
+/* Only watches the focus of the buttons in it. */
+.wcr-share-links {
+  display: contents;
+}
 .wcr-share {
   position: absolute;
   top: 28px;

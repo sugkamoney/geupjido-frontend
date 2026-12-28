@@ -9,7 +9,7 @@ export function WindowDialog({
   onClose,
   children,
 }: {
-  /** What opened the window. The rail menu takes the focus when it is gone. */
+  /** What opened the window. A menu takes the focus when it is gone. */
   origin: HTMLElement | null;
   onClose: () => void;
   children: ReactNode;
@@ -24,13 +24,18 @@ export function WindowDialog({
     return () => {
       dialog.close();
       document.body.style.overflow = previous;
-      const target =
-        origin?.isConnected && origin.getClientRects().length
-          ? origin
-          : Array.from(
-              document.querySelectorAll<HTMLElement>('.shell-nav-item'),
-            ).find((item) => item.getClientRects().length);
-      target?.focus({ preventScroll: true });
+      if (origin?.isConnected && origin.getClientRects().length) {
+        origin.focus({ preventScroll: true });
+        return;
+      }
+      // The width of a phone takes the panel of `origin` away as well, and the
+      // shell has given the focus to its tab.
+      if (document.activeElement !== document.body) return;
+      const menus = Array.from(
+        document.querySelectorAll<HTMLElement>('.shell-nav-item'),
+      ).filter((item) => item.getClientRects().length);
+      const current = menus.find((item) => item.matches('[aria-current]'));
+      (current ?? menus[0])?.focus({ preventScroll: true });
     };
   }, [origin]);
   return (

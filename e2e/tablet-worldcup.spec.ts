@@ -623,3 +623,36 @@ test('the focus stays on the button in use when the tablet turns', async ({
     await expect(next).toBeFocused();
   }
 });
+
+test('the focus stays on what shares when a large tablet turns', async ({
+  page,
+}) => {
+  await withShareSheet(page);
+  const [upright, side] = [
+    { width: 1024, height: 1366 },
+    { width: 1366, height: 1024 },
+  ];
+  for (const open of [() => play(page, 'r60'), () => recordResult(page)]) {
+    await page.setViewportSize(upright);
+    await open();
+    await button(page, '공유하기').focus();
+    await page.setViewportSize(side);
+    await expect(button(page, '이미지 저장')).toBeFocused();
+    await button(page, '링크 복사').focus();
+    await page.setViewportSize(upright);
+    await expect(button(page, '공유하기')).toBeFocused();
+  }
+});
+
+test('the focus of a window goes to my record when the width becomes a phone', async ({
+  page,
+}) => {
+  for (const open of [recordResult, recordMap]) {
+    await page.setViewportSize(LANDSCAPE);
+    await open(page);
+    await button(page, '내 기록 창 닫기').focus();
+    await page.setViewportSize({ width: 700, height: 768 });
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(menu(page, '내 기록')).toBeFocused();
+  }
+});

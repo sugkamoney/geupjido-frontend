@@ -25,7 +25,7 @@
 - `flow.ts`: 오늘 판 수로 다음 화면(`endAfter`), 지나가는 알림(`toastAfter`), 진행판의 목표와 10칸(`railGoal`, `railCells`)을 정하는 순수 함수다.
 - `seen-results.ts`: 오늘 30판·60판 결과를 보았는지 `localStorage`에 한국 날짜로 남긴다. 저장이 막히면 페이지 메모리에만 남긴다. 날짜는 서버가 준 값을 쓴다. 실제 경로는 `browserSeen`을, 예시 경로는 페이지 메모리만 쓰는 `createPageSeen`을 `WorldcupSource.seen`으로 넘긴다. `createPageSeen`도 날짜별로 기억하므로 어제 결과를 본 것이 오늘 `60판 완료!`를 건너뛰게 하지 않는다. 그래서 예시 주소는 새로고침할 때마다 같은 화면에서 시작하고 실제 기록을 건드리지 않는다.
 - `results/`: 30판·60판 결과다. `use-result.ts`가 결과를 읽고 다시 시도하며, `result-frame.tsx`가 제목과 불러오는 중·실패를, `thirty-result.tsx`와 `sixty-result.tsx`가 카드를 그린다. 30판 결과의 문구와 값은 `thirty-shape.ts`가 정하고 진행 막대도 같이 쓴다. 카드는 응답만 받고 아무것도 계산하지 않는다(정수 반올림만 한다). 유형의 이름·설명·그림은 `personality.ts`에 있다.
-- `results/share-actions.tsx`, `results/share-button.tsx`, `results/share-image.ts`: [이미지 저장]·[링크 복사]와 [공유하기]다. 창의 60판 결과는 `ShareLinks`가 태블릿이면 글자 모양의 [공유하기] 하나, PC면 두 버튼을 고른다. 이미지는 Canvas 2D로 1080×1920을 그린다. 글꼴(800 포함)과 그림을 먼저 불러온 뒤 그리므로 글꼴이 늦어도 다른 글꼴로 저장되지 않는다.
+- `results/share-actions.tsx`, `results/share-button.tsx`, `results/share-image.ts`: [이미지 저장]·[링크 복사]와 [공유하기]다. 창의 60판 결과는 `ShareLinks`가 태블릿이면 글자 모양의 [공유하기] 하나, PC면 두 버튼을 고른다. 폭이 1280을 넘나들어 버튼이 바뀔 때 거기 있던 포커스는 새 첫 버튼으로 옮긴다. 이미지는 Canvas 2D로 1080×1920을 그린다. 글꼴(800 포함)과 그림을 먼저 불러온 뒤 그리므로 글꼴이 늦어도 다른 글꼴로 저장되지 않는다.
 - `selection-map/`: [내 선택 지도](#내-선택-지도)와 거기에 그릴 [권역 경계](#권역-경계-파일)다. `outlines.ts`가 경계 타입, 파일 불러오기, 누른 자리에서 가까운 권역 찾기(`nearestZone`)를, `build-outlines.ts`가 투영과 단순화를 맡는다.
 - `my-record/`: [내 기록](#내-기록) 패널과 거기서 여는 창이다. `record-panel.tsx`가 패널을, `labels.ts`가 날짜와 시각 문구를, `record-dialog.tsx`가 결과 창과 내 선택 지도 창을 맡고 크기는 `record-dialog.css`에 있다. `last-result.tsx`(마지막 60판 결과와 안내)와 `use-notice.ts`(잠깐 보이는 안내)는 창과 모바일 시트가 함께 쓴다.
 - `start-link.ts`: 시작 링크 `/?worldcup=start`를 만들고 읽고 지운다. `LiveMapPage`가 `/`와 `/map-exploration`에서 읽어 `ExplorationPage`에 넘기고, 월드컵이 실제로 열린 뒤 `replace`로 이 값만 지운다. 다른 쿼리와 hash는 적힌 그대로 둔다.
@@ -90,6 +90,7 @@
 
 - 요소가 달라지는 곳만 `usePortraitTablet()`(`layout.ts`)을 쓴다. 세로는 `ProgressRail` 대신 `ProgressTop`을, `SelectionMap`에 `tall`을 넘긴다. CSS는 `html[data-layout='tablet']`과 `max-width: 1023px`로 나눈다.
 - 진행 hook과 지도의 상태는 배치를 모르므로 돌려도 판, 결과, 보던 권역과 쪽이 남는다. 지도의 두 부분은 `key`로 순서만 바꿔 포커스도 남는다.
+- 모바일로 줄어 창을 연 버튼까지 사라지면 `WindowDialog`는 셸이나 새 화면이 이미 옮긴 포커스(내 기록 탭, 설명의 [다음])를 그대로 둔다. 아무도 받지 않았을 때만 지금 고른 메뉴로 보낸다.
 - 닫기 버튼은 터치 화면의 공통 규칙으로 44가 되므로, 태블릿에서는 시안의 32 자리를 가운데에 두고 넓힌다.
 - 검증: `e2e/tablet-worldcup.spec.ts`(자리·잘림·돌리기·공유·낮은 화면).
 
