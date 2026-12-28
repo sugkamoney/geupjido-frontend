@@ -100,6 +100,11 @@ function SixtyScreen({
   useEffect(() => {
     if (value) seen.mark('sixty', value.date);
   }, [value, seen]);
+  const toMap = onMap && (
+    <WindowButton tone="gray" onClick={onMap}>
+      내 선택 지도
+    </WindowButton>
+  );
   return (
     <ResultFrame
       title="내 급지 감각"
@@ -116,13 +121,15 @@ function SixtyScreen({
         <>
           {!Share && <ShareActions result={value} say={play.say} />}
           <SixtyResultCard result={value} />
-          {Share && <Share result={value} say={play.say} />}
         </>
       )}
-      {onMap && (
-        <WindowButton tone="gray" onClick={onMap}>
-          내 선택 지도
-        </WindowButton>
+      {Share ? (
+        <div className="wcr-actions">
+          {value && <Share result={value} say={play.say} />}
+          {toMap}
+        </div>
+      ) : (
+        toMap
       )}
     </ResultFrame>
   );
@@ -133,6 +140,7 @@ export function SixtyEnd({
   date,
   play,
   Share,
+  open = false,
   onMap,
 }: {
   source: WorldcupSource;
@@ -140,10 +148,14 @@ export function SixtyEnd({
   date: string;
   play: WorldcupPlay;
   Share?: ShareSlot;
+  /** Back from the map: past the celebration, even without the result. */
+  open?: boolean;
   /** Opens the selection map. */
   onMap?: () => void;
 }) {
-  const [opened, setOpened] = useState(() => source.seen.has('sixty', date));
+  const [opened, setOpened] = useState(
+    () => open || source.seen.has('sixty', date),
+  );
   return opened ? (
     <SixtyScreen source={source} play={play} Share={Share} onMap={onMap} />
   ) : (

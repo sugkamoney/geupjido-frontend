@@ -64,7 +64,13 @@ test('draws the tab bar of the design', async ({ page }) => {
   const nav = await box(page, '.shell-navigation');
   expect(nav).toEqual({ x: 0, y: 844 - 58, width: 390, height: 58 });
   const items = page.locator('.shell-nav-item');
-  await expect(items).toHaveText(['지도', '월드컵', '랭킹', '리포트']);
+  await expect(items).toHaveText([
+    '지도',
+    '월드컵',
+    '랭킹',
+    '리포트',
+    '내 기록',
+  ]);
   for (const item of await items.all()) {
     const { width, height } = (await item.boundingBox())!;
     expect([width, height]).toEqual([52, 54]);
@@ -146,12 +152,15 @@ test('widens the same screens when the phone is turned', async ({ page }) => {
 
   await page.setViewportSize(LANDSCAPE);
   await expect(page.locator('html')).toHaveAttribute('data-layout', 'mobile');
-  expect(await box(page, '.shell-navigation')).toEqual({
-    x: 0,
-    y: 360 - 58,
-    width: 863,
-    height: 58,
-  });
+  // The shell takes its height from an event that comes after the width.
+  await expect
+    .poll(() => box(page, '.shell-navigation'))
+    .toEqual({
+      x: 0,
+      y: 360 - 58,
+      width: 863,
+      height: 58,
+    });
   await expect(tab(page, '랭킹')).toHaveAttribute('aria-current', 'page');
   await expect(sheet(page)).toBeVisible();
   const close = page.getByRole('button', { name: '권역 상세 닫기' });
@@ -228,6 +237,16 @@ test('keeps clear of the notch and the home indicator', async ({
   await inside('.weekly-report__title');
   await inside('.weekly-report__nav');
   await inside('.weekly-report__row >> nth=0');
+  await tab(page, '내 기록').tap();
+  await inside('.record-stats');
+  await page.getByRole('button', { name: /^60판 결과/ }).tap();
+  await inside('.wcm-sheet .wcr-card');
+  await inside('.wcm-sheet > .ui-close');
+  await page.getByRole('button', { name: '60판 결과 닫기' }).tap();
+  await page.getByRole('button', { name: '내 선택 지도 열기' }).tap();
+  await inside('.wcs-back');
+  await inside('.wcs-map');
+  await inside('.wcs-record');
 });
 
 test('leaves the page, not the worldcup of a shared link, on back', async ({

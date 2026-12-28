@@ -4,11 +4,12 @@ import {
   RecordDialog,
   type RecordView,
 } from '../worldcup/my-record/record-dialog';
+import { RecordScreen } from '../worldcup/mobile/record-screens';
 import { RecordPanel } from '../worldcup/my-record/record-panel';
 import type { Choice, Match, WorldcupSource } from '../worldcup/source';
 import {
   currentWorldcupSurface,
-  useWorldcupWindow,
+  useWorldcupSurface,
 } from '../worldcup/use-media';
 import { WorldcupDialog } from '../worldcup/worldcup-dialog';
 import type { Zone, ZoneDetail } from './types';
@@ -75,15 +76,29 @@ export function useWorldcupHost({
     setWorldcup(null);
     setRevision((n) => n + 1);
   };
-  // The windows of my record need the desktop width.
-  const hasRecord = useWorldcupWindow();
+  /** A tab on a phone and a panel on a desktop; the tablet has none yet. */
+  const surface = useWorldcupSurface();
   const [recordWindow, setRecordWindow] = useState<{
     view: RecordView;
     origin: HTMLElement;
   } | null>(null);
   // Growing the browser again must not bring the window back.
-  if (recordWindow && !hasRecord) setRecordWindow(null);
-  const record: AppShellProps['record'] = ({ onClose }) => (
+  if (recordWindow && surface !== 'window') setRecordWindow(null);
+  const note = live ? undefined : source.label;
+  const onGone = () => {
+    setRecordWindow(null);
+    setRevision((n) => n + 1);
+  };
+  const screen: AppShellProps['record'] = () => (
+    <RecordScreen
+      source={source}
+      revision={revision}
+      note={note}
+      onContinue={(origin) => open(origin)}
+      onGone={onGone}
+    />
+  );
+  const panel: AppShellProps['record'] = ({ onClose }) => (
     <RecordPanel
       api={source.api}
       revision={revision}
@@ -96,7 +111,7 @@ export function useWorldcupHost({
   return {
     open,
     worldcupTab: { open: !!worldcup, onClose: close },
-    record: hasRecord ? record : undefined,
+    record: { screen, window: panel, legacy: undefined }[surface],
     revision,
     screens: (
       <>
@@ -108,7 +123,7 @@ export function useWorldcupHost({
         {worldcup && (
           <WorldcupDialog
             source={source}
-            screenNote={live ? undefined : source.label}
+            screenNote={note}
             revision={revision}
             onRefresh={() => setRevision((n) => n + 1)}
             zone={worldcup.zone}
@@ -126,13 +141,10 @@ export function useWorldcupHost({
           <RecordDialog
             view={recordWindow.view}
             source={source}
-            note={live ? undefined : source.label}
+            note={note}
             origin={recordWindow.origin}
             onClose={() => setRecordWindow(null)}
-            onGone={() => {
-              setRecordWindow(null);
-              setRevision((n) => n + 1);
-            }}
+            onGone={onGone}
           />
         )}
       </>

@@ -321,11 +321,25 @@ describe('the report of the mobile shell', () => {
     await user.click(button('권역 상세 닫기'));
     expect(tab('리포트')).toHaveFocus();
   });
+});
 
-  it('keeps my record off the tab bar', async () => {
-    start({ report: reportSlot(), record: () => <p>기록</p> });
-    expect(screen.queryByRole('button', { name: '내 기록' })).toBeNull();
-  });
+it('has my record as the last tab, one at a time with the lists', async () => {
+  const sessions: RailPanelContext[] = [];
+  const { user } = start({ sessions, record: () => <p>기록</p> });
+  expect(
+    within(screen.getByRole('navigation', { name: '주 메뉴' }))
+      .getAllByRole('button')
+      .at(-1),
+  ).toBe(tab('내 기록'));
+  await user.click(tab('랭킹'));
+  await user.click(tab('내 기록'));
+  expect(ranking()).toBeNull();
+  expect(sessions[0]!.signal.aborted).toBe(true);
+  expect(screen.getByText('기록')).toBeVisible();
+  expect(tab('내 기록')).toHaveAttribute('aria-current', 'page');
+  expect(isInert(screen.getByText('지도 표지'))).toBe(true);
+  await user.click(tab('지도'));
+  expect(screen.queryByText('기록')).toBeNull();
 });
 
 it('closes the search before the sheet under it', async () => {

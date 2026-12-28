@@ -9,9 +9,6 @@ import type { SelectionBand, ZoneSelection } from '../api/contracts';
 import { nearestZone, type ZoneOutlines } from './outlines';
 
 export type MapZone = { id: string; name: string };
-/** The box of the map in 0.1px, the unit of the outline file. */
-const WIDTH = 4840;
-const HEIGHT = 3400;
 /** How far a click may miss a compared zone: half of them are under 10px. */
 const REACH_PX = 12;
 const LEGEND: [mark: SelectionBand | 'OPEN', label: string][] = [
@@ -65,20 +62,20 @@ export function ZoneMap({
     selected?.id,
     compared[0],
   ].find((id) => id !== undefined && compared.includes(id));
-  const left = (outlines.width - WIDTH) / 2;
-  const top = (outlines.height - HEIGHT) / 2;
+  const { width, height } = outlines;
   const hitAt = (event: MouseEvent) => {
     // A click has whole pixels, too coarse to look for zones of 4px again.
     const under = (event.target as SVGElement).dataset.zone;
     if (under !== undefined && compared.includes(under)) return under;
     const box = svg.current!.getBoundingClientRect();
-    const scale = box.width / WIDTH;
+    // The drawing fits its box and stands in the middle of it.
+    const scale = Math.min(box.width / width, box.height / height);
     return nearestZone(
       outlines,
       compared,
       [
-        (event.clientX - box.left) / scale + left,
-        (event.clientY - box.top) / scale + top,
+        (event.clientX - box.left - box.width / 2) / scale + width / 2,
+        (event.clientY - box.top - box.height / 2) / scale + height / 2,
       ],
       REACH_PX / scale,
     );
@@ -150,7 +147,7 @@ export function ZoneMap({
       <div className="wcs-map" title={hover?.title} data-hit={!!hover?.hit}>
         <svg
           ref={svg}
-          viewBox={`${left} ${top} ${WIDTH} ${HEIGHT}`}
+          viewBox={`0 0 ${width} ${height}`}
           role="group"
           aria-label="권역마다 지금까지 고른 비율을 칠한 지도"
           onClick={(event) => {

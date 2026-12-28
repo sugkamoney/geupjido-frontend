@@ -371,6 +371,174 @@
     background: var(--action-primary-hover);
   }
 }
+
+/* The screen of a phone (Figma 1364:9522): the map, then the rounds. What is
+   placed by hand above flows here. */
+.wcs[data-layout='stack'] {
+  display: flex;
+  flex-direction: column;
+  padding: calc(16px + env(safe-area-inset-top, 0px))
+    calc(16px + env(safe-area-inset-right, 0px)) 16px
+    calc(16px + env(safe-area-inset-left, 0px));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  /* selection-map.tsx keeps the place itself. */
+  overflow-anchor: none;
+  background: var(--bg-surface);
+}
+.wcs[data-layout='stack'] > * {
+  flex-shrink: 0;
+}
+[data-layout='stack'] > h2,
+[data-layout='stack'] > .wcs-sub,
+[data-layout='stack'] > .wcs-map,
+[data-layout='stack'] > .wcs-legend,
+[data-layout='stack'] > .wcs-history,
+[data-layout='stack'] .wcs-head,
+[data-layout='stack'] .wcs-pages,
+[data-layout='stack'] .wcs-page,
+[data-layout='stack'] .wcs-empty,
+[data-layout='stack'] .wcs-message,
+[data-layout='stack'] .wcs-continue {
+  position: relative;
+  inset: auto;
+  width: auto;
+}
+.wcs[data-layout='stack'] > h2 {
+  font: var(--type-title-20-bold);
+}
+.wcs-back {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  left: calc(2px + env(safe-area-inset-left, 0px));
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.wcs-back:focus-visible {
+  outline: 2px solid var(--control-focus);
+  outline-offset: -4px;
+}
+.wcs[data-layout='stack'] > .wcs-back + h2 {
+  margin-left: 28px;
+}
+.wcs[data-layout='stack'] > .wcs-sub {
+  min-height: 40px;
+  margin-top: 4px;
+  font: var(--type-body-13-medium);
+  white-space: normal;
+}
+[data-layout='stack'] > .wcs-map {
+  height: 260px;
+  margin-top: 8px;
+}
+/* Over the lower left corner of the map. */
+[data-layout='stack'] > .wcs-bubble {
+  top: calc(328px + env(safe-area-inset-top, 0px));
+  left: calc(16px + env(safe-area-inset-left, 0px));
+}
+.wcs[data-layout='stack'] > .wcs-legend {
+  margin-top: 16px;
+}
+[data-layout='stack'] > .wcs-history {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  margin-top: 24px;
+  background: none;
+}
+[data-layout='stack'] .wcs-head {
+  display: block;
+  max-width: none;
+  white-space: normal;
+}
+.wcs[data-layout='stack'] .wcs-head > p {
+  margin-top: 4px;
+  color: var(--text-secondary);
+}
+[data-layout='stack'] .wcs-all {
+  top: -6px;
+  right: -8px;
+}
+[data-layout='stack'] .wcs-all::before {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+[data-layout='stack'] .wcs-page {
+  margin-top: 12px;
+}
+[data-layout='stack'] .wcs-records {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-layout='stack'] .wcs-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr);
+  gap: 11px 3px;
+  width: 100%;
+  height: auto;
+  min-height: 108px;
+  padding: 15px 16px 0;
+  background: var(--bg-subtle);
+}
+[data-layout='stack'] .wcs-candidate {
+  position: static;
+  width: auto;
+}
+[data-layout='stack'] .wcs-name {
+  align-items: flex-start;
+}
+[data-layout='stack'] .wcs-name > svg {
+  height: 22px;
+}
+[data-layout='stack'] .wcs-name > b,
+[data-layout='stack'] .wcs-candidate > small {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+[data-layout='stack'] .wcs-versus {
+  position: static;
+  padding-top: 13px;
+}
+[data-layout='stack'] .wcs-day {
+  position: static;
+  grid-column: 1 / -1;
+  align-self: end;
+}
+[data-layout='stack'] .wcs-pages {
+  justify-content: center;
+  gap: 4px;
+  margin-top: 12px;
+}
+[data-layout='stack'] .wcs-pages > span {
+  width: 76px;
+}
+[data-layout='stack'] .wcs-pages > button {
+  width: 44px;
+  height: 44px;
+}
+.wcs[data-layout='stack'] .wcs-empty {
+  margin: 60px 0;
+}
+[data-layout='stack'] .wcs-message {
+  height: 260px;
+}
+[data-layout='stack'] > .wcs-message-map {
+  height: 360px;
+}
+[data-layout='stack'] .wcs-continue {
+  height: 48px;
+  margin-top: auto;
+  font: var(--type-body-15-semibold);
+}
+[data-layout='stack'] .wcs-pages + .wcs-continue {
+  margin-top: 12px;
+}
 @media (prefers-reduced-motion: reduce) {
   .wcs * {
     transition: none !important;

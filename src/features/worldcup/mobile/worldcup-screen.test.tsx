@@ -4,10 +4,14 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { closeTopLayer } from '../../../components/app-shell/back-layer';
+import { stubViewport } from '../../../test/viewport';
 import { fixtures } from '../../map-exploration/fixtures';
 import { match, play } from '../play-test-data';
+import { createPageSeen } from '../seen-results';
 import { createFixtureWorldcupSource, fixtureWorldcupSource } from '../source';
 import type { WorldcupPlay } from '../use-live-worldcup';
 import { WorldcupScreen } from './worldcup-screen';
@@ -64,7 +68,7 @@ it('drops the count and the track when the rounds are unknown', () => {
   expect(screen.queryByText(/60판$/)).toBeNull();
   expect(left()).toBeVisible();
 });
-it('has no close button, no picks board and no way to a missing map', () => {
+it('has no close button, no picks board and no way to the map of picks', () => {
   show(play({}));
   expect(screen.queryByRole('button', { name: /닫기/ })).toBeNull();
   expect(screen.queryByText(/담긴|오늘 일반 월드컵/)).toBeNull();
@@ -295,5 +299,79 @@ it('shares the result of sixty rounds after its card', async () => {
     Node.DOCUMENT_POSITION_FOLLOWING,
   );
   expect(screen.queryByRole('button', { name: '이미지 저장' })).toBeNull();
-  expect(screen.queryByRole('button', { name: '내 선택 지도' })).toBeNull();
+  expect(
+    button('공유하기').compareDocumentPosition(button('내 선택 지도')),
+  ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+describe('the selection map after sixty rounds', () => {
+  const map = () => screen.queryByRole('heading', { name: '내 선택 지도' });
+  const result = () => screen.queryByRole('heading', { name: '내 급지 감각' });
+  beforeEach(() => {
+    stubViewport(390, 844);
+  });
+  // The layers of the browser history settle after a test.
+  afterEach(async () => {
+    cleanup();
+    await act(() => new Promise<void>((done) => setTimeout(done, 30)));
+  });
+  async function open() {
+    show(
+      play({ done: 60, phase: 'end', end: 'sixty', date: '2026-11-20' }),
+      false,
+      createFixtureWorldcupSource('r60'),
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: '내 선택 지도' }),
+    );
+    expect(map()).toBeVisible();
+    expect(result()).toBeNull();
+    await act(async () => {});
+  }
+  it('waits for tomorrow and has no button to go back', async () => {
+    await open();
+    expect(button('내일 다시 할 수 있어요')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /돌아가기|닫기/ })).toBeNull();
+  });
+  it('returns to the result with the back button of the phone', async () => {
+    await open();
+    history.back();
+    await waitFor(() => expect(result()).toBeVisible());
+    expect(map()).toBeNull();
+    expect(button('내 선택 지도')).toHaveFocus();
+  });
+  it.each([
+    ['still on its way', () => new Promise<never>(() => {})],
+    ['not to be had', () => Promise.reject(new Error('offline'))],
+  ])('returns to a result that is %s', async (_, result60) => {
+    const source = createFixtureWorldcupSource('r60');
+    // The celebration comes first for a visitor without the result.
+    source.seen = createPageSeen();
+    source.api.result60 = result60;
+    show(
+      play({ done: 60, phase: 'end', end: 'sixty', date: '2026-11-20' }),
+      false,
+      source,
+    );
+    fireEvent.click(button('내 급지 감각 보기'));
+    await act(async () => {});
+    fireEvent.click(button('내 선택 지도'));
+    await act(async () => {});
+    history.back();
+    await waitFor(() => expect(map()).toBeNull());
+    expect(result()).toBeVisible();
+    expect(button('내 선택 지도')).toHaveFocus();
+  });
+  it('returns to the result when its tab is pressed again', async () => {
+    await open();
+    // The tab is outside the screen, and a visitor who pressed it stays there.
+    const tab = document.body.appendChild(document.createElement('button'));
+    tab.getClientRects = () => [{}] as unknown as DOMRectList;
+    tab.focus();
+    act(() => void closeTopLayer());
+    expect(result()).toBeVisible();
+    expect(map()).toBeNull();
+    await act(async () => {});
+    expect(tab).toHaveFocus();
+    tab.remove();
+  });
 });

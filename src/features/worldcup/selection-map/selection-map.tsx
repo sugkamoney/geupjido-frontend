@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Button, useDelayedFlag } from '../../../components/ui';
 import type { HistoryPage } from '../api/contracts';
 import { companionParticle } from '../model';
@@ -96,16 +102,74 @@ function Failed({ text, onRetry }: { text: string; onRetry: () => void }) {
   );
 }
 /**
- * Every pick so far: the rounds on the left, the zones on the right. It fills
- * the window it is in and reads both halves itself.
+ * Keeps what the visitor looks at in its place while the list under it changes.
+ * `zone` and `page` are the ones on screen.
+ */
+function useSteadyScroll(
+  active: boolean,
+  zone: string | undefined,
+  page: HistoryPage | undefined,
+) {
+  const root = useRef<HTMLDivElement>(null);
+  /** Where the visitor scrolled to, which a shorter list would change. */
+  const at = useRef(0);
+  const kept = useRef<{ zone?: string; width: number; height: number }>({
+    width: 0,
+    height: 0,
+  });
+  useLayoutEffect(() => {
+    const scroller = root.current;
+    const rounds = scroller?.querySelector<HTMLElement>('.wcs-history');
+    if (!active || !scroller || !rounds) return;
+    // The page turns stay under the tallest page of this list so far.
+    const list = rounds.querySelector<HTMLElement>('.wcs-page');
+    const same = kept.current.zone === zone;
+    if (list) {
+      list.style.minHeight = '';
+      const width = list.offsetWidth;
+      const tallest =
+        same && kept.current.width === width ? kept.current.height : 0;
+      const height = Math.max(tallest, list.offsetHeight);
+      list.style.minHeight = `${height}px`;
+      kept.current = { zone, width, height };
+    } else if (!same) kept.current = { zone, width: 0, height: 0 };
+    const margin = parseFloat(getComputedStyle(scroller).paddingTop) || 0;
+    const title =
+      rounds.getBoundingClientRect().top -
+      scroller.getBoundingClientRect().top +
+      scroller.scrollTop -
+      margin;
+    // The records of another zone start at their title.
+    const target = same ? at.current : Math.min(at.current, title);
+    rounds.style.minHeight = '';
+    const missing = target + scroller.clientHeight - scroller.scrollHeight;
+    if (missing > 0)
+      rounds.style.minHeight = `${rounds.offsetHeight + missing}px`;
+    scroller.scrollTop = target;
+    at.current = target;
+  }, [active, zone, page]);
+  const onScroll = () => {
+    at.current = root.current!.scrollTop;
+  };
+  return { root, onScroll };
+}
+/**
+ * Every pick so far, as rounds and as zones. It fills what it is in and reads
+ * both halves itself. `split` has the rounds on the left and the map on the
+ * right; `stack` has the map first and scrolls down to the rounds.
  */
 export function SelectionMap({
   source,
+  layout = 'split',
+  onBack,
   onContinue,
   canContinue,
   revision,
 }: {
   source: WorldcupSource;
+  layout?: 'split' | 'stack';
+  /** Returns to my record. Without it there is no button. */
+  onBack?: () => void;
   /** Goes back to the play. Without it there is no button. */
   onContinue?: () => void;
   /** False when today has no rounds left. */
@@ -113,13 +177,14 @@ export function SelectionMap({
   /** A new value reads the picks again behind the zone and page on screen. */
   revision?: string;
 }) {
-  const root = useRef<HTMLDivElement>(null);
   const map = useMap(source, revision);
   const { request, ask, shown, loading } = useHistory(source.api, revision);
   const slowRecords = useDelayedFlag(loading);
   const slowMap = useDelayedFlag(map.loading);
   const zone = shown?.request.zone;
   const page = shown?.page;
+  const stack = layout === 'stack';
+  const { root, onScroll } = useSteadyScroll(stack, zone?.id, page);
   useHeadingFocus(
     root,
     [
@@ -143,87 +208,104 @@ export function SelectionMap({
   const total =
     zone &&
     map.selections?.find((item) => item.zoneId === zone.id)?.comparisonCount;
+  const pages = !!page?.totalCount && (
+    <div className="wcs-pages">
+      <Turn
+        label="이전"
+        path="M12.5 4.5L7 10L12.5 15.5"
+        stopped={page.page <= 1}
+        onClick={() => turn(-1)}
+      />
+      <span>{`${page.page} / ${page.totalPages}`}</span>
+      <Turn
+        label="다음"
+        path="M7.5 4.5L13 10L7.5 15.5"
+        stopped={page.page >= page.totalPages}
+        onClick={() => turn(1)}
+      />
+    </div>
+  );
+  const rounds = (
+    <section className="wcs-history" aria-label="비교 기록">
+      <div className="wcs-head" aria-live="polite">
+        <h3>
+          {zone ? `${zone.name} 기록` : '비교 기록'}
+          {page && ' '}
+          {page && <span>{total ?? page.totalCount}</span>}
+        </h3>
+        <p>
+          {zone
+            ? `${zone.name}${companionParticle(zone.name)} 다른 권역을 비교한 판만 보여요`
+            : '최근 100판까지 보여요'}
+        </p>
+      </div>
+      {zone && (
+        <button
+          type="button"
+          className="wcs-all"
+          onClick={() => ask({ page: 1 })}
+        >
+          전체 기록 보기
+        </button>
+      )}
+      {!stack && pages}
+      {page?.totalCount ? (
+        <div className="wcs-page" data-slow={slowRecords} aria-busy={loading}>
+          <RecordList items={page.items} zoneId={zone?.id} onOpen={open} />
+        </div>
+      ) : page ? (
+        <p className="wcs-empty">
+          {zone
+            ? '다른 권역 단지와 비교하면 여기에 쌓여요'
+            : '월드컵에서 단지를 고르면 여기에 쌓여요'}
+        </p>
+      ) : (
+        <div className="wcs-message">
+          {loading ? (
+            <p role="status">{slowRecords && '기록을 불러오고 있어요.'}</p>
+          ) : (
+            <Failed
+              text="기록을 불러오지 못했어요."
+              onRetry={() => ask({ ...request })}
+            />
+          )}
+        </div>
+      )}
+      {stack && pages}
+      {onContinue && (
+        <button
+          type="button"
+          className="wcs-continue"
+          disabled={!canContinue}
+          onClick={onContinue}
+        >
+          {canContinue ? '비교 계속하기' : '내일 다시 할 수 있어요'}
+        </button>
+      )}
+    </section>
+  );
   return (
     <div
       ref={root}
       className="wcs"
+      data-layout={layout}
+      onScroll={stack ? onScroll : undefined}
       onKeyDown={(event) => {
         if (event.repeat && (event.key === 'Enter' || event.key === ' '))
           event.preventDefault();
       }}
     >
-      <section className="wcs-history" aria-label="비교 기록">
-        <div className="wcs-head" aria-live="polite">
-          <h3>
-            {zone ? `${zone.name} 기록` : '비교 기록'}
-            {page && ' '}
-            {page && <span>{total ?? page.totalCount}</span>}
-          </h3>
-          <p>
-            {zone
-              ? `${zone.name}${companionParticle(zone.name)} 다른 권역을 비교한 판만 보여요`
-              : '최근 100판까지 보여요'}
-          </p>
-        </div>
-        {zone && (
-          <button
-            type="button"
-            className="wcs-all"
-            onClick={() => ask({ page: 1 })}
-          >
-            전체 기록 보기
-          </button>
-        )}
-        {!!page?.totalCount && (
-          <div className="wcs-pages">
-            <Turn
-              label="이전"
-              path="M12.5 4.5L7 10L12.5 15.5"
-              stopped={page.page <= 1}
-              onClick={() => turn(-1)}
-            />
-            <span>{`${page.page} / ${page.totalPages}`}</span>
-            <Turn
-              label="다음"
-              path="M7.5 4.5L13 10L7.5 15.5"
-              stopped={page.page >= page.totalPages}
-              onClick={() => turn(1)}
-            />
-          </div>
-        )}
-        {page?.totalCount ? (
-          <div className="wcs-page" data-slow={slowRecords} aria-busy={loading}>
-            <RecordList items={page.items} zoneId={zone?.id} onOpen={open} />
-          </div>
-        ) : page ? (
-          <p className="wcs-empty">
-            {zone
-              ? '다른 권역 단지와 비교하면 여기에 쌓여요'
-              : '월드컵에서 단지를 고르면 여기에 쌓여요'}
-          </p>
-        ) : (
-          <div className="wcs-message">
-            {loading ? (
-              <p role="status">{slowRecords && '기록을 불러오고 있어요.'}</p>
-            ) : (
-              <Failed
-                text="기록을 불러오지 못했어요."
-                onRetry={() => ask({ ...request })}
-              />
-            )}
-          </div>
-        )}
-        {onContinue && (
-          <button
-            type="button"
-            className="wcs-continue"
-            disabled={!canContinue}
-            onClick={onContinue}
-          >
-            {canContinue ? '비교 계속하기' : '내일 다시 할 수 있어요'}
-          </button>
-        )}
-      </section>
+      {!stack && rounds}
+      {onBack && (
+        <button
+          type="button"
+          className="wcs-back"
+          aria-label="내 기록으로 돌아가기"
+          onClick={onBack}
+        >
+          <img src="/assets/icons/back.svg" width={24} height={24} alt="" />
+        </button>
+      )}
       <h2 id="worldcup-title" tabIndex={-1}>
         내 선택 지도
       </h2>
@@ -243,6 +325,7 @@ export function SelectionMap({
           )}
         </div>
       )}
+      {stack && rounds}
     </div>
   );
 }

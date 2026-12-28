@@ -195,3 +195,25 @@
     background: var(--bg-pressed);
   }
 }
+/* The screen of a tab, 844 high in Figma (1364:9862). */
+html[data-layout='mobile'] .shell-record {
+  inset: 0 0 var(--shell-tab-bar);
+  z-index: 35;
+  width: 100%;
+  border: 0;
+  overflow: hidden;
+}
+.record-screen {
+  position: relative;
+  height: 100%;
+}
+.record-page {
+  height: 100%;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.record-page > .record-panel {
+  padding: calc(16px + env(safe-area-inset-top, 0px))
+    calc(20px + env(safe-area-inset-right, 0px)) 24px
+    calc(20px + env(safe-area-inset-left, 0px));
+}

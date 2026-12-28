@@ -30,6 +30,7 @@ export function PlayMain({
   Card,
   Share,
   onClose,
+  resultOpen,
   onMap,
 }: PlayView & {
   play: WorldcupPlay;
@@ -37,6 +38,8 @@ export function PlayMain({
   Card?: ComponentType<CardProps>;
   Share?: ShareSlot;
   onClose: () => void;
+  /** Back from the map, which only an opened result of sixty rounds leads to. */
+  resultOpen?: boolean;
   /** Opens the selection map. Without it the result has no way there. */
   onMap?: () => void;
 }) {
@@ -63,6 +66,7 @@ export function PlayMain({
         date={view.date!}
         play={play}
         Share={Share}
+        open={resultOpen}
         onMap={onMap}
       />
     );

@@ -22,7 +22,7 @@
 }
 /* In the margin above the design, so that an example is laid out like the
    live screen, which has no line. */
-.wcm > .worldcup-fixture-note {
+:is(.wcm, .record-screen) > .worldcup-fixture-note {
   position: absolute;
   z-index: 1;
   inset: env(safe-area-inset-top, 0px) 0 auto;
@@ -559,11 +559,11 @@
   margin-top: auto;
 }
 
-/* The results. */
-.wcm .wcr-sub > strong {
+/* The results, in the tab of the worldcup and in the sheet of my record. */
+:is(.wcm, .wcm-sheet) .wcr-sub > strong {
   display: block;
 }
-.wcm .wcr-card {
+:is(.wcm, .wcm-sheet) .wcr-card {
   position: static;
   width: auto;
   height: auto;
@@ -571,84 +571,84 @@
   padding: 20px;
   overflow: visible;
 }
-.wcm .wcr-card > h3,
-.wcm .wcr-card > p {
+:is(.wcm, .wcm-sheet) .wcr-card > h3,
+:is(.wcm, .wcm-sheet) .wcr-card > p {
   position: static;
   font: var(--type-title-20-bold);
   white-space: pre-line;
 }
-.wcm .wcr-card > p {
+:is(.wcm, .wcm-sheet) .wcr-card > p {
   font: var(--type-body-13-medium);
 }
-.wcm .wcr-house {
+:is(.wcm, .wcm-sheet) .wcr-house {
   position: relative;
   inset: auto;
   width: 132px;
   height: 155px;
 }
-.wcm .wcr-house > img {
+:is(.wcm, .wcm-sheet) .wcr-house > img {
   width: 100%;
   height: 100%;
 }
-.wcm .wcr-house > :not(img) {
+:is(.wcm, .wcm-sheet) .wcr-house > :not(img) {
   top: 58px;
 }
-.wcm .wcr-house > strong {
+:is(.wcm, .wcm-sheet) .wcr-house > strong {
   top: 78px;
 }
-.wcm .wcr-stats {
+:is(.wcm, .wcm-sheet) .wcr-stats {
   position: relative;
   inset: auto;
   width: auto;
 }
-.wcm .wcr-thirty > p {
+:is(.wcm, .wcm-sheet) .wcr-thirty > p {
   margin-top: 8px;
 }
-.wcm .wcr-thirty > .wcr-house {
+:is(.wcm, .wcm-sheet) .wcr-thirty > .wcr-house {
   margin: 12px auto 0;
 }
-.wcm .wcr-sixty {
+:is(.wcm, .wcm-sheet) .wcr-sixty {
   display: grid;
   grid-template-columns: 1fr auto;
   column-gap: 12px;
 }
-.wcm .wcr-tag {
+:is(.wcm, .wcm-sheet) .wcr-tag {
   position: static;
   align-self: end;
   justify-self: start;
 }
-.wcm .wcr-sixty > h3 {
+:is(.wcm, .wcm-sheet) .wcr-sixty > h3 {
   grid-column: 1;
   margin-top: 8px;
 }
-.wcm .wcr-sixty[data-typed='true'] > h3 {
+:is(.wcm, .wcm-sheet) .wcr-sixty[data-typed='true'] > h3 {
   font: var(--type-title-26-bold);
 }
-.wcm .wcr-sixty[data-typed='false'] > h3 {
+:is(.wcm, .wcm-sheet) .wcr-sixty[data-typed='false'] > h3 {
   grid-row: 1 / 3;
   align-self: center;
   margin-top: 0;
 }
-.wcm .wcr-art,
-.wcm .wcr-sixty > .wcr-house {
+:is(.wcm, .wcm-sheet) .wcr-art,
+:is(.wcm, .wcm-sheet) .wcr-sixty > .wcr-house {
   position: relative;
   inset: auto;
   grid-area: 1 / 2 / 3;
   width: 96px;
   height: 83px;
 }
-.wcm .wcr-sixty > .wcr-house {
+:is(.wcm, .wcm-sheet) .wcr-sixty > .wcr-house {
   width: 70px;
 }
-.wcm .wcr-sixty > .wcr-house > strong {
+:is(.wcm, .wcm-sheet) .wcr-sixty > .wcr-house > strong {
   top: 28px;
   font: var(--type-title-26-bold);
 }
-.wcm .wcr-sixty > p {
+:is(.wcm, .wcm-sheet) .wcr-sixty > p {
   grid-column: 1 / 3;
   margin-top: 16px;
 }
-.wcm .wcr-sixty > .wcr-stats {
+:is(.wcm, .wcm-sheet) .wcr-sixty > .wcr-stats {
   display: grid;
   grid-column: 1 / 3;
   grid-template-columns: 1fr 1fr;
@@ -657,23 +657,92 @@
   margin-top: 20px;
   padding: 16px 0;
 }
-.wcm .wcr-sixty > .wcr-stats > :nth-child(odd) {
+:is(.wcm, .wcm-sheet) .wcr-sixty > .wcr-stats > :nth-child(odd) {
   border-left: 0;
 }
 /* Without a share sheet: the two buttons of the window, in the same place. */
-.wcm .wcr-share-fallback {
+:is(.wcm, .wcm-sheet) .wcr-share-fallback {
   margin-top: auto;
 }
-.wcm .wcr-share {
+:is(.wcm, .wcm-sheet) .wcr-share {
   position: static;
   gap: 8px;
 }
-.wcm .wcr-share > button {
+:is(.wcm, .wcm-sheet) .wcr-share > button {
   flex: 1;
   justify-content: center;
   height: 48px;
   background: var(--bg-subtle);
   font: var(--type-body-15-semibold);
+}
+/* Half to share, half to the map; what stands alone takes the whole line. */
+.wcr-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: auto;
+}
+.wcr-actions > .wcr-share-fallback,
+.wcr-actions > .wcr-share-fallback + *,
+.wcr-actions > :only-child {
+  grid-column: 1 / -1;
+}
+.wcm .wcr-actions > .wcw-button {
+  margin-top: 0;
+}
+
+/* The last result above my record, 579 high in Figma (1412:30884). */
+.wcm-sheet {
+  position: relative;
+  padding: 16px;
+  font: var(--type-body-13-medium);
+  word-break: keep-all;
+}
+.wcm-sheet h2:focus-visible {
+  outline: none;
+}
+.wcm-sheet button:focus-visible {
+  outline: 3px solid var(--control-focus);
+  outline-offset: 2px;
+}
+.wcm-sheet > .ui-close {
+  position: absolute;
+  top: 8px;
+  right: 4px;
+}
+.wcm-sheet > .ui-close .ui-close-default {
+  display: none;
+}
+.wcm-sheet > .ui-close .ui-close-active {
+  display: flex;
+}
+.wcm-sheet .wcw-main {
+  position: static;
+  width: auto;
+  height: auto;
+}
+.wcm-sheet .wcw-main > h2 {
+  margin-right: 44px;
+  font: var(--type-title-20-bold);
+}
+.wcm-sheet .wcw-sub {
+  position: static;
+  margin-top: 2px;
+  color: var(--text-secondary);
+  white-space: normal;
+}
+.wcm-sheet .wcw-message {
+  position: static;
+  width: auto;
+  height: 443px;
+}
+.wcm-sheet .wcw-button {
+  position: static;
+  width: 100%;
+}
+.bottom-sheet .worldcup-say {
+  position: fixed;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
 }
 
 /* A note below the button would be out of sight, so it takes the place of the

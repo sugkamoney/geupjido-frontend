@@ -114,11 +114,8 @@ export function AppShell({
   const interactionOrigin = useRef<HTMLElement | null>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
   const compact = useLayout() === 'mobile';
-  /** The list that is the screen of its tab. My record has none on a phone. */
-  const mobileList =
-    compact && activeRail && activeRail.panel !== 'record'
-      ? activeRail.panel
-      : null;
+  /** The panel that is the screen of its tab. */
+  const mobileList = compact && activeRail ? activeRail.panel : null;
   const mobileWorldcup = compact && !!worldcupTab?.open;
   // A comparison opened above the ranking ends on the map.
   if (mobileWorldcup && railSession) setRailSession(null);
@@ -143,31 +140,13 @@ export function AppShell({
       document.activeElement === document.body
         ? lastFocused.current
         : document.activeElement;
-    // My record has no compact menu, so only pull focus out of it when the
-    // user was inside or on its menu; the lists keep their menus as the return
-    // target.
-    const desktopMenuFocused =
-      next && !!active && active === recordButtonRef.current;
-    const desktopRailFocused =
-      activeRail?.panel === 'record' &&
-      (desktopMenuFocused ||
-        !!rootRef.current
-          ?.querySelector(`#${railPanels.record.id}`)
-          ?.contains(active) ||
-        active === handleRef.current);
     closeRail(
-      detailRef.current?.contains(active) && detailAbove
-        ? 'detail'
-        : activeRail?.panel !== 'record' || desktopRailFocused
-          ? 'menu'
-          : null,
+      detailRef.current?.contains(active) && detailAbove ? 'detail' : 'menu',
     );
     if (
       !activeRail &&
       next &&
-      (panelRef.current?.contains(active) ||
-        active === handleRef.current ||
-        desktopMenuFocused)
+      (panelRef.current?.contains(active) || active === handleRef.current)
     )
       mapButtonRef.current?.focus({ preventScroll: true });
     // An open sheet hides the level toggle.
@@ -191,7 +170,7 @@ export function AppShell({
   useLayoutEffect(() => {
     if (activeRail || !railReturnFocus.current) return;
     const { panel, target } = railReturnFocus.current;
-    // My record has no menu in the compact shell; fall back to the map.
+    // The host takes my record away with the width; fall back to the map.
     const menu =
       {
         ranking: rankingButtonRef,
@@ -259,7 +238,9 @@ export function AppShell({
           ? rankingButtonRef
           : mobileList === 'report'
             ? reportButtonRef
-            : mapButtonRef;
+            : mobileList === 'record'
+              ? recordButtonRef
+              : mapButtonRef;
       menu.current?.focus({ preventScroll: true });
     }
   }, [detail, mobileList, compact]);
@@ -289,12 +270,9 @@ export function AppShell({
     setMobileNotice(false);
     setRailSession({ panel, controller: new AbortController() });
   };
-  /** My record is not in the compact shell yet. */
-  const slotOf = (panel: RailPanelName) =>
-    compact && panel === 'record' ? undefined : railSlots[panel];
-  const activeContent = activeRail && slotOf(activeRail.panel);
+  const activeContent = activeRail && railSlots[activeRail.panel];
   const restorableRail =
-    lastPanel !== 'timeline' && slotOf(lastPanel) ? lastPanel : null;
+    lastPanel !== 'timeline' && railSlots[lastPanel] ? lastPanel : null;
   const collapse = () => {
     if (activeRail) {
       closeRail('menu');
@@ -370,9 +348,9 @@ export function AppShell({
           activePanel={mobileWorldcup ? 'timeline' : activePanel}
           onRanking={ranking ? () => openRail('ranking') : undefined}
           rankingButtonRef={rankingButtonRef}
-          onReport={slotOf('report') ? () => openRail('report') : undefined}
+          onReport={report ? () => openRail('report') : undefined}
           reportButtonRef={reportButtonRef}
-          onRecord={slotOf('record') ? () => openRail('record') : undefined}
+          onRecord={record ? () => openRail('record') : undefined}
           recordButtonRef={recordButtonRef}
           review={review}
           mapButtonRef={mapButtonRef}
