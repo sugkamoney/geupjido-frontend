@@ -14,6 +14,7 @@ export function ShellNavigation({
   onMap,
   onWorldcup,
   mapButtonRef,
+  worldcupButtonRef,
 }: {
   /** The mobile tab bar: each item is a screen, not a panel to press open. */
   tabs: boolean;
@@ -28,6 +29,7 @@ export function ShellNavigation({
   onMap: () => void;
   onWorldcup: (origin: HTMLElement) => void;
   mapButtonRef: RefObject<HTMLButtonElement | null>;
+  worldcupButtonRef: RefObject<HTMLButtonElement | null>;
 }) {
   const state = (selected: boolean) =>
     tabs
@@ -49,6 +51,7 @@ export function ShellNavigation({
           <span>지도</span>
         </button>
         <button
+          ref={worldcupButtonRef}
           className="shell-nav-item"
           {...state(activePanel === 'timeline')}
           onClick={(event) => onWorldcup(event.currentTarget)}

@@ -166,7 +166,7 @@ describe('the one panel of a tablet', () => {
     },
   );
 
-  it.each(['랭킹', '내 기록'] as const)(
+  it.each(['월드컵', '랭킹', '리포트', '내 기록'] as const)(
     'gives the focus to the menu of the %s when the label went away',
     async (name) => {
       const { user } = start();
@@ -226,6 +226,7 @@ describe('a zone from the search of a tablet', () => {
     // The field would bring the keyboard over the map or the list.
     ['fingers', true, null, () => menu('지도')],
     ['fingers, above a list', true, '랭킹', () => menu('랭킹')],
+    ['fingers, above the timeline', true, '월드컵', () => menu('월드컵')],
   ] as const)('gives the focus back with %s', async (_, touch, list, to) => {
     const { user } = start(1101, 800, touch);
     if (list) await user.click(menu(list));
