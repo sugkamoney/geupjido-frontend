@@ -172,7 +172,7 @@ function Message({
   if (phase === 'failed')
     return (
       <div className="wcw-message" role="alert">
-        <p>{message ?? '대진을 불러오지 못했어요.'}</p>
+        <p>{message ?? '단지를 불러오지 못했어요.'}</p>
       </div>
     );
   return (

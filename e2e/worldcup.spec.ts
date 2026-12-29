@@ -130,7 +130,7 @@ test('pending close/reopen cancels old success and failure retry commits once', 
   await open(page, isMobile, 'failure');
   await ui.pickers.first().click();
   await expect(page.getByRole('alert')).toContainText(
-    '선택 결과를 확인하지 못했어요',
+    '고른 결과가 저장됐는지 확인하지 못했어요. 다시 시도해 주세요.',
   );
   await expect(ui.picks(0)).toBeVisible();
   await page.getByRole('button', { name: '다시 시도', exact: true }).click();

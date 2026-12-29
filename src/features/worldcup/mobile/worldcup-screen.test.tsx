@@ -186,7 +186,7 @@ describe('without a match to answer', () => {
     const loading = play({ phase: 'failed', match: undefined });
     show(loading);
     expect(screen.getByRole('alert')).toHaveTextContent(
-      '대진을 불러오지 못했어요.',
+      '단지를 불러오지 못했어요.',
     );
     fireEvent.click(button('다시 시도'));
     expect(loading.retry).toHaveBeenCalledOnce();
