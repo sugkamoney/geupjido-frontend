@@ -1,6 +1,6 @@
 # BE 추가 요청: 지도 표시 경계의 한강 수면 제외
 
-> 상태: 발송 완료([BE #253](https://github.com/sugkamoney/geupjido-backend/issues/253)), BE 답변 대기 · 버전: 0.2 · 갱신: 2026-12-19
+> 상태: 발송 완료([BE #253](https://github.com/sugkamoney/geupjido-backend/issues/253)), 개발 서버 반영 완료([BE #267](https://github.com/sugkamoney/geupjido-backend/issues/267), 2026-12-28) · 버전: 0.3 · 갱신: 2026-12-29
 
 ## 요청 배경
 
@@ -40,3 +40,4 @@
 | --- | --- | --- |
 | 0.1 | 2026-11-15 | 초안(미발송) |
 | 0.2 | 2026-12-19 | 개발 API 재확인 뒤 BE #253으로 발송 |
+| 0.3 | 2026-12-29 | 강변 권역 전체의 개발 서버 반영(BE #267) 확인 |
