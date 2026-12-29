@@ -11,13 +11,14 @@ import { formatTier, tierGrade } from '../../components/ui/tier';
 
 const count = new Intl.NumberFormat('ko-KR');
 // 권역 급지는 앱 공통 규칙대로 둘째 자리부터 버린 한 자리(디자인 1-2, `formatTier`).
-// 구 평균 급지와 경계까지 거리는 서버의 소수 둘째 자리까지 보인다 (1-2 예외, 디자이너 확인 대기).
+// 경계까지 거리는 서버의 소수 둘째 자리까지 보인다 (1-2 예외).
 const precise = new Intl.NumberFormat('ko-KR', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 2,
 });
 type TierFormat = (value: number) => string;
-const average: TierFormat = (value) => precise.format(value);
+// 구 평균 급지는 끝자리 0도 적어 늘 두 자리다 (디자이너 답 2026-12-28).
+const average: TierFormat = (value) => value.toFixed(2);
 
 export function ReportStats({ report }: { report: WeeklyReportDetail }) {
   return (
@@ -330,7 +331,7 @@ export function ReportSections({
             <ReportRow
               key={city.cityId}
               name={city.cityName}
-              context={`${city.regionName} · 비교 권역 ${count.format(city.comparedZoneCount)}곳`}
+              context={`권역 ${count.format(city.comparedZoneCount)}곳`}
               onSelect={onSelectCity && (() => onSelectCity(city.cityId))}
             >
               <TierChange
