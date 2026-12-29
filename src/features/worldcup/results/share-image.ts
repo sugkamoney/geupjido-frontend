@@ -6,6 +6,12 @@ const WIDTH = 360;
 const HEIGHT = 640;
 const SCALE = 3;
 const FAMILY = 'Pretendard, system-ui, sans-serif';
+const COPY = {
+  title: '오늘의 급지 성향은',
+  fewRounds: ['아직 판이', '부족해요'],
+  prompt: '두 단지 중 더 살고 싶은 곳 고르기',
+  brand: '민심급지도',
+} as const;
 /** A canvas reads no CSS variables: these are the tokens the design names. */
 const COLOR = {
   background: '#f4f5f7',
@@ -25,10 +31,21 @@ async function load(src: string) {
 /** Draws the result of a day that has a type as a PNG of 1080 × 1920. */
 export async function drawShareImage(result: SixtyResult): Promise<Blob> {
   const type = PERSONALITY[result.representativeType!];
-  // A canvas does not wait for a web font by itself.
+  // A canvas does not wait for a web font by itself, and the font comes in
+  // pieces: ask for every letter drawn below.
+  const letters = [
+    COPY.title,
+    type.label,
+    ...type.share,
+    ...Object.values(METRIC_LABEL),
+    ...COPY.fewRounds,
+    '0123456789',
+    COPY.prompt,
+    COPY.brand,
+  ].join('');
   await Promise.all(
     [400, 500, 600, 700, 800].map((weight) =>
-      document.fonts.load(`${weight} 40px Pretendard`, type.label),
+      document.fonts.load(`${weight} 40px Pretendard`, letters),
     ),
   );
   const [symbol, art] = await Promise.all([
@@ -60,7 +77,7 @@ export async function drawShareImage(result: SixtyResult): Promise<Blob> {
   context.drawImage(symbol, 24, 20.8, 30, 32.1);
 
   const center = WIDTH / 2;
-  text('오늘의 급지 성향은', center, 90, 17, 600);
+  text(COPY.title, center, 90, 17, 600);
   const [size, room] = [44, 312];
   context.font = `800 ${size}px ${FAMILY}`;
   const { width } = context.measureText(type.label);
@@ -82,23 +99,15 @@ export async function drawShareImage(result: SixtyResult): Promise<Blob> {
     }
     text(METRIC_LABEL[metric], x, 503, 13, 500);
     if (percent === null) {
-      text('아직 판이', x, 526, 12, 500);
-      text('부족해요', x, 542, 12, 500);
+      text(COPY.fewRounds[0], x, 526, 12, 500);
+      text(COPY.fewRounds[1], x, 542, 12, 500);
     } else {
       const color = i ? COLOR.primary : COLOR.blue;
       text(String(Math.round(percent)), x, 538, 26, 700, color);
     }
   });
-  text(
-    '두 단지 중 더 살고 싶은 곳 고르기',
-    24,
-    617,
-    12,
-    500,
-    COLOR.secondary,
-    'left',
-  );
-  text('민심급지도', 336, 618, 14, 700, COLOR.primary, 'right');
+  text(COPY.prompt, 24, 617, 12, 500, COLOR.secondary, 'left');
+  text(COPY.brand, 336, 618, 14, 700, COLOR.primary, 'right');
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('No image'))),

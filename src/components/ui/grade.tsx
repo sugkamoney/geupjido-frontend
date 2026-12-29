@@ -59,7 +59,7 @@ export function GradeCard({
     >
       <img
         className="ui-grade-house"
-        src="/assets/images/house-screen.png"
+        src="/assets/images/house-screen.webp"
         alt=""
       />
       <span className="ui-grade-title">

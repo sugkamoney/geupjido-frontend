@@ -51,9 +51,9 @@ export function TimelinePanel({
         </p>
         {/* The file's size, so its space is held before it loads. */}
         <img
-          src="/assets/images/worldcup-intro.png"
-          width={2172}
-          height={724}
+          src="/assets/images/worldcup-intro.webp"
+          width={1047}
+          height={349}
           alt=""
         />
         <Button

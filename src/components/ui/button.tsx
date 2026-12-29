@@ -25,7 +25,7 @@ export function Button({
         <img src="/assets/icons/versus-button.svg" alt="" />
       )}
       {crown && (
-        <img className="ui-crown" src="/assets/images/crown.png" alt="" />
+        <img className="ui-crown" src="/assets/images/crown.webp" alt="" />
       )}
       <span>{children}</span>
     </button>

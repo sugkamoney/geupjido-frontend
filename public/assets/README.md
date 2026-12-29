@@ -2,6 +2,7 @@
 
 원본: 급지도 Figma 작업공간. 생김새는 해당 인스턴스 export를 보존한다.
 임시 다운로드 URL은 코드·문서에 저장하지 않는다. SVG path나 root 크기를 수정하지 않는다.
+사진 같은 그림(crown, house-screen, worldcup-intro)은 표시 크기의 약 3배 이하로 줄인 WebP(품질 85)로 둔다. 원본 PNG는 Figma 노드에서 다시 받는다.
 
 | 파일                           | 원본 노드                      | 사용처 / 표시                             |
 | ------------------------------ | ------------------------------ | ----------------------------------------- |
@@ -23,15 +24,18 @@
 | icons/versus-button.svg        | 460:898                        | Gradient Button · 18×18                   |
 | icons/chevron-left-handle.svg  | 460:938                        | PanelHandle Collapse · 14×14              |
 | icons/chevron-right-handle.svg | 460:938                        | PanelHandle Expand · 14×14                |
-| images/crown.png               | Button Crown 507:3358          | 이미지 원본 1254×1254 · 16×16             |
-| images/house-screen.png        | Grade Card 453:1026 image fill | 컨텍스트 자산 1024×325 · cover/screen/88% |
+| images/crown.webp              | Button Crown 507:3358          | 원본 1254×1254를 96×96으로 · 16×16, 20×20 |
+| images/house-screen.webp       | Grade Card 453:1026 image fill | 컨텍스트 자산 1024×325 · cover/screen/88% |
 
 Icon 원본 SVG는 도형의 경계로 crop되어 있다. 자연 치수를 유지하고 24/16 그리드에
 중앙 정렬한다. 자세한 구현은 [디자인 시스템](../../docs/architecture/design-system.md)을 따른다.
 왕관은 SVG Icon/Crown을 사용하지 않는다.
 
-fonts/Pretendard-400/500/600/700/800.woff2는 [Pretendard v1.3.9](https://github.com/orioncactus/pretendard/tree/v1.3.9)
-원본 전체 폰트이며, [OFL.txt](fonts/OFL.txt)에 라이선스·저작권을 포함한다.
+fonts/pretendard-1.3.9/는 [Pretendard v1.3.9](https://github.com/orioncactus/pretendard/tree/v1.3.9)
+npm 패키지의 `dist/web/variable/woff2-dynamic-subset/` 92개를 바이트 그대로 둔 것이다. 가변 글꼴이라 조각 하나에
+모든 굵기가 들어 있다. 글자 범위는 `src/styles/pretendard.css`에 있고, 같은 패키지의
+`pretendardvariable-dynamic-subset.css`에서 글꼴 이름과 경로만 바꿨다. 버전을 올리면 폴더 이름도 바꿔
+브라우저에 남은 옛 파일과 섞이지 않게 한다. [OFL.txt](fonts/OFL.txt)에 라이선스·저작권을 포함한다.
 제공 HTML의 subset font나 운영 CDN에 의존하지 않는다.
 
 ## 앱 화면 틀 자산
@@ -39,13 +43,13 @@ fonts/Pretendard-400/500/600/700/800.woff2는 [Pretendard v1.3.9](https://github
 | 파일                            | 원본 노드 | 표시                          |
 | ------------------------------- | --------- | ----------------------------- |
 | images/shell-symbol.svg         | 594:21249 | 레일 28×30, 모바일 검색 22×24 |
-| images/worldcup-intro.png       | 594:21264 | 타임라인 시작 구역 349×128    |
+| images/worldcup-intro.webp      | 594:21264 | 타임라인 시작 구역 349×128    |
 | icons/shell-map.svg             | 594:21252 | 레일 지도 20×20               |
 | icons/shell-versus-selected.svg | 594:21253 | 레일 월드컵 20×20             |
 | icons/shell-ranking.svg         | 594:21254 | 검토용 비활성 메뉴 20×20      |
 | icons/shell-report.svg          | 594:21255 | 검토용 비활성 메뉴 20×20      |
 
-SVG/PNG 원본 바이트를 보존한다. 지도·월드컵 nav의 SVG는 mask로 원본 path를
+SVG는 원본 바이트를 보존한다. worldcup-intro는 원본 2172×724를 1047×349로 줄였다. 지도·월드컵 nav의 SVG는 mask로 원본 path를
 유지하고 Rail/Item 설명(`460:905`)의 text/tertiary·선택 text/brand 상태 색을 적용한다.
 기존 공통 Icon 컴포넌트의 색상 API를 변경하지 않는다.
 

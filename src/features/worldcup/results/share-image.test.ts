@@ -6,10 +6,13 @@ import { drawShareImage } from './share-image';
 /** Everything drawn, in order. jsdom has no canvas, fonts or image decoding. */
 let log: string[];
 let fonts: Map<string, string>;
+/** The text each weight was loaded for. */
+let loaded: Map<string, string>;
 let blob: Blob | null;
 beforeEach(() => {
   log = [];
   fonts = new Map();
+  loaded = new Map();
   blob = new Blob(['png'], { type: 'image/png' });
   const context = {
     font: '',
@@ -41,9 +44,11 @@ beforeEach(() => {
   Object.defineProperty(document, 'fonts', {
     configurable: true,
     value: {
-      load: async (font: string) => {
+      load: async (font: string, text: string) => {
         await Promise.resolve();
-        log.push(`font ${font.split(' ')[0]}`);
+        const weight = font.split(' ')[0]!;
+        log.push(`font ${weight}`);
+        loaded.set(weight, text);
       },
     },
   });
@@ -82,6 +87,15 @@ it('draws the type at 1080 × 1920 once every weight is loaded', async () => {
     '두 단지 중 더 살고 싶은 곳 고르기',
     '민심급지도',
   ]);
+});
+// The font comes in pieces: a letter nobody asked for is drawn in another font.
+it('loads the font for every letter it draws', async () => {
+  await drawShareImage(parseSixtyResult(sixtyRecord()));
+  expect(fonts.size).toBeGreaterThan(0);
+  for (const [text, font] of fonts) {
+    const letters = loaded.get(font.split(' ')[0]!) ?? '';
+    expect([...text].filter((letter) => !letters.includes(letter))).toEqual([]);
+  }
 });
 it('shrinks a name that does not fit', async () => {
   await drawShareImage(parseSixtyResult(sixtyRecord()));

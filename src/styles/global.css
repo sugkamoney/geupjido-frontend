@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './pretendard.css';
 @import './tokens.css';
 @import './semantic-extensions.css';
 @import '../app/design-system-page.css' layer(components);
@@ -13,42 +14,6 @@
 @import '../features/worldcup/results/results.css' layer(components);
 @import '../features/worldcup/selection-map/selection-map.css' layer(components);
 @import '../features/worldcup/mobile/mobile.css' layer(components);
-
-@font-face {
-  font-family: 'Pretendard';
-  src: url('/assets/fonts/Pretendard-400.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Pretendard';
-  src: url('/assets/fonts/Pretendard-500.woff2') format('woff2');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Pretendard';
-  src: url('/assets/fonts/Pretendard-600.woff2') format('woff2');
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Pretendard';
-  src: url('/assets/fonts/Pretendard-700.woff2') format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Pretendard';
-  src: url('/assets/fonts/Pretendard-800.woff2') format('woff2');
-  font-weight: 800;
-  font-style: normal;
-  font-display: swap;
-}
 
 @layer base {
   :root {
