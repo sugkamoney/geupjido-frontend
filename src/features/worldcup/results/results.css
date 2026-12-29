@@ -208,7 +208,7 @@
   font: var(--type-body-13-semibold);
   cursor: pointer;
 }
-.wcr-share svg {
+:is(.wcr-share, .wcr-share-sheet) svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
@@ -218,5 +218,55 @@
 @media (hover: hover) {
   .wcr-share > button:hover {
     background: var(--bg-neutral);
+  }
+}
+/* Without the share sheet of the device: a sheet on a phone (Figma 1475:906),
+   a menu below the button on a tablet (1475:897). */
+:is(.wcr-share-menu, .wcr-share-sheet) > button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: var(--type-body-15-semibold);
+  cursor: pointer;
+}
+:is(.wcr-share-menu, .wcr-share-sheet) > button + button {
+  border-top: 1px solid var(--border-subtle);
+}
+.wcr-share-sheet {
+  padding: 0 16px 8px;
+}
+.wcr-share-sheet > h2 {
+  margin: 0;
+  padding: 8px 0;
+  font: var(--type-body-17-bold);
+}
+.wcr-share-sheet > button {
+  gap: 12px;
+  height: 56px;
+  padding: 0;
+}
+.wcr-share-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  /* The end of the card. */
+  right: 8px;
+  z-index: 1;
+  width: 176px;
+  padding: 4px 0;
+  border-radius: var(--radius-12);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-float-2);
+}
+.wcr-share-menu > button {
+  gap: 8px;
+  height: 48px;
+  padding: 0 16px;
+}
+@media (hover: hover) {
+  :is(.wcr-share-menu, .wcr-share-sheet) > button:hover {
+    background: var(--bg-subtle);
   }
 }

@@ -1,14 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { BottomSheet } from '../../../components/app-shell/bottom-sheet';
 import { useLayout } from '../../../components/app-shell/layout';
 import type { SixtyResult } from '../api/contracts';
 import { worldcupStartUrl } from '../start-link';
 import { WindowButton } from '../window/window-button';
-import { FILE_NAME, ShareActions } from './share-actions';
+import { ShareActions, ShareChoices } from './share-actions';
 import { drawShareImage } from './share-image';
+import { FILE_NAME, useShareActions } from './use-share-actions';
 
 /**
  * Opens the share sheet of a phone or a tablet with the image and the start
- * link. `link` stands beside the description instead of below the card.
+ * link. A browser without one offers to save the image or to copy the link.
+ * `link` stands beside the description instead of below the card.
  */
 export function ShareButton({
   result,
@@ -22,8 +25,10 @@ export function ShareButton({
 }) {
   const image = useRef<File>(undefined);
   const sharing = useRef(false);
-  const [failed, setFailed] = useState(false);
-  const fallback = useRef<HTMLDivElement>(null);
+  const { save, copy } = useShareActions(result, say);
+  const [choosing, setChoosing] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     image.current = undefined;
     if (!result.shareImageAvailable) return;
@@ -42,16 +47,43 @@ export function ShareButton({
       current = false;
     };
   }, [result]);
+  const menuOpen = beside && choosing;
+  const hasMenu = choosing || (!navigator.share && result.shareImageAvailable);
   useEffect(() => {
-    if (failed) fallback.current!.querySelector('button')!.focus();
-  }, [failed]);
-  if (failed || !navigator.share)
-    return (
-      <div ref={fallback} className="wcr-share-fallback">
-        <ShareActions result={result} say={say} />
-      </div>
-    );
+    if (!menuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!event.composedPath().includes(root.current!)) setChoosing(false);
+    };
+    // Before the window hears of it, which would close as well.
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing || event.keyCode === 229)
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      setChoosing(false);
+      trigger.current!.focus({ preventScroll: true });
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [menuOpen]);
+  const offer = () => {
+    if (!result.shareImageAvailable) return void copy();
+    // Safari does not focus what is pressed, and the focus comes back here.
+    trigger.current?.focus({ preventScroll: true });
+    setChoosing(true);
+  };
+  const choose = (action: () => Promise<void>) => {
+    void action();
+    setChoosing(false);
+    trigger.current?.focus({ preventScroll: true });
+  };
   const share = async () => {
+    if (choosing) return setChoosing(false);
+    if (!navigator.share) return offer();
     // A second sheet would be refused as a failure.
     if (sharing.current) return;
     sharing.current = true;
@@ -63,8 +95,8 @@ export function ShareButton({
     try {
       await navigator.share(full && navigator.canShare?.(full) ? full : link);
     } catch (error) {
-      // The visitor closed the sheet.
-      if ((error as Error | undefined)?.name !== 'AbortError') setFailed(true);
+      // Otherwise the visitor closed the sheet.
+      if ((error as Error | undefined)?.name !== 'AbortError') offer();
     } finally {
       sharing.current = false;
     }
@@ -78,16 +110,44 @@ export function ShareButton({
       공유하기
     </>
   );
+  const choices = (
+    <ShareChoices
+      size={20}
+      onSave={() => choose(save)}
+      onCopy={() => choose(copy)}
+    />
+  );
   return beside ? (
-    <div className="wcr-share">
-      <button type="button" onClick={() => void share()}>
+    <div ref={root} className="wcr-share">
+      <button
+        ref={trigger}
+        type="button"
+        aria-expanded={hasMenu ? choosing : undefined}
+        onClick={() => void share()}
+      >
         {content}
       </button>
+      {choosing && <div className="wcr-share-menu">{choices}</div>}
     </div>
   ) : (
-    <WindowButton tone="primary" arrow={false} onClick={() => void share()}>
-      {content}
-    </WindowButton>
+    <>
+      <WindowButton
+        ref={trigger}
+        tone="primary"
+        arrow={false}
+        onClick={() => void share()}
+      >
+        {content}
+      </WindowButton>
+      {choosing && (
+        <BottomSheet label="공유하기" onClose={() => setChoosing(false)}>
+          <div className="wcr-share-sheet">
+            <h2>공유하기</h2>
+            {choices}
+          </div>
+        </BottomSheet>
+      )}
+    </>
   );
 }
 /** Beside the description in a window: a tablet has the share sheet. */

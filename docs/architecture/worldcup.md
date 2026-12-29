@@ -1,6 +1,6 @@
 # 월드컵 실제 API 구조와 검증
 
-> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.21 · 갱신: 2026-12-29
+> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.22 · 갱신: 2026-12-29
 
 제품 기준은 [월드컵 SDD](../product/specs/worldcup/README.md), 구현 선택의 근거는 [ADR-009](../history/ADR-009-worldcup-server-game-state.md)다. develop `0b545035` 기반의 지정 Orca worktree에서 FE만 변경했다. 코드 작성·수정은 100% AI다. 최초 인계는 구현·검증까지였고, 후속 사용자 요청으로 커밋·push·develop 대상 PR 생성까지 승인됐다. merge는 포함하지 않는다.
 
@@ -9,7 +9,7 @@
 - `api/contracts.ts`: 기존 지도 API 위치의 생성 `components` 타입을 재사용한다. 배포 OpenAPI의 월드컵 DTO는 required/null 표현이 부족해 `Required`와 실제 nullable 필드를 읽기 전용 BE 문서에 따라 보강한다. 생성 파일은 수정하지 않는다.
 - `api/validation.ts`: 모든 네트워크 JSON을 unknown으로 받아 카드(급지1.0~5.9)·고정10판·연속 확정 기록·다음 판·완료·좌우 합100 또는 비공개 null·진행 수·목록을 검증한다. 계약 오류는 예시값으로 복구하지 않는다. 카드의 `zoneId`·`regionCode`·`initialTier`는 서버가 이 값을 저장하기 전에 만든 게임에서 `null`이다. `initialTier`가 `null`이면 `zoneTier`로 대신하지 않는다. 60판을 마친 날의 진행은 `nextMilestone`과 `roundsUntilNextMilestone`이 모두 `null`이다.
 - `api/client.ts`: 상대 `/api/v1/worldcup`와 `credentials: 'include'`, `cache: 'no-store'`, AbortSignal을 사용한다. 서버 오류 메시지를 그대로 UI에 노출하지 않고 status/code를 구분한다. 요청 전·응답·JSON 해석 후 취소를 확인한다.
-- 30판·60판 결과(`GET /results/30`, `/results/60`)는 `api.result30`·`api.result60`으로 읽는다. 계산은 서버가 하고 프런트는 값끼리 맞는지만 확인한다. 30판은 `state`가 `READY`일 때만 `tendency`와 `alignedPercent`가 있다. 60판은 대표 유형이 있을 때만 이름·강도가 있고 이미지를 저장할 수 있으며, 지표는 입지·신축·대단지·가치 순서의 4개다. 화면에 쓰지 않는 유형별 점수(`types`)는 읽지 않는다. 아직 판이 모자라면 409 `RESULT_NOT_READY`, 오늘 기록이 없으면 404 `RESULT_NOT_FOUND`다. 화면은 `results/`가 그린다.
+- 30판·60판 결과(`GET /results/30`, `/results/60`)는 `api.result30`·`api.result60`으로 읽는다. 계산은 서버가 하고 프런트는 값끼리 맞는지만 확인한다. 30판은 `state`가 `READY`일 때만 `tendency`와 `alignedPercent`가 있다. 60판은 대표 유형이 있을 때만 이름·강도가 있고 이미지를 저장할 수 있으며, 지표는 입지·신축·대단지·가치 순서의 4개다. `types`는 여섯 유형이 정해진 순서로 있고 `m`이 `n`보다 크지 않으며 대표 유형의 `m`이 1 이상인지 확인한다. 카드의 설명은 대표 유형의 `types[]` 판 수를 쓴다. 입지 지표(`metrics[]`)는 조건이 더 넓어 같은 이름이라도 판 수가 다르다. 화면에 쓰지 않는 점수(`score`, `supportPercent`)는 읽지 않는다. 아직 판이 모자라면 409 `RESULT_NOT_READY`, 오늘 기록이 없으면 404 `RESULT_NOT_FOUND`다. 화면은 `results/`가 그린다.
 - 내 기록 요약(`GET /me`)은 `api.myRecord`, 마지막으로 60판을 마친 날의 결과(`GET /results/60/latest`)는 `api.latestResult60`으로 읽는다. 둘 다 GET이고 쿠키를 새로 만들지 않는다.
   - 처음 온 방문자도 `/me`는 200이다. 이름과 번호는 둘 다 `null`이거나 둘 다 있다. 오늘 마친 판과 남은 판은 더해서 60이고, 누적은 오늘보다 적을 수 없다. 어긋나면 계약 오류로 다룬다.
   - `/results/60/latest`는 오늘이 아닐 수도 있는 `/results/60`과 같은 모양이라 같은 검증(`parseSixtyResult`)을 쓴다. 60판을 마친 날이 없으면 404 `RESULT_NOT_FOUND`다.
@@ -25,7 +25,7 @@
 - `flow.ts`: 오늘 판 수로 다음 화면(`endAfter`), 지나가는 알림(`toastAfter`), 진행판의 목표와 10칸(`railGoal`, `railCells`)을 정하는 순수 함수다.
 - `seen-results.ts`: 오늘 30판·60판 결과를 보았는지 `localStorage`에 한국 날짜로 남긴다. 저장이 막히면 페이지 메모리에만 남긴다. 날짜는 서버가 준 값을 쓴다. 실제 경로는 `browserSeen`을, 예시 경로는 페이지 메모리만 쓰는 `createPageSeen`을 `WorldcupSource.seen`으로 넘긴다. `createPageSeen`도 날짜별로 기억하므로 어제 결과를 본 것이 오늘 `60판 완료!`를 건너뛰게 하지 않는다. 그래서 예시 주소는 새로고침할 때마다 같은 화면에서 시작하고 실제 기록을 건드리지 않는다.
 - `results/`: 30판·60판 결과다. `use-result.ts`가 결과를 읽고 다시 시도하며, `result-frame.tsx`가 제목과 불러오는 중·실패를, `thirty-result.tsx`와 `sixty-result.tsx`가 카드를 그린다. 30판 결과의 문구와 값은 `thirty-shape.ts`가 정하고 진행 막대도 같이 쓴다. 카드는 응답만 받고 아무것도 계산하지 않는다(정수 반올림만 한다). 유형의 이름·설명·그림은 `personality.ts`에 있다.
-- `results/share-actions.tsx`, `results/share-button.tsx`, `results/share-image.ts`: [이미지 저장]·[링크 복사]와 [공유하기]다. 창의 60판 결과는 `ShareLinks`가 태블릿이면 글자 모양의 [공유하기] 하나, PC면 두 버튼을 고른다. 폭이 1280을 넘나들어 버튼이 바뀔 때 거기 있던 포커스는 새 첫 버튼으로 옮긴다. 이미지는 Canvas 2D로 1080×1920을 그린다. 글꼴(800 포함)과 그림을 먼저 불러온 뒤 그리므로 글꼴이 늦어도 다른 글꼴로 저장되지 않는다.
+- `results/use-share-actions.ts`, `results/share-actions.tsx`, `results/share-button.tsx`, `results/share-image.ts`: [이미지 저장]·[링크 복사]와 [공유하기]다. 창의 60판 결과는 `ShareLinks`가 태블릿이면 글자 모양의 [공유하기] 하나, PC면 두 버튼을 고른다. 폭이 1280을 넘나들어 버튼이 바뀔 때 거기 있던 포커스는 새 첫 버튼으로 옮긴다. 이미지는 Canvas 2D로 1080×1920을 그린다. 글꼴(800 포함)과 그림을 먼저 불러온 뒤 그리므로 글꼴이 늦어도 다른 글꼴로 저장되지 않는다.
 - `selection-map/`: [내 선택 지도](#내-선택-지도)와 거기에 그릴 [권역 경계](#권역-경계-파일)다. `outlines.ts`가 경계 타입, 파일 불러오기, 누른 자리에서 가까운 권역 찾기(`nearestZone`)를, `build-outlines.ts`가 투영과 단순화를 맡는다.
 - `my-record/`: [내 기록](#내-기록) 패널과 거기서 여는 창이다. `record-panel.tsx`가 패널을, `labels.ts`가 날짜와 시각 문구를, `record-dialog.tsx`가 결과 창과 내 선택 지도 창을 맡고 크기는 `record-dialog.css`에 있다. `last-result.tsx`(마지막 60판 결과와 안내)와 `use-notice.ts`(잠깐 보이는 안내)는 창과 모바일 시트가 함께 쓴다.
 - `start-link.ts`: 시작 링크 `/?worldcup=start`를 만들고 읽고 지운다. `LiveMapPage`가 `/`와 `/map-exploration`에서 읽어 `ExplorationPage`에 넘기고, 월드컵이 실제로 열린 뒤 `replace`로 이 값만 지운다. 다른 쿼리와 hash는 적힌 그대로 둔다.
@@ -106,7 +106,7 @@
 - **안내 문구:** `screenNote`는 예시 경로만 넘긴다. 시안보다 위의 여백(높이 16)에 겹쳐 그려 예시와 실제의 배치가 같다. 실제 경로의 문구(`익명 쿠키로 이어하기…`)는 시안에 자리가 없어 모바일에서 보이지 않는다.
 - **나가기:** 닫기 버튼이 없다. 다른 탭을 누르면 셸이 `worldcupTab.onClose`를 부른다. 월드컵 자체에는 뒤로 가기 칸(`useBackLayer`)을 쓰지 않는다. 자기 버튼([지도 보기])으로 닫을 때만 포커스를 돌려주고, 탭을 눌러 나가면 누른 탭에 둔다.
 - **스크롤:** 문서가 아니라 `.wcm-page`가 스크롤된다. 설명의 단계, 끝 화면, 결과가 바뀌면 `useFromTop`이 맨 위로 올린다. 대진 사이에서는 올리지 않는다.
-- **공유:** `ShareButton`은 결과를 받자마자 이미지를 그려 두고, 누르면 기다리지 않고 `navigator.share`를 부른다. Safari는 누른 직후가 아니면 공유 창을 막는다. `AbortError`(방문자가 닫음)가 아닌 오류나 `navigator.share`가 없는 경우 `ShareActions`로 바꾼다. 공유 창이 열린 동안의 두 번째 누름은 무시한다.
+- **공유:** `ShareButton`은 결과를 받자마자 이미지를 그려 두고, 누르면 기다리지 않고 `navigator.share`를 부른다. Safari는 누른 직후가 아니면 공유 창을 막는다. `AbortError`(방문자가 닫음)가 아닌 오류나 `navigator.share`가 없는 경우 모바일은 `BottomSheet`, 태블릿(`link`)은 버튼 아래 메뉴를 연다. 유형이 없으면 열지 않고 바로 복사한다. 저장과 복사는 `useShareActions`를 PC의 두 버튼과 함께 쓴다. 메뉴는 `document`의 capture 단계에서 Escape를 먼저 받아 월드컵 창이 함께 닫히지 않게 한다. Safari는 누른 버튼에 포커스를 주지 않으므로 열기 전에 [공유하기]에 포커스를 옮겨, 닫을 때 돌아올 자리를 만든다. 공유 창이 열린 동안의 두 번째 누름은 무시한다.
 
 ### 결과 예시 시나리오
 
@@ -253,6 +253,7 @@ PR10은 최종 재확인(2026-11-20)에도 OPEN이다. 부모의 ResizeObserver 
 | 1.19 | 2026-12-28 | 셸의 PC 경계가 1280px로 바뀌어 새 창의 폭 기준(1101px)이 셸과 따로임을 명시 |
 | 1.20 | 2026-12-28 | 태블릿 창(`--wcw-*`, `ProgressTop`, `tall`, `ShareLinks`)과 `track.css` 추가, 예전 화면(`compact-play.tsx`, `stops`, `feedback`, `DailyProgress`, 설명 `v1`)과 창의 1101px 기준 삭제 |
 | 1.21 | 2026-12-29 | 세로 태블릿의 내 선택 지도 높이를 `:has()` 대신 `data-tall-map`으로 정함(WebKit에서 회전 뒤 높이가 남는 문제) |
+| 1.22 | 2026-12-29 | 60판 결과의 `types[]` 판 수 읽기, 공유 창이 없을 때의 시트와 메뉴(`use-share-actions.ts`) |
 
 ## PR 제출
 

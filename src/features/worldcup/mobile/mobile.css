@@ -574,21 +574,6 @@
 :is(.wcm, .wcm-sheet) .wcr-sixty > .wcr-stats > :nth-child(odd) {
   border-left: 0;
 }
-/* Without a share sheet: the two buttons of the window, in the same place. */
-:is(.wcm, .wcm-sheet) .wcr-share-fallback {
-  margin-top: auto;
-}
-:is(.wcm, .wcm-sheet) .wcr-share {
-  position: static;
-  gap: 8px;
-}
-:is(.wcm, .wcm-sheet) .wcr-share > button {
-  flex: 1;
-  justify-content: center;
-  height: 48px;
-  background: var(--bg-subtle);
-  font: var(--type-body-15-semibold);
-}
 /* Half to share, half to the map; what stands alone takes the whole line. */
 .wcr-actions {
   display: grid;
@@ -596,8 +581,6 @@
   gap: 8px;
   margin-top: auto;
 }
-.wcr-actions > .wcr-share-fallback,
-.wcr-actions > .wcr-share-fallback + *,
 .wcr-actions > :only-child {
   grid-column: 1 / -1;
 }
@@ -605,7 +588,7 @@
   margin-top: 0;
 }
 
-/* The last result above my record, 579 high in Figma (1412:30884). */
+/* The last result above my record, 599 high in Figma (1412:30884). */
 .wcm-sheet {
   position: relative;
   padding: 16px;

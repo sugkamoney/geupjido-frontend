@@ -38,6 +38,8 @@ export function BottomSheet({
       aria-label={label}
       onCancel={(event) => {
         event.preventDefault();
+        // React hands it on to the sheet below, which would close as well.
+        event.stopPropagation();
         onClose();
       }}
       // The dialog itself is the dim: what it holds is in the sheet. A press

@@ -28,11 +28,11 @@ function Page() {
 }
 const dialog = () => screen.queryByRole('dialog', { name: '지도 상태' });
 const grabber = () => document.querySelector('.bottom-sheet-grabber')!;
-function drag(from: number, to: number, end = 'pointerup') {
+function drag(from: number, to: number, end = 'pointerup', on = grabber()) {
   const send = (type: string, clientY: number) => {
     const event = new MouseEvent(type, { bubbles: true, clientY });
     Object.defineProperty(event, 'pointerId', { value: 3 });
-    fireEvent(grabber(), event);
+    fireEvent(on, event);
   };
   send('pointerdown', from);
   send('pointermove', to);
@@ -94,4 +94,34 @@ it('stays when a press starts inside and ends on the dim', () => {
   // The browser sends the click to what holds both ends: the dialog.
   fireEvent.click(dialog()!);
   expect(dialog()).toBeVisible();
+});
+
+it.each<[string, (sheet: HTMLElement) => unknown]>([
+  ['a press on the dim', (sheet) => userEvent.click(sheet)],
+  [
+    'a drag of the grabber',
+    (sheet) => {
+      const own = sheet.querySelector('.bottom-sheet-grabber')!;
+      // jsdom has no pointer capture.
+      Object.assign(own, { setPointerCapture: () => {} });
+      drag(500, 541, 'pointerup', own);
+    },
+  ],
+  [
+    'Escape',
+    (sheet) => fireEvent(sheet, new Event('cancel', { cancelable: true })),
+  ],
+])('closes only the upper of two sheets with %s', async (_, close) => {
+  const onLower = vi.fn();
+  const onUpper = vi.fn();
+  render(
+    <BottomSheet label="아래 시트" onClose={onLower}>
+      <BottomSheet label="위 시트" onClose={onUpper}>
+        <button>위의 버튼</button>
+      </BottomSheet>
+    </BottomSheet>,
+  );
+  await close(screen.getByRole('dialog', { name: '위 시트' }));
+  expect(onUpper).toHaveBeenCalledTimes(1);
+  expect(onLower).not.toHaveBeenCalled();
 });

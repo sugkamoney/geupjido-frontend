@@ -118,6 +118,15 @@ export function sixtyRecord(overrides: Partial<SixtyResult> = {}): SixtyResult {
     strength: 'CLEAR',
     headline: '입지 근본파에 가까워요',
     shareImageAvailable: true,
+    // The type LOCATION counts other rounds than the metric LOCATION.
+    types: [
+      { type: 'LOCATION', eligibleRounds: 26, supportingRounds: 22 },
+      { type: 'NEW_BUILD', eligibleRounds: 8, supportingRounds: 5 },
+      { type: 'LARGE_COMPLEX', eligibleRounds: 6, supportingRounds: 0 },
+      { type: 'HIDDEN_VALUE', eligibleRounds: 3, supportingRounds: 2 },
+      { type: 'SEOUL', eligibleRounds: 12, supportingRounds: 7 },
+      { type: 'METRO_AREA', eligibleRounds: 12, supportingRounds: 5 },
+    ],
     metrics: [
       {
         metric: 'LOCATION',

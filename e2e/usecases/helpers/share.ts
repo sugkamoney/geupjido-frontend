@@ -49,6 +49,24 @@ export async function openSixtyResult(page: Page, isMobile: boolean) {
   return result;
 }
 
+/** 공유 창이 없을 때 [공유하기]를 누르면 두 방법이, 유형이 없으면 바로 복사한 안내가 나온다. */
+export async function expectWays(page: Page, shareImageAvailable: boolean) {
+  const save = playButton(page, '이미지 저장');
+  const copy = playButton(page, '링크 복사');
+  await expect(save).toHaveCount(0);
+  await expect(copy).toHaveCount(0);
+  await playButton(page, '공유하기').click();
+  if (shareImageAvailable) {
+    await expect(save).toBeVisible();
+    await copy.click();
+  }
+  await expect(copy).toHaveCount(0);
+  await expect(page.locator('.worldcup-say')).toHaveText(
+    /링크를 복사했어요|복사가 막혀 있어요/,
+  );
+  await expect(playButton(page, '공유하기')).toBeVisible();
+}
+
 /** [공유하기]가 제목과 시작 링크를, 유형이 있으면 결과 그림도 넘기는지 본다. */
 export async function expectShared(page: Page, shareImageAvailable: boolean) {
   // 이미지를 그리기 전에 누르면 링크만 간다. 그려진 뒤의 값을 본다.

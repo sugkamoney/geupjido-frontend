@@ -98,12 +98,12 @@ test('opens the last result in a sheet over the tab bar', async ({ page }) => {
   });
   await open(page);
   await openSheet(page);
-  // 579 in Figma, with the 34 of the home indicator.
-  await expectBox(page, '.bottom-sheet-panel', [0, 299, 390, 545]);
-  await expectBox(page, '.wcm-sheet h2', [16, 335, null, 28]);
-  await expectBox(page, '.wcm-sheet .ui-close-active > *', [354, 339, 20, 20]);
-  await expectBox(page, '.wcm-sheet .wcr-sub', [16, 365, null, 20]);
-  await expectBox(page, '.wcm-sheet .wcr-card', [16, 401, 358, 363]);
+  // 599 in Figma, with the 34 of the home indicator.
+  await expectBox(page, '.bottom-sheet-panel', [0, 279, 390, 565]);
+  await expectBox(page, '.wcm-sheet h2', [16, 315, null, 28]);
+  await expectBox(page, '.wcm-sheet .ui-close-active > *', [354, 319, 20, 20]);
+  await expectBox(page, '.wcm-sheet .wcr-sub', [16, 345, null, 20]);
+  await expectBox(page, '.wcm-sheet .wcr-card', [16, 381, 358, 383]);
   await expectBox(page, '.wcm-sheet .wcw-button', [16, 780, 358, 48]);
   await expect(page.locator('.wcm-sheet .wcr-sub')).toHaveText(/^11월 19일/);
   await page.getByRole('button', { name: '60판 결과 닫기' }).tap();
@@ -118,7 +118,7 @@ test('scrolls inside the sheet on a low screen', async ({ page }) => {
   await open(page);
   await openSheet(page);
   await expectBox(page, '.bottom-sheet-panel', [0, 0, 863, 360]);
-  const last = page.locator('.wcr-share button, .wcm-sheet .wcw-button').last();
+  const last = page.locator('.wcm-sheet .wcw-button').last();
   await last.scrollIntoViewIfNeeded();
   await expect(last).toBeInViewport({ ratio: 1 });
 });
@@ -284,30 +284,97 @@ test('has the map beside the share button after sixty rounds', async ({
     await expect(page.locator('.wcs')).toHaveCount(0);
   }
 });
+const withoutShareSheet = (page: Page) =>
+  page.addInitScript(() =>
+    Object.defineProperty(navigator, 'share', { value: undefined }),
+  );
 for (const share of [true, false])
-  test(`puts the buttons of the result ${share ? 'side by side' : 'in two lines without a share sheet'}`, async ({
+  test(`puts the buttons of the result side by side ${share ? 'with' : 'without'} a share sheet`, async ({
     page,
   }) => {
-    await page.addInitScript((on) => {
-      Object.defineProperty(navigator, 'share', {
-        value: on ? () => Promise.resolve() : undefined,
-      });
-    }, share);
+    if (share)
+      await page.addInitScript(() =>
+        Object.defineProperty(navigator, 'share', {
+          value: () => Promise.resolve(),
+        }),
+      );
+    else await withoutShareSheet(page);
     await page.goto('/worldcup?scenario=r60');
     await tab(page, '월드컵').tap();
     await passIntroduction(page);
     await expect(page.locator('.wcr-card')).toBeVisible();
-    if (share) {
-      await expectBox(page, '.wcr-actions > button', [16, 722, 175, 48]);
-      await expectBox(page, '.wcr-actions > button', [199, 722, 175, 48], 1);
-      return;
+    await expectBox(page, '.wcr-actions > button', [16, 722, 175, 48]);
+    await expectBox(page, '.wcr-actions > button', [199, 722, 175, 48], 1);
+  });
+for (const [width, height] of [
+  [390, 844],
+  [360, 640],
+] as const)
+  test(`offers the image and the link in a sheet at ${width}`, async ({
+    page,
+  }) => {
+    await withoutShareSheet(page);
+    await page.setViewportSize({ width, height });
+    const share = page.getByRole('button', { name: '공유하기' });
+    const ways = page.getByRole('dialog', { name: '공유하기' });
+    const save = ways.getByRole('button', { name: '이미지 저장' });
+    const copy = ways.getByRole('button', { name: '링크 복사' });
+    const say = page.locator('.worldcup-say');
+
+    // Figma 1475:906. The 34 of the home indicator are not in this browser.
+    await page.goto('/worldcup?scenario=r60');
+    await tab(page, '월드컵').tap();
+    await passIntroduction(page);
+    await share.tap();
+    await expect(ways).toBeVisible();
+    const row = width - 32;
+    await expectBox(page, '.wcr-share-sheet', [0, height - 160, width, 160]);
+    await expectBox(page, '.wcr-share-sheet > h2', [16, height - 160, row, 40]);
+    for (const [index, up] of [120, 64].entries()) {
+      const target = '.wcr-share-sheet > button';
+      await expectBox(page, target, [16, height - up, row, 56], index);
+      await expectBox(page, `${target} svg`, [16, null, 20, 20], index);
     }
-    const last = page.locator('.wcr-actions > button');
-    await last.scrollIntoViewIfNeeded();
-    const y = await top(page, '.wcr-actions > button');
-    await expectBox(page, '.wcr-share > button', [16, y - 56, 175, 48]);
-    await expectBox(page, '.wcr-share > button', [199, y - 56, 175, 48], 1);
-    await expectBox(page, '.wcr-actions > button', [16, y, 358, 48]);
+    await page.goBack();
+    await expect(ways).toHaveCount(0);
+    await expect(page.locator('.wcr-card')).toBeVisible();
+    await expect(share).toBeFocused();
+    await share.tap();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      save.tap(),
+    ]);
+    expect(download.suggestedFilename()).toBe('minsim-60-result.png');
+    await expect(ways).toHaveCount(0);
+    await expect(say).toHaveText('이미지를 저장했어요');
+    await expect(say).toBeInViewport();
+    await expect(share).toBeFocused();
+
+    // Above the sheet of my record the back button and Escape close one at a
+    // time.
+    await open(page);
+    await openSheet(page);
+    await share.tap();
+    await expect(ways).toBeVisible();
+    await page.goBack();
+    await expect(ways).toHaveCount(0);
+    await expect(page.locator('.wcm-sheet .wcr-card')).toBeVisible();
+    await share.tap();
+    await expect(ways).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(ways).toHaveCount(0);
+    await expect(page.locator('.wcm-sheet .wcr-card')).toBeVisible();
+    await expect(share).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.wcm-sheet')).toHaveCount(0);
+    await openSheet(page);
+    await share.tap();
+    await copy.tap();
+    await expect(ways).toHaveCount(0);
+    await expect(say).toHaveText(/링크를 복사했어요|복사가 막혀 있어요/);
+    await expect(share).toBeFocused();
+    await page.goBack();
+    await expect(page.locator('.wcm-sheet')).toHaveCount(0);
   });
 
 test('leaves nothing open behind for another tab', async ({ page }) => {

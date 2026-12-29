@@ -226,6 +226,7 @@ for (const scenario of [
   'r30-few',
   'r30-skipped',
   'r60-early',
+  'r60-hidden-value',
   'r60-metro-area',
   'none',
 ])

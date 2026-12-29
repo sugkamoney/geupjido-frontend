@@ -10,6 +10,7 @@ import type {
   Progress,
   SixtyResult,
   ThirtyResult,
+  TypeRounds,
   WorldcupZone,
   ZoneSelection,
   LiveTimeline,
@@ -249,6 +250,24 @@ function metric(v: unknown): Metric {
   requireValue((m.percent !== null) === (m.state === 'READY'));
   return m;
 }
+const TYPES = [
+  'LOCATION',
+  'NEW_BUILD',
+  'LARGE_COMPLEX',
+  'HIDDEN_VALUE',
+  'SEOUL',
+  'METRO_AREA',
+] as const;
+function typeRounds(v: unknown): TypeRounds {
+  const x = object(v);
+  const t = {
+    type: oneOf(...TYPES)(x.type),
+    eligibleRounds: count(x.eligibleRounds),
+    supportingRounds: count(x.supportingRounds),
+  };
+  requireValue(t.supportingRounds <= t.eligibleRounds);
+  return t;
+}
 export function parseSixtyResult(v: unknown): SixtyResult {
   const x = object(v);
   const r: SixtyResult = {
@@ -256,21 +275,12 @@ export function parseSixtyResult(v: unknown): SixtyResult {
     resultRounds: count(x.resultRounds),
     selectedRounds: count(x.selectedRounds),
     skippedRounds: count(x.skippedRounds),
-    representativeType: nullable(
-      x.representativeType,
-      oneOf(
-        'LOCATION',
-        'NEW_BUILD',
-        'LARGE_COMPLEX',
-        'HIDDEN_VALUE',
-        'SEOUL',
-        'METRO_AREA',
-      ),
-    ),
+    representativeType: nullable(x.representativeType, oneOf(...TYPES)),
     representativeLabel: nullable(x.representativeLabel, string),
     strength: nullable(x.strength, oneOf('CLEAR', 'EARLY')),
     headline: string(x.headline),
     shareImageAvailable: boolean(x.shareImageAvailable),
+    types: array(x.types, typeRounds),
     metrics: array(x.metrics, metric),
   };
   const typed = r.representativeType !== null;
@@ -280,6 +290,12 @@ export function parseSixtyResult(v: unknown): SixtyResult {
       (r.representativeLabel !== null) === typed &&
       (r.strength !== null) === typed &&
       r.shareImageAvailable === typed &&
+      r.types.length === TYPES.length &&
+      r.types.every(
+        (t, i) =>
+          t.type === TYPES[i] &&
+          (t.type !== r.representativeType || t.supportingRounds > 0),
+      ) &&
       r.metrics.length === METRICS.length &&
       r.metrics.every((m, i) => m.metric === METRICS[i]),
   );

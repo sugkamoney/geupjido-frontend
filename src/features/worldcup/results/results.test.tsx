@@ -181,37 +181,37 @@ const types: [PersonalityType, string, string, [string, string]][] = [
   [
     'LOCATION',
     '입지 근본파',
-    '단지가 오래되거나 작아도 급지가 높은 쪽을 자주 골랐어요. 집은 결국 위치라고 생각하는 유형이에요.',
+    '더 오래되거나 작거나 가격이 높은 단지여도\n26판 중 22판에서 급지가 높은 쪽을 골랐어요.\n집은 결국 위치라고 생각하는 유형이에요.',
     ['집은 결국 위치라고 생각하는 유형!', '단지보다 급지가 높은 쪽을 골랐어요'],
   ],
   [
     'NEW_BUILD',
     '신축 개척파',
-    '같은 권역이면 더 최근에 지은 단지를 자주 골랐어요. 오래 살 집이라면 새 집이 먼저인 유형이에요.',
+    '같은 권역에서 연식이 5년 이상 차이 난\n26판 중 22판에서 더 새 단지를 골랐어요.\n오래 살 집이라면 새 집이 먼저인 유형이에요.',
     ['새 집이 먼저죠!', '같은 권역이면 최근에 지은 단지를 골랐어요'],
   ],
   [
     'LARGE_COMPLEX',
     '대단지 안정파',
-    '같은 권역이면 세대수가 많은 단지를 자주 골랐어요. 큰 단지가 주는 안정감을 중요하게 보는 유형이에요.',
+    '같은 권역에서 500세대 이상 차이 난\n26판 중 22판에서 세대수가 더 많은 단지를 골랐어요.\n큰 단지가 주는 안정감을 중요하게 보는 유형이에요.',
     ['큰 단지가 든든하죠!', '같은 권역이면 세대수가 많은 쪽을 골랐어요'],
   ],
   [
     'HIDDEN_VALUE',
     '숨은 가치 발굴파',
-    '같은 권역이면 넓이당 가격이 낮은 단지를 자주 골랐어요. 같은 값에 더 실속 있는 집을 찾는 유형이에요.',
+    '같은 권역에서 넓이당 가격이 20% 이상 차이 난\n26판 중 22판에서 가격이 더 낮은 단지를 골랐어요.\n같은 값에 더 실속 있는 집을 찾는 유형이에요.',
     ['같은 값이면 실속이죠!', '같은 권역이면 넓이당 가격이 낮은 쪽을 골랐어요'],
   ],
   [
     'SEOUL',
     '서울 중심파',
-    '서울과 경기, 인천 단지가 붙으면 서울 쪽을 자주 골랐어요. 생활의 중심은 서울이라고 보는 유형이에요.',
+    '서울과 경기, 인천 단지가 만난\n26판 중 22판에서 서울 쪽을 골랐어요.\n생활의 중심은 서울이라고 보는 유형이에요.',
     ['생활의 중심은 서울이죠!', '서울과 경기, 인천 중 서울 쪽을 골랐어요'],
   ],
   [
     'METRO_AREA',
     '수도권 생활권파',
-    '서울과 경기, 인천 단지가 붙으면 경기, 인천 쪽을 자주 골랐어요. 서울 밖에서도 살기 좋은 곳을 찾는 유형이에요.',
+    '서울과 경기, 인천 단지가 만난\n26판 중 22판에서 경기, 인천 쪽을 골랐어요.\n서울 밖에서도 살기 좋은 곳을 찾는 유형이에요.',
     [
       '서울 밖에도 살기 좋은 곳이 많죠!',
       '서울과 경기, 인천 중 경기, 인천 쪽을 골랐어요',
@@ -221,11 +221,18 @@ const types: [PersonalityType, string, string, [string, string]][] = [
 const sixty = (overrides: Parameters<typeof sixtyRecord>[0]) =>
   render(<SixtyResultCard result={parseSixtyResult(sixtyRecord(overrides))} />);
 it.each(types)('names and explains the type %s', (type, label, text, share) => {
-  sixty({ representativeType: type, representativeLabel: label });
+  // The metrics count other rounds: for LOCATION 20 and 16.
+  sixty({
+    representativeType: type,
+    representativeLabel: label,
+    types: sixtyRecord().types.map((score) => ({
+      ...score,
+      eligibleRounds: score.type === type ? 26 : 9,
+      supportingRounds: score.type === type ? 22 : 1,
+    })),
+  });
   expect(heading(label)).toBeVisible();
-  expect(
-    screen.getByText((value) => value.replace('\n', ' ') === text),
-  ).toBeVisible();
+  expect(document.querySelector('.wcr-sixty > p')!.textContent).toBe(text);
   expect(PERSONALITY[type].share).toEqual(share);
   expect(document.querySelector('.wcr-art')).toHaveAttribute(
     'src',

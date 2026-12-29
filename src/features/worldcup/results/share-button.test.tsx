@@ -5,7 +5,8 @@ import {
   render,
   screen,
 } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sixtyRecord } from '../api/test-data';
 import { parseSixtyResult } from '../api/validation';
 import { stubViewport } from '../../../test/viewport';
@@ -18,13 +19,25 @@ const LINK = {
   title: '민심급지도',
   url: `${location.origin}/?worldcup=start`,
 };
+const native = HTMLDialogElement.prototype as Partial<HTMLDialogElement>;
 beforeEach(() => {
   draw.mockReset();
   draw.mockResolvedValue(new Blob(['image'], { type: 'image/png' }));
+  // jsdom has no modal dialogs.
+  native.showModal = function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  native.close = function (this: HTMLDialogElement) {
+    this.open = false;
+  };
 });
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  // The browser history settles after a sheet is gone.
+  await act(() => new Promise<void>((done) => setTimeout(done, 30)));
   vi.unstubAllGlobals();
+  delete native.showModal;
+  delete native.close;
 });
 const settle = () => act(async () => {});
 const sharing = (
@@ -35,22 +48,17 @@ const sharing = (
   vi.stubGlobal('navigator', { share: spy, canShare });
   return spy;
 };
-function show(typed = true) {
+const untyped = {
+  representativeType: null,
+  representativeLabel: null,
+  strength: null,
+  shareImageAvailable: false,
+} as const;
+function show(typed = true, Share = ShareButton) {
   const say = vi.fn();
   render(
-    <ShareButton
-      result={parseSixtyResult(
-        sixtyRecord(
-          typed
-            ? {}
-            : {
-                representativeType: null,
-                representativeLabel: null,
-                strength: null,
-                shareImageAvailable: false,
-              },
-        ),
-      )}
+    <Share
+      result={parseSixtyResult(sixtyRecord(typed ? {} : untyped))}
       say={say}
     />,
   );
@@ -129,22 +137,163 @@ it('opens one sheet for a double press and can share again', async () => {
   fireEvent.click(button());
   expect(share).toHaveBeenCalledTimes(2);
 });
-it('has the two buttons of the window without a share sheet', async () => {
-  vi.stubGlobal('navigator', {});
-  show();
-  await settle();
-  expect(screen.queryByRole('button', { name: '공유하기' })).toBeNull();
-  expect(button('이미지 저장')).toBeVisible();
-  expect(button('링크 복사')).toBeVisible();
+const WAYS = ['이미지 저장', '링크 복사'];
+/** Copies to a clipboard that takes it, in a browser with or without `share`. */
+function browser(share?: () => Promise<void>) {
+  const writeText = vi.fn(() => Promise.resolve());
+  vi.stubGlobal('navigator', {
+    clipboard: { writeText },
+    ...(share && { share, canShare: () => true }),
+  });
+  return writeText;
+}
+const refused = () => Promise.reject(new DOMException('no', 'NotAllowedError'));
+const ways = () =>
+  WAYS.filter((name) => screen.queryByRole('button', { name }));
+
+describe.each([
+  ['a phone', 390, ShareButton],
+  ['a tablet', 1024, ShareLinks],
+] as const)('without a share sheet on %s', (_, width, Share) => {
+  beforeEach(() => {
+    stubViewport(width, 768);
+  });
+  it.each([
+    ['there is none', undefined],
+    ['it is refused', refused],
+  ])('offers both ways after a press when %s', async (_, share) => {
+    browser(share);
+    const say = show(true, Share);
+    await settle();
+    expect(button()).toBeVisible();
+    expect(ways()).toEqual([]);
+    await press();
+    expect(button()).toBeVisible();
+    expect(ways()).toEqual(WAYS);
+    expect(say).not.toHaveBeenCalled();
+  });
+  it('offers nothing when the visitor closes the sheet', async () => {
+    browser(() => Promise.reject(new DOMException('closed', 'AbortError')));
+    show(true, Share);
+    await settle();
+    await press();
+    expect(ways()).toEqual([]);
+  });
+  it('copies the link and gives the focus back', async () => {
+    const writeText = browser();
+    const say = show(true, Share);
+    await settle();
+    await press();
+    fireEvent.click(button('링크 복사'));
+    await settle();
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(LINK.url);
+    expect(say.mock.calls).toEqual([['링크를 복사했어요']]);
+    expect(ways()).toEqual([]);
+    expect(button()).toHaveFocus();
+  });
+  it('saves the image and gives the focus back', async () => {
+    browser();
+    URL.createObjectURL = () => 'blob:image';
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {});
+    const say = show(true, Share);
+    await settle();
+    await press();
+    fireEvent.click(button('이미지 저장'));
+    await settle();
+    expect(click).toHaveBeenCalledOnce();
+    click.mockRestore();
+    expect(say.mock.calls).toEqual([['이미지를 저장했어요']]);
+    expect(ways()).toEqual([]);
+    expect(button()).toHaveFocus();
+  });
+  it.each([
+    ['there is no sheet', undefined],
+    ['the sheet is refused', refused],
+  ])('copies the link at once without a type when %s', async (_, share) => {
+    const writeText = browser(share);
+    const say = show(false, Share);
+    await settle();
+    await press();
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(LINK.url);
+    expect(say.mock.calls).toEqual([['링크를 복사했어요']]);
+    expect(ways()).toEqual([]);
+  });
+  it('says so when the link cannot be copied', async () => {
+    vi.stubGlobal('navigator', {});
+    const say = show(false, Share);
+    await settle();
+    await press();
+    expect(say.mock.calls).toEqual([['이 화면에서는 복사가 막혀 있어요']]);
+  });
 });
-it('changes to the two buttons when the sheet fails, with the focus', async () => {
-  sharing(() => Promise.reject(new DOMException('no', 'NotAllowedError')));
+it('offers both ways of a phone in a sheet with a title', async () => {
+  browser();
+  stubViewport(390, 844);
   show();
   await settle();
   await press();
-  expect(screen.queryByRole('button', { name: '공유하기' })).toBeNull();
-  expect(button('이미지 저장')).toHaveFocus();
-  expect(button('링크 복사')).toBeVisible();
+  expect(screen.getByRole('dialog', { name: '공유하기' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: '공유하기' })).toBeVisible();
+});
+describe('the menu of a tablet', () => {
+  let view: ReturnType<typeof stubViewport>;
+  const onKeyDown = vi.fn();
+  beforeEach(async () => {
+    browser();
+    onKeyDown.mockClear();
+    view = stubViewport(1024, 768);
+    render(
+      <div onKeyDown={onKeyDown}>
+        <ShareLinks result={parseSixtyResult(sixtyRecord())} say={vi.fn()} />
+        <button>다른 버튼</button>
+      </div>,
+    );
+    await settle();
+    expect(button()).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(button());
+    expect(button()).toHaveAttribute('aria-expanded', 'true');
+    expect(ways()).toEqual(WAYS);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+  it('closes with a second press', async () => {
+    await userEvent.click(button());
+    expect(ways()).toEqual([]);
+    await userEvent.click(button());
+    expect(ways()).toEqual(WAYS);
+  });
+  it('closes with a press beside it, which still counts', async () => {
+    await userEvent.click(button('다른 버튼'));
+    expect(ways()).toEqual([]);
+    expect(button('다른 버튼')).toHaveFocus();
+  });
+  it('closes alone with Escape, which the window does not hear', () => {
+    button('링크 복사').focus();
+    // `false`: the browser does not close the window either.
+    expect(fireEvent.keyDown(button('링크 복사'), { key: 'Escape' })).toBe(
+      false,
+    );
+    expect(onKeyDown).not.toHaveBeenCalled();
+    expect(ways()).toEqual([]);
+    expect(button()).toHaveFocus();
+    expect(fireEvent.keyDown(button(), { key: 'Escape' })).toBe(true);
+    expect(onKeyDown).toHaveBeenCalledOnce();
+  });
+  it('leaves an Escape that ends a composition alone', () => {
+    fireEvent.keyDown(button(), { key: 'Escape', isComposing: true });
+    expect(ways()).toEqual(WAYS);
+  });
+  it('becomes the two buttons when the tablet turns to a desktop', () => {
+    button('링크 복사').focus();
+    view.resize(1366, 1024);
+    expect(screen.queryByRole('button', { name: '공유하기' })).toBeNull();
+    expect(ways()).toEqual(WAYS);
+    expect(button('이미지 저장')).toHaveFocus();
+    view.resize(1024, 1366);
+    expect(ways()).toEqual([]);
+    expect(button()).toHaveFocus();
+  });
 });
 it.each([
   ['a desktop', 1280, ['이미지 저장', '링크 복사']],
@@ -158,15 +307,6 @@ it.each([
   expect(screen.getAllByRole('button').map((node) => node.textContent)).toEqual(
     names,
   );
-});
-it('has both ways beside the description when the sheet fails', async () => {
-  sharing(() => Promise.reject(new Error('no')));
-  stubViewport(1024, 768);
-  render(<ShareLinks result={parseSixtyResult(sixtyRecord())} say={vi.fn()} />);
-  await settle();
-  await press();
-  expect(button('이미지 저장')).toHaveFocus();
-  expect(button('링크 복사')).toBeVisible();
 });
 it('keeps the focus on what shares when a large tablet turns', async () => {
   sharing();
