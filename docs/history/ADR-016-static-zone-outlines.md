@@ -34,5 +34,5 @@
 
 ## 재검토 조건
 
-- 다시 만들 때: 권역이 새로 생기거나 없어지거나 경계가 바뀔 때, 백엔드 [#253](https://github.com/sugkamoney/geupjido-backend/issues/253)(한강 수면 제외)의 적용 권역이 늘 때. 지금 파일에는 압구정과 옥수에만 적용돼 있다.
+- 다시 만들 때: 권역이 새로 생기거나 없어지거나 경계가 바뀔 때, 백엔드 [#253](https://github.com/sugkamoney/geupjido-backend/issues/253)(한강 수면 제외)의 적용 권역이 바뀔 때. 2026-12-29에 만든 지금 파일에는 한강에 닿은 모든 권역에 적용돼 있다(백엔드 [#267](https://github.com/sugkamoney/geupjido-backend/issues/267)).
 - 결정을 바꿀 때: 백엔드가 모든 권역의 단순화한 경계를 한 번에 줄 때, 지도를 확대할 수 있게 되어 0.15px 오차가 보일 때.
