@@ -350,7 +350,8 @@ for (const [width, height] of [
     await expect(say).toBeInViewport();
     await expect(share).toBeFocused();
 
-    // Above the sheet of my record the back button closes one at a time.
+    // Above the sheet of my record the back button and Escape close one at a
+    // time.
     await open(page);
     await openSheet(page);
     await share.tap();
@@ -358,6 +359,15 @@ for (const [width, height] of [
     await page.goBack();
     await expect(ways).toHaveCount(0);
     await expect(page.locator('.wcm-sheet .wcr-card')).toBeVisible();
+    await share.tap();
+    await expect(ways).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(ways).toHaveCount(0);
+    await expect(page.locator('.wcm-sheet .wcr-card')).toBeVisible();
+    await expect(share).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.wcm-sheet')).toHaveCount(0);
+    await openSheet(page);
     await share.tap();
     await copy.tap();
     await expect(ways).toHaveCount(0);
