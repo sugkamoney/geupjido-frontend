@@ -1,4 +1,11 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -109,6 +116,19 @@ describe('the one panel of a tablet', () => {
       expect(button('반포 줄')).toHaveFocus();
     },
   );
+
+  it('gives the row back in Safari, where a press focuses what is around it', async () => {
+    const { user } = start(1024, 768, true);
+    await user.click(menu('리포트'));
+    act(() => menu('리포트').focus());
+    const row = button('반포 줄');
+    fireEvent.pointerDown(row);
+    act(() => panel('리포트')!.focus());
+    expect(panel('리포트')).toHaveFocus();
+    fireEvent.click(row);
+    await user.click(button('권역 상세 닫기'));
+    expect(row).toHaveFocus();
+  });
 
   it('covers the timeline as well', async () => {
     const { user } = start();

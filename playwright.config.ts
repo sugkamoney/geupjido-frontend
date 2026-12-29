@@ -66,6 +66,16 @@ export default defineConfig({
       },
     },
     {
+      // iPads run Safari. The size is that of tablet-chromium.
+      name: 'tablet-webkit',
+      testMatch: /[\\/]tablet[^\\/]*\.spec/,
+      testIgnore: [/usecases\//, /smoothness\//],
+      use: {
+        ...devices['iPad (gen 7) landscape'],
+        viewport: { width: 1024, height: 768 },
+      },
+    },
+    {
       name: 'naver-error-chromium',
       testMatch: /naver-error/,
       testIgnore: [/usecases\//, /smoothness\//],
