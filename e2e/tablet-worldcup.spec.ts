@@ -435,6 +435,34 @@ for (const [name, size] of both) {
     await expect.poll(() => cutOff(page)).toEqual([]);
   });
 
+  test(`the description of every type has three lines ${name}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    // Three lines of 22, clear of the four metrics below them and the art beside.
+    for (const type of [
+      'r60',
+      'r60-new-build',
+      'r60-large-complex',
+      'r60-hidden-value',
+      'r60-seoul',
+      'r60-metro-area',
+    ]) {
+      await page.goto('about:blank');
+      await play(page, type);
+      const text = page.locator('.wcr-sixty > p');
+      await expect(text).toContainText(/\d+판 중 \d+판에서/);
+      const [line, metrics, art] = await Promise.all([
+        text.boundingBox(),
+        page.locator('.wcr-stats').boundingBox(),
+        page.locator('.wcr-art').boundingBox(),
+      ]);
+      expect(line!.height, type).toBe(66);
+      expect(line!.y + line!.height, type).toBeLessThan(metrics!.y);
+      expect(line!.x + line!.width, type).toBeLessThan(art!.x);
+    }
+  });
+
   test(`one button shares the result ${name}`, async ({ page }) => {
     await withShareSheet(page);
     await page.setViewportSize(size);

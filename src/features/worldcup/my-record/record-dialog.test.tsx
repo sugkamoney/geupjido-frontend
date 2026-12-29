@@ -119,6 +119,7 @@ it.each([
   expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(
     '입지 근본파',
   );
+  expect(text()).toContain('26판 중 22판에서 급지가 높은 쪽을 골랐어요.');
   expect(text()).not.toMatch(/오늘|내일/);
   fireEvent.click(screen.getByRole('button', { name: '내 기록 창 닫기' }));
   expect(onClose).toHaveBeenCalledOnce();

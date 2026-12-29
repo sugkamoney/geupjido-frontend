@@ -63,7 +63,15 @@ export type PersonalityType = Required<Schema['TypeScoreResponse']>['type'];
 export type Metric = Omit<Required<Schema['MetricResponse']>, 'percent'> & {
   percent: number | null;
 };
-/** `types[]` (the score of every type) is not shown, so it is not read. */
+/**
+ * The rounds that could show a type (n) and those that did (m). They are not the
+ * rounds of the metric with the same name. The score is not shown, so not read.
+ */
+export type TypeRounds = {
+  type: PersonalityType;
+  eligibleRounds: number;
+  supportingRounds: number;
+};
 export type SixtyResult = Omit<
   Required<Schema['WorldcupSixtyRoundResultResponse']>,
   | 'representativeType'
@@ -75,6 +83,7 @@ export type SixtyResult = Omit<
   representativeType: PersonalityType | null;
   representativeLabel: string | null;
   strength: 'CLEAR' | 'EARLY' | null;
+  types: TypeRounds[];
   metrics: Metric[];
 };
 /** The server picks `band` before it rounds the percent. Never derive one from the other. */

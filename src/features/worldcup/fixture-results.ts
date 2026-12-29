@@ -92,6 +92,16 @@ function sixty(
   percents: Percents | [],
   strength: SixtyResult['strength'] = 'CLEAR',
 ): SixtyResult {
+  const counted = (eligibleRounds: number, percent: number) => ({
+    eligibleRounds,
+    supportingRounds: Math.round((eligibleRounds * percent) / 100),
+  });
+  const measured = (i: number) => {
+    const percent = percents[i];
+    return percent == null ? counted(type ? 3 : 0, 67) : counted(24, percent);
+  };
+  const met = type ? 20 : 0;
+  const seoul = type === 'SEOUL' ? 80 : type === 'METRO_AREA' ? 20 : 50;
   return {
     date: FIXTURE_DATE,
     resultRounds: 60,
@@ -104,13 +114,20 @@ function sixty(
       ? `${PERSONALITY[type].label}에 가까워요`
       : '오늘은 유형을 계산할 만한 선택이 없어요',
     shareImageAvailable: !!type,
+    types: [
+      // Fewer than its metric: here the higher tier has to cost something.
+      { type: 'LOCATION', ...counted(type ? 18 : 0, percents[0] ?? 0) },
+      { type: 'NEW_BUILD', ...measured(1) },
+      { type: 'LARGE_COMPLEX', ...measured(2) },
+      { type: 'HIDDEN_VALUE', ...measured(3) },
+      { type: 'SEOUL', ...counted(met, seoul) },
+      { type: 'METRO_AREA', ...counted(met, 100 - seoul) },
+    ],
     metrics: NAMES.map((metric, i): Metric => {
       const percent = percents[i] ?? null;
-      const eligibleRounds = percent === null ? 0 : 24;
       return {
         metric,
-        eligibleRounds,
-        supportingRounds: Math.round((eligibleRounds * (percent ?? 0)) / 100),
+        ...measured(i),
         minimumRounds: metric === 'LOCATION' ? 10 : 5,
         state: percent === null ? 'INSUFFICIENT' : 'READY',
         percent,

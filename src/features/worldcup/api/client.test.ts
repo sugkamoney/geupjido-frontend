@@ -216,7 +216,17 @@ it('reads a 60-round result with and without a representative type', () => {
   ]);
   expect(parseSixtyResult(sixtyRecord(noType))).toMatchObject(noType);
 });
-const metrics = sixtyRecord().metrics;
+it('reads the rounds of the six types in the order of the server', () => {
+  expect(parseSixtyResult(sixtyRecord()).types).toEqual([
+    { type: 'LOCATION', eligibleRounds: 26, supportingRounds: 22 },
+    { type: 'NEW_BUILD', eligibleRounds: 8, supportingRounds: 5 },
+    { type: 'LARGE_COMPLEX', eligibleRounds: 6, supportingRounds: 0 },
+    { type: 'HIDDEN_VALUE', eligibleRounds: 3, supportingRounds: 2 },
+    { type: 'SEOUL', eligibleRounds: 12, supportingRounds: 7 },
+    { type: 'METRO_AREA', eligibleRounds: 12, supportingRounds: 5 },
+  ]);
+});
+const { metrics, types } = sixtyRecord();
 it.each([
   ['metrics in another order', { metrics: [...metrics].reverse() }],
   ['only three metrics', { metrics: metrics.slice(1) }],
@@ -229,6 +239,17 @@ it.each([
   [
     'no percent on a ready metric',
     { metrics: [{ ...metrics[0], percent: null }, ...metrics.slice(1)] },
+  ],
+  ['no types', { types: undefined }],
+  ['types in another order', { types: [...types].reverse() }],
+  ['only five types', { types: types.slice(0, 5) }],
+  [
+    'more supporting than eligible rounds',
+    { types: [...types.slice(0, 5), { ...types[5], supportingRounds: 13 }] },
+  ],
+  [
+    'a representative type that no round supports',
+    { representativeType: 'LARGE_COMPLEX' },
   ],
   ['a type without its strength', { strength: null }],
   ['a share image without a type', { ...noType, shareImageAvailable: true }],

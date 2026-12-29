@@ -19,15 +19,18 @@ export function SixtyResultCard({
 }) {
   const type =
     result.representativeType && PERSONALITY[result.representativeType];
+  const rounds = result.types.find((t) => t.type === result.representativeType);
   return (
     <div className="wcr-card wcr-sixty" data-typed={!!type}>
-      {type ? (
+      {type && rounds ? (
         <>
           <span className="wcr-tag" data-strength={result.strength}>
             {result.strength === 'CLEAR' ? '뚜렷한 경향' : '가장 가까운 유형'}
           </span>
           <h3>{type.label}</h3>
-          <p>{type.description}</p>
+          <p>
+            {type.description(rounds.eligibleRounds, rounds.supportingRounds)}
+          </p>
           <img
             className="wcr-art"
             src={type.art}
