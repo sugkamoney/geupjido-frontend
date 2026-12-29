@@ -1,6 +1,6 @@
 # 월드컵 실제 API 구조와 검증
 
-> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.20 · 갱신: 2026-12-28
+> 상태: 실제 API 연동·자동 검증 완료, 실서버 쓰기·실기기 검증 남음 · 버전: 1.21 · 갱신: 2026-12-29
 
 제품 기준은 [월드컵 SDD](../product/specs/worldcup/README.md), 구현 선택의 근거는 [ADR-009](../history/ADR-009-worldcup-server-game-state.md)다. develop `0b545035` 기반의 지정 Orca worktree에서 FE만 변경했다. 코드 작성·수정은 100% AI다. 최초 인계는 구현·검증까지였고, 후속 사용자 요청으로 커밋·push·develop 대상 PR 생성까지 승인됐다. merge는 포함하지 않는다.
 
@@ -87,6 +87,8 @@
 | 월드컵의 내 선택 지도 | 1048×640 | 992×640 | 728×854 |
 | 내 기록의 60판 결과 | 784×502 | 728×446 | 728×446 |
 | 내 기록의 내 선택 지도 | 1048×576 | 992×576 | 728×792 |
+
+월드컵의 내 선택 지도가 세로에서 더 높은 것은 `.wcw`의 `data-tall-map`으로 정한다. `:has()`로 안쪽의 `data-layout`을 보면, 지도를 연 채 태블릿을 돌렸을 때 WebKit이 스타일을 다시 계산하지 않아 창이 670에 머물고 [비교 계속하기]가 잘린다.
 
 - 요소가 달라지는 곳만 `usePortraitTablet()`(`layout.ts`)을 쓴다. 세로는 `ProgressRail` 대신 `ProgressTop`을, `SelectionMap`에 `tall`을 넘긴다. CSS는 `html[data-layout='tablet']`과 `max-width: 1023px`로 나눈다.
 - 진행 hook과 지도의 상태는 배치를 모르므로 돌려도 판, 결과, 보던 권역과 쪽이 남는다. 지도의 두 부분은 `key`로 순서만 바꿔 포커스도 남는다.
@@ -250,6 +252,7 @@ PR10은 최종 재확인(2026-11-20)에도 OPEN이다. 부모의 ResizeObserver 
 | 1.18 | 2026-12-28 | 모바일 내 기록 탭(`record-screens.tsx`)과 `SelectionMap`의 `layout`·`onBack`, 스크롤 자리 지키기, 60판 결과의 지도 버튼 추가 |
 | 1.19 | 2026-12-28 | 셸의 PC 경계가 1280px로 바뀌어 새 창의 폭 기준(1101px)이 셸과 따로임을 명시 |
 | 1.20 | 2026-12-28 | 태블릿 창(`--wcw-*`, `ProgressTop`, `tall`, `ShareLinks`)과 `track.css` 추가, 예전 화면(`compact-play.tsx`, `stops`, `feedback`, `DailyProgress`, 설명 `v1`)과 창의 1101px 기준 삭제 |
+| 1.21 | 2026-12-29 | 세로 태블릿의 내 선택 지도 높이를 `:has()` 대신 `data-tall-map`으로 정함(WebKit에서 회전 뒤 높이가 남는 문제) |
 
 ## PR 제출
 

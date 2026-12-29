@@ -345,7 +345,12 @@ export function AppShell({
       data-compact={compact}
       onFocusCapture={(event) => {
         lastFocused.current = event.target;
-        if (!shownDetail && event.target instanceof HTMLElement)
+        // A press in Safari focuses not the button but what is around it.
+        if (
+          !shownDetail &&
+          event.target instanceof HTMLElement &&
+          !event.target.contains(interactionOrigin.current)
+        )
           interactionOrigin.current = event.target;
       }}
       onPointerDownCapture={(event) => {

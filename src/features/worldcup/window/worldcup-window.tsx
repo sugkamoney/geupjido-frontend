@@ -55,7 +55,12 @@ export function WorldcupWindow({
     wave: motion === 'wave',
   };
   return (
-    <WindowFrame ref={root} onClose={onClose} {...frame}>
+    <WindowFrame
+      ref={root}
+      onClose={onClose}
+      {...frame}
+      data-tall-map={(mapOpen && upright) || undefined}
+    >
       {mapOpen ? (
         <SelectionMap
           source={source}

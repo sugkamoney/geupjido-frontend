@@ -32,3 +32,4 @@
 - [QA-FE-015: 화면을 줄였는데 검색 dialog 높이만 예전 값으로 읽힌 이유](QA-FE-015-visual-viewport-height-e2e-wait.md)
 - [QA-FE-016: 자동 QA는 AI가 매번 테스트하게 하면 되나?](QA-FE-016-auto-qa-approach.md)
 - [QA-FE-017: 자동 QA가 화면 전환과 애니메이션도 확인하나?](QA-FE-017-transition-and-motion-tests.md)
+- [QA-FE-018: 휴대폰·태블릿 화면은 브라우저 창만 줄여서 확인하면 되나?](QA-FE-018-checking-phones-and-tablets-on-a-computer.md)
