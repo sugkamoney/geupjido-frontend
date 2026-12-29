@@ -1,6 +1,6 @@
 # 자동 QA(유즈케이스 E2E) 구조
 
-> 상태: 백엔드 격리 E2E 환경 연결, 월드컵 새 창과 30·60판 결과, 내 선택 지도, 내 기록, 모바일 지도와 랭킹, 모바일 새 월드컵, 태블릿 지도와 월드컵을 실제 백엔드로 확인 · 버전: 1.9 · 갱신: 2026-12-28
+> 상태: 백엔드 격리 E2E 환경 연결, 월드컵 새 창과 30·60판 결과, 내 선택 지도, 내 기록, 모바일 지도와 랭킹, 모바일 새 월드컵, 태블릿 지도와 월드컵을 실제 백엔드로 확인 · 버전: 1.10 · 갱신: 2026-12-29
 
 설계: [자동 QA 설계](../superpowers/specs/2026-12-12-auto-qa-design.md) · 계획: [구현 계획](../superpowers/plans/2026-12-12-auto-qa.md) · 결정: [ADR-014](../history/ADR-014-auto-qa-usecase-e2e.md)
 
@@ -52,7 +52,7 @@ pnpm qa:report           # qa/report/latest.md 작성, 실패가 있으면 exit 
 - 앱: `VITE_MAP_PROVIDER=naver VITE_E2E_HOOKS=1` 프로덕션 빌드를 `vite preview`로 `http://localhost:5173`에 띄운다.
   NAVER Client ID 등록 origin과 백엔드 E2E CORS 허용 출처(5173·5175)가 `localhost` 기준이라 `127.0.0.1`을 쓰지 않는다. `/api`는 `MAP_API_PROXY_TARGET=http://localhost:18080`으로 프록시한다(`.env.local`의 값보다 우선). 페이지와 같은 출처라 `gjd_uid` 쿠키가 그대로 쓰인다.
 - 지도 훅: `VITE_E2E_HOOKS=1` 빌드에서만 `window.__GJD_MAP__ = { kind, camera(), status() }`를 노출한다. 일반 빌드에는 없다.
-- 프로젝트: desktop Chromium(1280×720), mobile Chromium(Pixel 7), tablet Chromium(1024×768, 터치). tablet은 이름이 `tablet*.spec.ts`인 파일만 돌고 다른 프로젝트는 그 파일을 돌지 않는다. 프로젝트를 고르는 정규식은 전체 경로와 비교되므로 폴더 구분자부터 적어 파일 이름만 본다. 그러지 않으면 작업 폴더 이름에 `tablet`이 있을 때 PC·모바일 검사가 0개가 된다. `pnpm test:e2e`도 같은 프로젝트를 쓰고 `e2e/tablet.spec.ts`가 레일과 키보드를, `e2e/tablet-map.spec.ts`가 지도와 패널을 확인한다. 세로는 테스트가 창을 768×1024로 바꿔 본다. 프로젝트 `dependencies`는 쓰지 않는다. desktop에 실패(알려진 결함 포함)가 하나라도 있으면 Playwright가 mobile 전체를 skip하기 때문이다.
+- 프로젝트: desktop Chromium(1280×720), mobile Chromium(Pixel 7), tablet Chromium(1024×768, 터치). tablet은 이름이 `tablet*.spec.ts`인 파일만 돌고 다른 프로젝트는 그 파일을 돌지 않는다. 프로젝트를 고르는 정규식은 전체 경로와 비교되므로 폴더 구분자부터 적어 파일 이름만 본다. 그러지 않으면 작업 폴더 이름에 `tablet`이 있을 때 PC·모바일 검사가 0개가 된다. `pnpm test:e2e`는 여기에 mobile WebKit(iPhone 13)과 tablet WebKit(iPad, 1024×768)을 더해 돌고(CI는 `*-chromium`과 `*-webkit` 두 작업으로 나눠 동시에 돌리므로 프로젝트 이름은 엔진으로 끝나야 한다) `e2e/tablet.spec.ts`가 레일과 키보드를, `e2e/tablet-map.spec.ts`가 지도와 패널을 확인한다. 세로는 테스트가 창을 768×1024로 바꿔 본다. 프로젝트 `dependencies`는 쓰지 않는다. desktop에 실패(알려진 결함 포함)가 하나라도 있으면 Playwright가 mobile 전체를 skip하기 때문이다.
 - 격리 인스턴스 하나를 공유하고 제어 시각·대진 난수가 인스턴스 전체에 걸리므로 worker 1개로 실행한다. 모든 spec은 `e2e/usecases/fixtures.ts`의 `test`를 쓰고, 자동 fixture가 테스트마다 시작 전에 `POST /__e2e/reset`을 부른다. 그래서 테스트 사이 순서 의존이 없다. 각 테스트는 새 브라우저 context(새 익명 방문자)다.
 - 상태·시간 조건은 `e2e/usecases/helpers/control.ts`의 제어 helper(`resetBackend`·`setClock`·`setProgress`·`setPairVisitors`·`setPublication`)로 만든다. `progress`·`pairs`는 현재 방문자 기준이라 테스트 페이지의 `page.request`로 부른다(쿠키는 host 기준이라 5173에서 받은 `gjd_uid`가 18080 호출에도 실린다).
 - global setup이 `http://localhost:18080/actuator/health`를 5초 안에 확인하고, `POST /__e2e/reset`이 성공하는지(=e2e 프로필 격리 인스턴스인지) 확인한다. 아니면 바로 멈춘다.
@@ -124,3 +124,4 @@ pnpm qa:report           # qa/report/latest.md 작성, 실패가 있으면 exit 
 | 1.7 | 2026-12-28 | 첫 태블릿 유즈케이스(UC-MAP-003)와 테스트 추가, 사용자 승인과 격리 백엔드 실행 결과, 태블릿 파일을 이름으로만 고르게 수정 |
 | 1.8 | 2026-12-28 | 모바일 내 기록과 태블릿 지도를 합친 뒤의 격리 백엔드 실행 결과(실패 0) |
 | 1.9 | 2026-12-28 | 태블릿 월드컵 유즈케이스(UC-WC-021)와 테스트 추가, 768~1100px 문장·UC-WC-003-E5·`isCompact` 삭제, 사용자 승인과 격리 백엔드 실행 결과(실패 0) |
+| 1.10 | 2026-12-29 | fixture E2E(`pnpm test:e2e`)에 태블릿 Safari 엔진(`tablet-webkit`) 추가. 유즈케이스 E2E는 그대로 Chromium만 사용. CI는 fixture E2E를 엔진별 두 작업으로 나눠 동시에 실행 |

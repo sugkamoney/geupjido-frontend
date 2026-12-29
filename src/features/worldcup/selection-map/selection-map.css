@@ -381,8 +381,9 @@ html[data-layout='tablet'] .wcs {
 }
 
 /* An upright tablet (Figma 1365:10584): the map over four rounds, 2 × 2. */
-/* In the worldcup the button below the rounds makes the window higher. */
-.wcw:has(> [data-layout='tall'] .wcs-continue) {
+/* In the worldcup the button below the rounds makes the window higher. Not with
+   :has(): Safari keeps the old height when an open map is turned. */
+.wcw[data-tall-map] {
   --wcw-height: 854px;
 }
 [data-layout='tall'] > h2,
