@@ -9,6 +9,7 @@ import {
   VoteProgress,
   useDelayedFlag,
 } from '../../components/ui';
+import { COLLECTING_VALUE } from '../map-basis/model';
 import chevronDown from './assets/chevron-down.svg?no-inline';
 import homeHeart from './assets/home-heart.svg?no-inline';
 import './ranking-panel.css';
@@ -171,22 +172,24 @@ function RankingZoneRow({
   hasPreviousPublication: boolean;
   onSelectZone: RankingPanelProps['onSelectZone'];
 }) {
-  const grade = tierGrade(zone.tier);
   return (
     <li>
       <button
         type="button"
         className="ranking-zone"
+        data-collecting={collecting || undefined}
         aria-current={selected || undefined}
         onClick={() => onSelectZone(zone.zoneId)}
       >
-        <span
-          className="ranking-rank"
-          data-top={zone.rank !== null && zone.rank <= 3}
-          aria-label={zone.rank === null ? '순위 미정' : undefined}
-        >
-          {zone.rank ?? '–'}
-        </span>
+        {!collecting && (
+          <span
+            className="ranking-rank"
+            data-top={zone.rank !== null && zone.rank <= 3}
+            aria-label={zone.rank === null ? '순위 미정' : undefined}
+          >
+            {zone.rank ?? '–'}
+          </span>
+        )}
         <span className="ranking-zone-label">
           <span className="ranking-zone-name">{zone.name}</span>
           <span className="ranking-zone-region">
@@ -224,14 +227,23 @@ function RankingZoneRow({
             ]}
           />
         )}
-        <GradeChip
-          className="ranking-grade"
-          grade={grade}
-          value={zone.tier === null ? '–' : formatTier(zone.tier)}
-          aria-label={
-            zone.tier === null ? '급지 미정' : `급지 ${formatTier(zone.tier)}`
-          }
-        />
+        {/* The server's starting tier and rank stay out of a collecting row. */}
+        {collecting ? (
+          <GradeChip
+            className="ranking-grade"
+            value={COLLECTING_VALUE}
+            aria-label="민심 급지 모으는 중"
+          />
+        ) : (
+          <GradeChip
+            className="ranking-grade"
+            grade={tierGrade(zone.tier)}
+            value={zone.tier === null ? '–' : formatTier(zone.tier)}
+            aria-label={
+              zone.tier === null ? '급지 미정' : `급지 ${formatTier(zone.tier)}`
+            }
+          />
+        )}
       </button>
     </li>
   );

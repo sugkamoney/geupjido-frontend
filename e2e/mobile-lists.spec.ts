@@ -158,6 +158,52 @@ test('keeps the sorts and the region on one line at 360', async ({ page }) => {
   expect(region.x + region.width).toBeLessThanOrEqual(340);
 });
 
+test('keeps the longest condition of a collecting zone inside 360', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openRanking(page);
+  await page.route('**/rankings/zones*tab=COLLECTING*', (route) =>
+    route.fulfill({
+      json: {
+        ...responseBody(),
+        tab: 'COLLECTING',
+        zones: [
+          {
+            zoneId: zoneRecord.id,
+            name: '검단신도시서부',
+            cityName: '예시구',
+            regionName: '서울특별시',
+            rankingBasis: 'INITIAL',
+            rank: 100,
+            rankTotal: 282,
+            tier: 3.6,
+            previousTier: null,
+            tierDelta: null,
+            movement: 'NONE',
+            validVoteCount: 46,
+            participantCount: 10,
+            crossZoneVoteCount: 15,
+          },
+        ],
+      },
+    }),
+  );
+  await page.getByRole('button', { name: /^모으는 중/ }).tap();
+  const row = page.getByRole('button', { name: /다른 권역과 15 \/ 20표/ });
+  await expect(row).toBeVisible();
+  await fontsLoaded(page);
+  const area = await box(row);
+  expect([area.x, area.width, area.height]).toEqual([20, 320, 55]);
+  const name = await box(row.locator('.ranking-zone-name'));
+  expect(name.x).toBe(28);
+  const chip = await box(row.getByLabel('민심 급지 모으는 중'));
+  expect(chip.x + chip.width).toBeCloseTo(332, 0);
+  const votes = await box(row.locator('.ranking-progress'));
+  expect(chip.x - votes.x - votes.width).toBeCloseTo(8, 0);
+  expect(await row.evaluate((node) => node.scrollWidth)).toBe(320);
+});
+
 test('leaves only the title when a list is scrolled', async ({ page }) => {
   // The report of the test data is short.
   await page.setViewportSize({ width: 390, height: 664 });
