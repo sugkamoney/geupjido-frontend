@@ -113,7 +113,10 @@ test('puts both lists where the design has them', async ({ page }) => {
   const heading = await box(panel.getByRole('heading', { name: '리포트' }));
   expect([heading.x, heading.y, heading.height]).toEqual([20, 16, 30]);
   const weeks = await box(panel.getByRole('navigation', { name: '주차 탐색' }));
-  expect([weeks.x, weeks.y, weeks.width]).toEqual([20, 62, 350]);
+  // Flush under the title, with the 8 between them inside it.
+  expect(weeks).toEqual({ x: 0, y: 54, width: 390, height: 62 });
+  const earlier = await box(panel.getByRole('button', { name: '이전 리포트' }));
+  expect([earlier.x, earlier.width]).toEqual([20, 32]);
 });
 
 for (const [width, height] of [
@@ -204,40 +207,126 @@ test('keeps the longest condition of a collecting zone inside 360', async ({
   expect(await row.evaluate((node) => node.scrollWidth)).toBe(320);
 });
 
-test('leaves only the title when a list is scrolled', async ({ page }) => {
-  // The report of the test data is short.
+/** Scrolls a list by 300: `pinned` stays where it is and `leaving` leaves. */
+async function scrollUnder(
+  panel: Locator,
+  pinned: Locator[],
+  leaving: Locator[],
+) {
+  await fontsLoaded(panel.page());
+  const places = () => Promise.all(pinned.map(box));
+  const before = await places();
+  await expect(panel).not.toHaveAttribute('data-scrolled');
+  await scrollTo(panel, 300);
+  expect(await place(panel)).toBe(300);
+  await expect(panel).toHaveAttribute('data-scrolled');
+  expect(await places()).toEqual(before);
+  for (const part of leaving) await expect(part).not.toBeInViewport();
+}
+/** The first line of the screen where something that scrolls is on top. */
+const pinnedHeight = (panel: Locator) =>
+  panel.evaluate((node) => {
+    const fixed =
+      '.ranking-heading, .weekly-report__title, .weekly-report__nav';
+    const covered = (y: number) =>
+      [4, 0.3, 0.5, 0.7].every((x) =>
+        document
+          .elementFromPoint(x < 1 ? node.clientWidth * x : x, y + 0.5)
+          ?.closest(fixed),
+      );
+    let y = 0;
+    while (covered(y)) y++;
+    return y;
+  });
+
+test('leaves only the title when the ranking is scrolled', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   await openRanking(page);
-  const check = async (panel: Locator, name: string, leaving: Locator[]) => {
-    const title = panel.getByRole('heading', { name, exact: true });
-    await fontsLoaded(page);
-    const before = await box(title);
-    await expect(panel).not.toHaveAttribute('data-scrolled');
-    await scrollTo(panel, 300);
-    expect(await place(panel)).toBe(300);
-    await expect(panel).toHaveAttribute('data-scrolled');
-    expect(await box(title)).toEqual(before);
-    for (const part of leaving) await expect(part).not.toBeInViewport();
-    // Nothing of the list shows through the title.
-    const top = await title.evaluate((node) => {
-      const { left, bottom } = node.getBoundingClientRect();
-      const hit = document.elementFromPoint(left + 200, bottom + 2)!;
-      return !!hit.closest('.ranking-heading, .weekly-report__title');
-    });
-    expect(top).toBe(true);
-  };
-  const ranking = rankingPanel(page);
-  await check(ranking, '랭킹', [
-    ranking.getByRole('group', { name: '급지' }),
-    ranking.getByRole('group', { name: '정렬' }),
-  ]);
+  const panel = rankingPanel(page);
+  await scrollUnder(
+    panel,
+    [panel.getByRole('heading', { name: '랭킹', exact: true })],
+    [
+      panel.getByRole('group', { name: '급지' }),
+      panel.getByRole('group', { name: '정렬' }),
+    ],
+  );
+  expect(await pinnedHeight(panel)).toBe(54);
+});
+
+for (const [width, height] of [
+  [360, 640],
+  [390, 664],
+  [863, 360],
+] as const)
+  test(`leaves the title and the week when the report is scrolled at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openReport(page);
+    const panel = reportPanel(page);
+    const weeks = panel.getByRole('navigation', { name: '주차 탐색' });
+    await scrollUnder(
+      panel,
+      [panel.getByRole('heading', { name: '리포트', exact: true }), weeks],
+      [panel.getByText(latest.summary)],
+    );
+    expect(await pinnedHeight(panel)).toBe(116);
+    await expect(weeks).toHaveCSS('box-shadow', / 0px 1px 0px 0px$/);
+    // What gets the focus stops under both.
+    await scrollTo(panel, 100_000);
+    await risenRow(page).focus();
+    expect((await box(risenRow(page))).y).toBeGreaterThanOrEqual(116);
+  });
+
+test('pins the week over the notice of a report in preparation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await openMap(page);
+  await page.route('**/api/v1/reports', (route) =>
+    route.fulfill({ json: weeklyReportListFixtures.PREPARING }),
+  );
+  await page.clock.setFixedTime('2026-11-28T12:00:00Z');
   await tab(page, '리포트').tap();
-  await expect(risenRow(page)).toBeAttached();
   const panel = reportPanel(page);
-  await check(panel, '리포트', [
-    panel.getByRole('navigation', { name: '주차 탐색' }),
-    panel.getByText(latest.summary),
-  ]);
+  const notice = panel.locator('.weekly-report__notice');
+  await expect(notice).toContainText('이번 리포트를 준비하고 있어요.');
+  await expect(risenRow(page)).toBeAttached();
+  const weeks = panel.getByRole('navigation', { name: '주차 탐색' });
+  expect((await box(weeks)).y).toBe(54);
+  expect((await box(notice)).y).toBe(116);
+  await scrollUnder(panel, [weeks], [notice]);
+  expect(await pinnedHeight(panel)).toBe(116);
+});
+
+test('pins only the title before the first report', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 360 });
+  await page.clock.setFixedTime('2026-11-03T12:00:00Z');
+  await openMap(page);
+  await page.route('**/api/v1/reports', (route) =>
+    route.fulfill({
+      json: {
+        ...weeklyReportListFixtures.COLLECTING,
+        collectingZones: Array.from({ length: 10 }, (_, index) => ({
+          ...weeklyReportListFixtures.COLLECTING.collectingZones[0]!,
+          zoneId: `zone-${index}`,
+        })),
+      },
+    }),
+  );
+  await tab(page, '리포트').tap();
+  const panel = reportPanel(page);
+  const first = panel.locator('.weekly-report__first');
+  await expect(first).toBeVisible();
+  expect((await box(first)).y).toBe(62);
+  await scrollUnder(
+    panel,
+    [panel.getByRole('heading', { name: '리포트', exact: true })],
+    [first],
+  );
+  expect(await pinnedHeight(panel)).toBe(54);
+  await expect(panel).toHaveCSS('scroll-padding-top', '54px');
 });
 
 test('keeps the place for a sort and a region, and starts a grade at its top', async ({
