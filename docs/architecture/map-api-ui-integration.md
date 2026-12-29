@@ -86,8 +86,8 @@ rank로 결정한다. 단지 순위 기준은 INITIAL일 때 ㎡당 대표 가�
 닫기·구 전환·다른 권역 선택 시 이전 선택을 정리한다. 단지 검색처럼 권역 객체가 없는 경우는
 상세 로딩/오류 안내를 사용한다.
 
-실제 화면의 권역 비교 버튼은 활성화됐으며 월드컵 API 범위는 [월드컵 구조](worldcup.md)를 따른다. 한강 수면 제외는 BE 후속 과제이며
-FE에서 geometry를 임의 절단하거나 보정하지 않는다.
+실제 화면의 권역 비교 버튼은 활성화됐으며 월드컵 API 범위는 [월드컵 구조](worldcup.md)를 따른다. 한강 수면은 BE가 응답 경계에서 뺀다
+([#253](https://github.com/sugkamoney/geupjido-backend/issues/253)·[#267](https://github.com/sugkamoney/geupjido-backend/issues/267), 2026-12-29 개발 서버에서 확인). FE에서 geometry를 임의 절단하거나 보정하지 않는다.
 
 ## 검색
 

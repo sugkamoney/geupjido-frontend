@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubViewport } from '../../test/viewport';
 import { AppShell } from './app-shell';
 
 function Harness() {
@@ -29,6 +30,35 @@ function Harness() {
     />
   );
 }
+
+describe('the hint of the search field', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+  it.each([
+    ['a phone', 390, 170, '권역, 구, 단지 검색'],
+    ['a phone', 390, 169, '권역, 단지 검색'],
+    ['a tablet', 768, 200, '권역, 구, 단지 검색'],
+    ['a tablet', 768, 199, '권역, 단지 검색'],
+    ['a PC', 1440, 200, '권역, 구, 단지 검색'],
+    ['a PC', 1440, 199, '권역, 단지 검색'],
+  ])('on %s of %i in a field of %i is %s', (_, screenWidth, width, hint) => {
+    stubViewport(screenWidth, 900);
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, width, 44),
+    );
+    render(<Harness />);
+    expect(screen.getByRole('searchbox')).toHaveAttribute('placeholder', hint);
+  });
+});
 
 describe('app shell boundaries', () => {
   it('collapses and restores the last panel without focusing hidden content', async () => {

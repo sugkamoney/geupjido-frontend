@@ -205,8 +205,8 @@ export function useLiveWorldcup(
           phase: 'failed',
           match,
           message: uncertain
-            ? '선택 결과를 확인하지 못했어요. 다시 시도하면 저장 여부부터 확인해요.'
-            : '대진을 불러오지 못했어요.',
+            ? '고른 결과가 저장됐는지 확인하지 못했어요. 다시 시도해 주세요.'
+            : '단지를 불러오지 못했어요.',
         });
     };
     const start = async (signal: AbortSignal) => {

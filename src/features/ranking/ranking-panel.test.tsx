@@ -140,7 +140,7 @@ describe('RankingPanel', () => {
     );
   });
 
-  it('shows all collecting thresholds and handles missing ranks, grades and publications', () => {
+  it('shows all collecting thresholds and handles missing grades and publications', () => {
     const input = props();
     render(
       <RankingPanel
@@ -177,8 +177,8 @@ describe('RankingPanel', () => {
     });
     expect(screen.queryByRole('progressbar')).toBeNull();
     expect(row).not.toHaveTextContent(/50표|20표/);
-    expect(screen.getByLabelText('순위 미정')).toBeVisible();
-    expect(screen.getByLabelText('급지 미정')).toBeVisible();
+    expect(screen.queryByLabelText('순위 미정')).toBeNull();
+    expect(screen.getByLabelText('민심 급지 모으는 중')).toBeVisible();
     expect(screen.getByText(/아직 발표된 랭킹이 없어요/)).toBeVisible();
   });
 
@@ -222,6 +222,56 @@ describe('RankingPanel', () => {
       ).toBeVisible();
     },
   );
+
+  describe('a zone with a starting tier and rank', () => {
+    const zones = [{ ...zone, tier: 3.6, rank: 100 }];
+    const collecting = {
+      ...result,
+      tab: 'COLLECTING',
+      sort: 'CURRENT',
+      zones,
+    } as const;
+
+    it('shows neither of them while its votes are collected', () => {
+      render(
+        <RankingPanel
+          {...props()}
+          query={{ ...query, tab: 'COLLECTING', sort: 'CURRENT' }}
+          result={collecting}
+        />,
+      );
+      const row = within(screen.getByRole('list')).getByRole('button');
+      expect(row).toHaveTextContent(/^공식 권역 이름.*—$/);
+      expect(row).not.toHaveTextContent(/100|3\.6/);
+      const chip = within(row).getByLabelText('민심 급지 모으는 중');
+      expect(chip).toHaveTextContent(/^—$/);
+      expect(chip).not.toHaveAttribute('data-grade');
+      expect(within(row).queryByLabelText('순위 미정')).toBeNull();
+    });
+
+    it('shows both in the list of a grade', () => {
+      render(
+        <RankingPanel
+          {...props()}
+          query={{ ...query, tab: 'GRADE_3' }}
+          result={{ ...result, tab: 'GRADE_3', zones }}
+        />,
+      );
+      const row = within(screen.getByRole('list')).getByRole('button');
+      expect(row).toHaveTextContent(/^100.*3\.6$/);
+    });
+
+    it('shows neither in the dimmed rows while a grade loads', () => {
+      const input = { ...props(), result: collecting };
+      const { container } = render(
+        <RankingPanel {...input} query={{ ...query, tab: 'GRADE_1' }} />,
+      );
+      const list = container.querySelector('.ranking-zones');
+      expect(list).toHaveAttribute('data-stale', 'true');
+      expect(list).toHaveTextContent(/—$/);
+      expect(list).not.toHaveTextContent(/100|3\.6/);
+    });
+  });
 
   describe('collecting note', () => {
     const note = '표와 참여한 사람이 더 모이면 급지가 나와요.';

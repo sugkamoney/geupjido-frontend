@@ -325,6 +325,32 @@ it('preserves the server precision of city tier changes and badges', async () =>
   expect(within(row).getByText('2.92')).toHaveAttribute('data-grade', '2');
 });
 
+it('writes city averages with two decimals over their zone count', async () => {
+  const city = {
+    ...latest.cityChanges[0],
+    previousAverageTier: 4.1,
+    currentAverageTier: 4.37,
+    averageTierDelta: 0.27,
+    movement: 'DOWN',
+    comparedZoneCount: 3,
+  };
+  openPanel(
+    () => weeklyReportListFixtures.PUBLISHED,
+    () => Response.json({ ...latest, cityChanges: [city] }),
+  );
+  const cities = await screen.findByRole('region', { name: '구별로 보면' });
+  const row = within(cities).getByRole('button', { name: /샘플구/ });
+  expect(within(row).getByText('4.10 → 4.37')).toBeInTheDocument();
+  expect(within(row).getByText('4.37')).toHaveAttribute('data-grade', '4');
+  expect(within(row).getByText('권역 3곳')).toBeInTheDocument();
+  // The distance to a boundary keeps the digits of the server.
+  expect(
+    within(
+      screen.getByRole('region', { name: '급지가 바뀌기 직전인 권역' }),
+    ).getByText(/1급지까지 0\.3$/),
+  ).toBeInTheDocument();
+});
+
 it('truncates zone tiers to one decimal (디자인 1-2) but keeps city averages', async () => {
   const zone = {
     ...latest.risenZones[0],

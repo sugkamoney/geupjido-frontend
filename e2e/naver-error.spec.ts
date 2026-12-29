@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const NETWORK =
-  '지도를 불러오지 못했습니다. 네트워크를 확인하고 다시 시도해 주세요.';
+  '지도를 불러오지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.';
 const AUTH =
-  '지도 인증에 실패했습니다. 등록된 주소에서 접속했는지 확인해 주세요.';
+  '지도 인증에 실패했어요. 등록된 주소에서 접속했는지 확인해 주세요.';
 const NAVER = '**/oapi.map.naver.com/**';
 
 const script = (body: string) => ({

@@ -91,7 +91,7 @@ test('puts the controls where the design has them', async ({ page }) => {
   const tabs = 844 - 58;
   const field = await box(search(page));
   expect(field).toEqual({ x: 16, y: 8, width: 192, height: 44 });
-  await expect(page.getByPlaceholder('권역, 단지 검색')).toBeVisible();
+  await expect(page.getByPlaceholder('권역, 구, 단지 검색')).toBeVisible();
   const both = await box(basis(page));
   near(both.x, 216);
   expect([both.y, both.height]).toEqual([8, 44]);
@@ -114,6 +114,7 @@ test('puts the controls where the design has them', async ({ page }) => {
 
   await page.setViewportSize({ width: 360, height: 640 });
   await expect.poll(async () => (await box(search(page))).width).toBe(162);
+  await expect(page.getByPlaceholder('권역, 단지 검색')).toBeVisible();
   near((await box(basis(page))).x, 186);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     360,

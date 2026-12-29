@@ -384,7 +384,9 @@ test('conflicts resync without a new pick and a lost vote response is recovered 
   await expect(ui.picks(0, 1)).toBeVisible();
   await expect(page.getByText(/골랐어요/)).toHaveCount(0);
   await ui.pick('왼쪽단지').click();
-  await expect(page.getByRole('alert')).toContainText('저장 여부부터 확인해요');
+  await expect(page.getByRole('alert')).toContainText(
+    '고른 결과가 저장됐는지 확인하지 못했어요. 다시 시도해 주세요.',
+  );
   await page.getByRole('button', { name: '다시 시도', exact: true }).click();
   await expect(ui.picks(1, 2)).toBeVisible();
   expect(writes).toBe(2);
@@ -849,7 +851,9 @@ test('the selection map of the live page downloads its outlines again after a fa
   await page.locator('.wcw-map-open').click();
   // The records do not wait for the map.
   await expect(page.getByText('왼쪽 권역, 강남구')).toBeVisible();
-  await expect(page.getByText('지도를 불러오지 못했어요.')).toBeVisible();
+  await expect(
+    page.getByText('지도를 불러오지 못했어요.', { exact: true }),
+  ).toBeVisible();
   await page.getByRole('button', { name: '다시 시도' }).click();
   await expect(page.locator('.wcs-map [data-zone]')).toHaveCount(282);
   await expect(

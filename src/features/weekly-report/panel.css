@@ -326,14 +326,18 @@ button.weekly-report__row:focus-visible,
   }
 }
 :where(html[data-layout='mobile']) {
-  /* The screen of a tab: it scrolls as one under its title. */
+  /* The screen of a tab: it scrolls as one under its title and its week. */
   .weekly-report {
     padding-top: 0;
     overflow: hidden auto;
     overscroll-behavior: contain;
-    /* What gets the focus stops under the title. */
+    /* What gets the focus stops under what is pinned. */
     scroll-padding-top: 54px;
     border-inline-end: 0;
+  }
+
+  .weekly-report:has(.weekly-report__nav) {
+    scroll-padding-top: 116px;
   }
 
   /* No box of its own, which would take the title away with it. */
@@ -346,16 +350,30 @@ button.weekly-report__row:focus-visible,
     margin: 0 var(--space-20) var(--space-16);
   }
 
-  .weekly-report__header > .weekly-report__title {
+  .weekly-report__header > :is(.weekly-report__title, .weekly-report__nav) {
     position: sticky;
-    top: 0;
     z-index: 1;
-    margin: 0 0 var(--space-8);
-    padding: var(--space-16) var(--space-20) var(--space-8);
+    /* Together at the top, also when a notice comes between them. */
+    order: -1;
     background: var(--bg-surface);
   }
 
-  .weekly-report[data-scrolled] .weekly-report__title {
+  .weekly-report__header > .weekly-report__title {
+    top: 0;
+    margin: 0 0 var(--space-8);
+    padding: var(--space-16) var(--space-20) var(--space-8);
+  }
+
+  /* Takes the 8 under the title into itself: nothing shows between them. */
+  .weekly-report__header > .weekly-report__nav {
+    top: 54px;
+    margin: calc(-1 * var(--space-8)) 0 0;
+    padding: var(--space-8) var(--space-20) var(--space-16);
+  }
+
+  /* The week covers the line of the title. */
+  .weekly-report[data-scrolled]
+    :is(.weekly-report__title, .weekly-report__nav) {
     box-shadow: 0 1px 0 var(--border-default);
   }
 

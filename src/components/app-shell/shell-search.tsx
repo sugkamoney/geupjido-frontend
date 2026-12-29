@@ -11,7 +11,10 @@ import { useBackLayer } from './back-layer';
 import { useStatusChip } from './layout';
 import type { ShellSearch } from './types';
 
-/** Figma 1209:8989: a field under 200 wide shortens its placeholder. */
+/**
+ * A narrow field shortens its placeholder: under 200 (Figma 1209:8989), on a
+ * phone under 170.
+ */
 function useShortField(
   input: RefObject<HTMLInputElement | null>,
   compact: boolean,
@@ -21,12 +24,13 @@ function useShortField(
   useLayoutEffect(() => {
     const field = input.current?.closest('.ui-search-field');
     if (!narrow || !field || !window.ResizeObserver) return;
-    const measure = () => setShort(field.getBoundingClientRect().width < 200);
+    const limit = compact ? 170 : 200;
+    const measure = () => setShort(field.getBoundingClientRect().width < limit);
     const observer = new ResizeObserver(measure);
     observer.observe(field);
     measure();
     return () => observer.disconnect();
-  }, [input, narrow]);
+  }, [input, narrow, compact]);
   return narrow && short;
 }
 

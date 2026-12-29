@@ -1,6 +1,6 @@
 # 지도 탐색 구조·구현 계획·검증
 
-> 상태: 실제 API 화면 연결 · 실제 SDK 결합·모바일 실기기 검증 별도 · 버전: 0.13 · 갱신: 2026-12-27
+> 상태: 실제 API 화면 연결 · 실제 SDK 결합·모바일 실기기 검증 별도 · 버전: 0.14 · 갱신: 2026-12-29
 
 현재 기본 화면의 실제 API 연결은 [별도 구조 문서](map-api-ui-integration.md)를 따른다.
 아래 과거 fixture·SDK 구축 시점의 API 제공/검증 기록과 현재 상태를 구분한다.
@@ -174,7 +174,7 @@ headless SwiftShader는 SDK가 raster·정수 zoom으로 대체하므로 실수 
 - loader는 인스턴스 단위다. 같은 SPA 세션에서 `ExplorationPage`를 다시 mount하면 `window.naver`가 이미 있어도 `maps.js`·`maps-gl.js`를 다시 삽입·실행한다. 알려진 한계이며 코드는 바꾸지 않았다(전역 단일 loader는 후속 검토).
 - overlay host가 SDK 내부 DOM에 의존한다(위 취약점).
 - 선택 핀 이름 라벨은 `pointer-events: none`이라 핀 몸통으로만 선택한다.
-- 작은 모바일 화면에서 압구정은 강남구→청담→압구정 탭으로만 닿는다. 선택이 없을 때 `권역`으로 바꾸면 서울 도심 기본 위치(`ZONE_LEVEL_DEFAULT_CENTER`, 압구정 부근 37.527·127.028, 줌 12.9 이상)로 이동한다(디자이너 답 5-4, 좌표는 디자이너 확인 대기).
+- 작은 모바일 화면에서 압구정은 강남구→청담→압구정 탭으로만 닿는다. 선택이 없을 때 `권역`으로 바꾸면 서울 도심 기본 위치(`ZONE_LEVEL_DEFAULT_CENTER`, 압구정 부근 37.527·127.028, 줌 12.9 이상)로 이동한다(디자이너 답 5-4, 좌표는 디자이너 답 2026-12-28로 확정).
 - 라벨과 고지의 DOM 읽기 순서가 바뀌었다(검토용 화면만 해당. 실제 지도에는 고지 상자가 없고 숨긴 `h1 급지도`만 남는다).
 - 라벨·핀 위에서 시작한 터치 두 번 탭 확대는 미검증이다.
 - NAVER 기본 POI·행정동 라벨 숨김은 다음 단계다([제품 결정](../product/specs/map-exploration/decisions.md)).
@@ -226,7 +226,7 @@ RAF와 같은 window.performance clock을 사용한다. 새 명령은 이전 RAF
 
 ### 급지 숫자
 
-`src/components/ui/tier.ts`가 앱의 유일한 급지 표시 함수다. `truncateTier`는 `Math.floor(value * 10 + 1e-9) / 10`(4.1 × 10 = 40.99…처럼 부동소수 오차로 한 칸 내려가는 것을 막는 1e-9), `formatTier`는 그 값의 `toFixed(1)`, `tierGrade`는 버린 값의 정수부가 1~5일 때만 색 구간을 준다. 사용처: `map-basis/model.ts`의 `tierValue`(지도 라벨·마우스 카드·검색·권역 상세가 모두 이 view를 쓴다), `ranking-panel.tsx`(급지·이전 급지·변동 폭 = 보이는 두 값 차이), `worldcup/use-live-worldcup.ts`(카드), `weekly-report/report-content.tsx`(권역 행). 리포트 구 평균과 경계까지 거리는 `Intl.NumberFormat` 두 자리 유지(1-2 예외, 디자이너 확인 대기). 급지가 없으면 `tierValue`가 `COLLECTING_VALUE`(`—`)를 주고 칩 색은 `.ui-grade:not([data-grade])` 중립색이다.
+`src/components/ui/tier.ts`가 앱의 유일한 급지 표시 함수다. `truncateTier`는 `Math.floor(value * 10 + 1e-9) / 10`(4.1 × 10 = 40.99…처럼 부동소수 오차로 한 칸 내려가는 것을 막는 1e-9), `formatTier`는 그 값의 `toFixed(1)`, `tierGrade`는 버린 값의 정수부가 1~5일 때만 색 구간을 준다. 사용처: `map-basis/model.ts`의 `tierValue`(지도 라벨·마우스 카드·검색·권역 상세가 모두 이 view를 쓴다), `ranking-panel.tsx`(급지·이전 급지·변동 폭 = 보이는 두 값 차이), `worldcup/use-live-worldcup.ts`(카드), `weekly-report/report-content.tsx`(권역 행). 리포트 구 평균은 `toFixed(2)`로 늘 두 자리다(1-2 예외, 디자이너 답 2026-12-28로 확정). 경계까지 거리는 `Intl.NumberFormat`으로 한두 자리를 적는다. 급지가 없으면 `tierValue`가 `COLLECTING_VALUE`(`—`)를 주고 칩 색은 `.ui-grade:not([data-grade])` 중립색이다.
 
 ### 라벨 폭
 
@@ -259,6 +259,7 @@ RAF와 같은 window.performance clock을 사용한다. 새 명령은 이전 RAF
 
 | 버전 | 날짜 | 변경 |
 | --- | --- | --- |
+| 0.14 | 2026-12-29 | [권역] 기본 위치 좌표와 구 평균 두 자리 확정, 구 평균과 경계까지 거리의 표시 방식을 나눠 적음 |
 | 0.13 | 2026-12-27 | 모바일 지도 줄·상태 칩·급지 칸과 목록 스크롤 요소, `collapsedSelection` 삭제 |
 | 0.12 | 2026-12-24 | 데스크톱 단지 목록은 숨겨졌다 다시 보일 때만 크기 변경에 맞춰 재정렬 |
 | 0.11 | 2026-12-22 | 라벨 최소 폭 104(Figma), 한글 이름 폭 어림값 11px로 변경 |

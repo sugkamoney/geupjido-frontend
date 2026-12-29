@@ -232,24 +232,20 @@ it('locks the cards while a pick is being sent or failed', () => {
 it('retries a failed pick next to its cards and a failed match on its own', () => {
   const sending = play({
     phase: 'failed',
-    message: '선택 결과를 확인하지 못했어요.',
+    message: '고른 결과가 저장됐는지 확인하지 못했어요.',
   });
   show(sending);
   expect(screen.getByRole('alert')).toHaveTextContent(
-    '선택 결과를 확인하지 못했어요.',
+    '고른 결과가 저장됐는지 확인하지 못했어요.',
   );
   expect(left()).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(sending.retry).toHaveBeenCalledTimes(1);
   cleanup();
-  const loading = play({
-    phase: 'failed',
-    match: undefined,
-    message: '대진을 불러오지 못했어요.',
-  });
+  const loading = play({ phase: 'failed', match: undefined });
   show(loading);
   expect(screen.getByRole('alert')).toHaveTextContent(
-    '대진을 불러오지 못했어요.',
+    '단지를 불러오지 못했어요.',
   );
   fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(loading.retry).toHaveBeenCalledTimes(1);

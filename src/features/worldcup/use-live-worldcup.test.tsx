@@ -104,6 +104,9 @@ it('reconciles a lost response before retry and does not write the round twice',
   await waitFor(() => expect(result.current.state.phase).toBe('ready'));
   act(() => result.current.choose(0));
   await waitFor(() => expect(result.current.state.phase).toBe('failed'));
+  expect(result.current.state.message).toBe(
+    '고른 결과가 저장됐는지 확인하지 못했어요. 다시 시도해 주세요.',
+  );
   act(() => result.current.retry());
   await waitFor(() => expect(result.current.state.phase).toBe('feedback'));
   expect(writes).toBe(1);
@@ -431,6 +434,7 @@ it('retries only the next game when it fails to load after the tenth round', asy
   await waitFor(() => expect(result.current.state.phase).toBe('ready'));
   act(() => result.current.choose(0));
   await waitFor(() => expect(result.current.state.phase).toBe('failed'));
+  expect(result.current.state.message).toBe('단지를 불러오지 못했어요.');
   broken = false;
   act(() => result.current.retry());
   await waitFor(() => expect(result.current.state.phase).toBe('ready'));
