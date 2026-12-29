@@ -79,11 +79,12 @@ it('opens the last result in a sheet with the day it is from', async () => {
   expect(sheet()).toBeNull();
   expect(tile).toHaveFocus();
 });
-it('offers the image and the link in the sheet without a share sheet', async () => {
+it('says in the sheet of the result that the link is copied', async () => {
   vi.stubGlobal('navigator', { clipboard: { writeText: async () => {} } });
   await open();
   fireEvent.click(button(/^60판 결과/));
-  fireEvent.click(await screen.findByRole('button', { name: '링크 복사' }));
+  fireEvent.click(await screen.findByRole('button', { name: '공유하기' }));
+  fireEvent.click(button('링크 복사'));
   // Nothing outside the sheet can be seen or read.
   expect(await within(sheet()!).findByText('링크를 복사했어요')).toBeVisible();
 });
@@ -127,4 +128,18 @@ it.each([
     await waitFor(() => expect(shown()).toBeNull());
     expect(await screen.findByText('12 / 60판')).toBeVisible();
   }
+});
+it('closes only the ways to share above the result with the back button', async () => {
+  vi.stubGlobal('navigator', {});
+  await open();
+  fireEvent.click(button(/^60판 결과/));
+  fireEvent.click(await screen.findByRole('button', { name: '공유하기' }));
+  const ways = () => screen.queryByRole('dialog', { name: '공유하기' });
+  expect(ways()).toBeVisible();
+  await act(async () => void closeTopLayer());
+  expect(ways()).toBeNull();
+  expect(screen.getByRole('dialog', { name: '내 급지 감각' })).toBeVisible();
+  expect(button('공유하기')).toHaveFocus();
+  await act(async () => void closeTopLayer());
+  expect(sheet()).toBeNull();
 });

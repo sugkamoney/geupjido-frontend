@@ -501,20 +501,70 @@ for (const [name, size] of both) {
     }
   });
 
-  test(`without a share sheet both ways to share are there ${name}`, async ({
+  test(`without a share sheet a menu has both ways to share ${name}`, async ({
     page,
   }) => {
     await page.addInitScript(() =>
       Object.defineProperty(navigator, 'share', { value: undefined }),
     );
     await page.setViewportSize(size);
-    await play(page, 'r60');
-    await expect(button(page, '이미지 저장')).toBeVisible();
-    await expect(button(page, '링크 복사')).toBeVisible();
-    await expect(button(page, '공유하기')).toHaveCount(0);
-    expect(
-      await overlaps(page, ['.wcr-sub', '.wcr-share > button', '.wcr-card']),
-    ).toEqual([]);
+    const share = button(page, '공유하기');
+    const save = button(page, '이미지 저장');
+    const copy = button(page, '링크 복사');
+    const say = page.locator('.worldcup-say');
+    for (const open of [
+      () => play(page, 'r60'),
+      () => recordResult(page, 'me'),
+    ]) {
+      await open();
+      await expect(share).toBeVisible();
+      await expect(save).toHaveCount(0);
+      await share.tap();
+      // Figma 1475:897: below the button, at the end of the card.
+      const [area, edge, press] = await Promise.all([
+        page.locator('.wcr-share-menu').boundingBox(),
+        page.locator('.wcr-card').boundingBox(),
+        share.boundingBox(),
+      ]);
+      expect([area!.width, area!.height]).toEqual([176, 104]);
+      expect(area!.x + 176).toBeCloseTo(edge!.x + edge!.width, 0);
+      expect(area!.y).toBeCloseTo(press!.y + press!.height + 8, 0);
+      const first = (await save.boundingBox())!;
+      expect([first.width, first.height]).toEqual([176, 48]);
+      expect(first.y).toBeCloseTo(area!.y + 4, 0);
+      const icon = (await save.locator('svg').boundingBox())!;
+      expect([icon.x - area!.x, icon.width]).toEqual([16, 20]);
+
+      // Only the menu closes, and the window stays.
+      const card = page.locator('.wcr-card');
+      for (const close of [
+        () => page.keyboard.press('Escape'),
+        () => share.tap(),
+        () => card.tap({ position: { x: 40, y: 40 } }),
+      ]) {
+        await expect(save).toBeVisible();
+        await close();
+        await expect(save).toHaveCount(0);
+        await expect(card).toBeVisible();
+        await share.tap();
+      }
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        save.tap(),
+      ]);
+      expect(download.suggestedFilename()).toBe('minsim-60-result.png');
+      await expect(say).toHaveText('이미지를 저장했어요');
+      await expect(save).toHaveCount(0);
+      await expect(share).toBeFocused();
+      await share.tap();
+      await copy.tap();
+      await expect(say).toHaveText(/링크를 복사했어요|복사가 막혀 있어요/);
+      await expect(copy).toHaveCount(0);
+      await expect(share).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await page.goto('about:blank');
+    }
   });
 }
 

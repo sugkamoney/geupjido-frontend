@@ -1,6 +1,7 @@
 import { expect, test } from '../fixtures';
 import {
   expectShared,
+  expectWays,
   openSixtyResult,
   playButton,
   shared,
@@ -36,15 +37,11 @@ test(
 );
 
 test(
-  'UC-WC-020-E2 공유 창이 없으면 같은 자리에 링크 복사와 이미지 저장이 보인다',
+  'UC-WC-020-E2 공유 창이 없으면 [공유하기]가 시트에 이미지 저장과 링크 복사를 보인다',
   uc('UC-WC-020-E2'),
   async ({ page }) => {
     await stubSheet(page, 'missing');
     const { shareImageAvailable } = await openSixtyResult(page, true);
-    await expect(playButton(page, '공유하기')).toHaveCount(0);
-    await expect(playButton(page, '링크 복사')).toBeVisible();
-    await expect(playButton(page, '이미지 저장')).toHaveCount(
-      shareImageAvailable ? 1 : 0,
-    );
+    await expectWays(page, shareImageAvailable);
   },
 );
