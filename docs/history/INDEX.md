@@ -43,3 +43,4 @@
 - [ADR-016: 내 선택 지도의 권역 경계는 단순화한 파일을 저장소에 둔다](ADR-016-static-zone-outlines.md)
 - [ADR-017: 배치는 폭과 높이로 셋으로 나누고, 휴대폰 뒤로 가기는 기록 칸으로 만든다](ADR-017-mobile-tablet-layouts.md)
 - [ADR-018: 글꼴은 가변 글꼴 조각으로, 그림은 표시 크기에 맞춘 무손실 WebP로 제공한다](ADR-018-font-pieces-and-image-sizes.md)
+- [ADR-019: 프런트는 Vercel에 정적 배포하고 `/api`는 같은 주소로 넘긴다](ADR-019-vercel-hosting.md)

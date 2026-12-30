@@ -34,7 +34,7 @@ OpenAPI JSON, 생성 타입, 가짜 제품 API client는 만들지 않는다.
 - `e2e/`: 운영 빌드의 라우트·모바일 실행 smoke test를 둔다.
 
 로컬 `/api`는 `localhost:8080`으로 프록시한다. 운영에서는 동일 origin `/api`와
-SPA deep-link fallback이 필요하며 실제 호스팅 설정은 아직 구성하지 않는다.
+SPA deep-link fallback이 필요하며 호스팅 설정은 [배포 구조](deployment.md)를 따른다.
 `.env.example`에는 공개 지도 Client ID 자리만 둔다. `VITE_` 변수에는 Secret을 넣지 않는다.
 
 ## 검증
