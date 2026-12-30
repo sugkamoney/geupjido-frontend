@@ -527,7 +527,7 @@ test('a late timeline intro picture does not push the list down', async ({
       json: { items: Array.from({ length: 5 }, () => timelineRecord.items[0]) },
     }),
   );
-  await page.route('**/worldcup-intro.png', async (route) => {
+  await page.route('**/worldcup-intro.webp', async (route) => {
     await held;
     await route.continue();
   });

@@ -146,7 +146,7 @@ function TimelineRow({
               <span>
                 <strong>{card.zoneName}</strong>
                 {row.selectedComplexId === card.complexId && (
-                  <img src="/assets/images/crown.png" alt="선택" />
+                  <img src="/assets/images/crown.webp" alt="선택" />
                 )}
               </span>
               <small>{card.name}</small>

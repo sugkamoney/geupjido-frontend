@@ -84,7 +84,7 @@ export function Timeline({
                       <i className="ui-grade" data-grade={card.zone.grade} />
                       <strong>{card.zone.name}</strong>
                       {row.picked === index && (
-                        <img src="/assets/images/crown.png" alt="선택" />
+                        <img src="/assets/images/crown.webp" alt="선택" />
                       )}
                     </span>
                     <small>{card.apartment.name}</small>

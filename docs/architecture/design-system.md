@@ -1,6 +1,6 @@
 # 디자인 시스템 코드 기반
 
-> 상태: develop 통합 완료 (PR #2 · 2c3a1f4) · 버전: 1.7 · 갱신: 2026-12-25
+> 상태: develop 통합 완료 (PR #2 · 2c3a1f4) · 버전: 1.8 · 갱신: 2026-12-29
 
 ## 목적과 경계
 
@@ -14,7 +14,7 @@ React·TS strict·Vite·Tailwind의 기존 구성을 유지한다.
    `src/styles/figma-tokens.json`은 2026-10-13 원본 읽기 스냅샷(2026-12-22 `Body/13 Regular`, 2026-12-25 월드컵 새 창의 `Display`·`Title/26·24`·`Body/15·14 Bold`와 `bg/subtle` 추가),
    `tokens.css`는 CSS 변수와 타이포 utility로 연결한다.
 2. 현재 범위에서 쓰는 24/16 아이콘 및 왕관·집 그림을 로컬 자산으로 보존한다.
-   Pretendard 1.3.9의 전체 400/500/600/700/800을 로컬 제공한다.
+   Pretendard 1.3.9 가변 글꼴을 공식 조각 92개로 로컬 제공한다.
 3. `src/components/ui/`에 Button, GradeChip, GradeCard,
    SearchField, CloseButton, PanelHandle, MapControl을 구현한다.
    native button/input의 속성·ref·이벤트를 유지하며 상태는 브라우저에서 유도한다.
@@ -132,13 +132,15 @@ Components의 Plus 인스턴스는 text/primary override가 있어 원본 기본
 다른 semantic 색이 필요한 슬롯은 해당 Figma 인스턴스 자산을 확인해 추가한다.
 
 집 그림은 Grade Card 컨텍스트 자산(1024×325), 왕관은 Button의 이미지 fill
-(1254×1254를 16×16으로 표시)이다. 집 그림은 카드 전체 cover·screen·88%로 합성한다.
+(원본 1254×1254를 160×160으로 줄여 16×16으로 표시)이다. 둘 다 무손실 WebP로 둔다. 집 그림은 카드 전체 cover·screen·88%로 합성한다.
 Figma의 필터는 exposure −0.52, contrast 1, highlights +0.18이다.
 컨텍스트 자산을 사용한 실제 screen 합성이 원본 export와 시각적으로 대응함을 확인했다.
 screen 합성이 주변 surface를 읽도록 격리하지 않는다. 카드의 설계 사용처는 흰 surface다.
 카드 2·5의 원본 crop transform 차이는 현재 컨텍스트와 같은 공통 cover로 표현한다.
-제공 HTML의 embedded font는 제한된 글자만 포함하므로 전체 Pretendard 1.3.9를
-사용한다. [원본 프로젝트](https://github.com/orioncactus/pretendard/tree/v1.3.9)와
+제공 HTML의 embedded font는 제한된 글자만 포함하므로 모든 글자가 있는 Pretendard 1.3.9
+가변 글꼴의 공식 조각을 사용한다. 브라우저는 화면에 있는 글자의 조각만 받는다
+([ADR-018](../history/ADR-018-font-pieces-and-image-sizes.md)). canvas에 글자를 그릴 때는 그릴 글자를 모두
+`document.fonts.load`에 넘긴다. 빠진 글자는 다른 글꼴로 그려진다. [원본 프로젝트](https://github.com/orioncactus/pretendard/tree/v1.3.9)와
 OFL 저작권·라이선스를 `public/assets/fonts/OFL.txt`에 보존했다.
 현재 범위의 파일 목록·슬롯은 [자산 안내](../../public/assets/README.md)에 기록한다.
 로고·월드컵 설명 그림은 후속 [앱 화면 틀](app-shell.md)에서 확보해 사용한다.
@@ -201,3 +203,4 @@ visible focus와 native 키보드 활성화를 제공하고 hover는 hover 가�
 | 1.5 | 2026-12-22 | Button `Text` 종류, `VoteProgress`의 조건 이름 표시(`showLabel`) 추가 |
 | 1.6 | 2026-12-24 | 쓰지 않는 `GradeStage`와 `--stage-past` 삭제, `VoteProgress`는 늘 조건 이름 표시(`showLabel` 제거), 급지 카드 순위 글자 `text/primary` |
 | 1.7 | 2026-12-25 | 월드컵 새 창용 Pretendard 800, `Display`·`Title/26·24`·`Body/15·14 Bold` 글자 토큰, `bg/subtle` 추가 |
+| 1.8 | 2026-12-29 | 굵기별 전체 글꼴 5개를 가변 글꼴 조각으로, 왕관·집·월드컵 소개 그림을 무손실 WebP로 교체 |

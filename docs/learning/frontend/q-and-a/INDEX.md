@@ -33,3 +33,4 @@
 - [QA-FE-016: 자동 QA는 AI가 매번 테스트하게 하면 되나?](QA-FE-016-auto-qa-approach.md)
 - [QA-FE-017: 자동 QA가 화면 전환과 애니메이션도 확인하나?](QA-FE-017-transition-and-motion-tests.md)
 - [QA-FE-018: 휴대폰·태블릿 화면은 브라우저 창만 줄여서 확인하면 되나?](QA-FE-018-checking-phones-and-tablets-on-a-computer.md)
+- [QA-FE-019: 글꼴과 이미지 용량은 어떻게 줄이나?](QA-FE-019-font-and-image-weight.md)
