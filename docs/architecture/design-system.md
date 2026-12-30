@@ -132,7 +132,7 @@ Components의 Plus 인스턴스는 text/primary override가 있어 원본 기본
 다른 semantic 색이 필요한 슬롯은 해당 Figma 인스턴스 자산을 확인해 추가한다.
 
 집 그림은 Grade Card 컨텍스트 자산(1024×325), 왕관은 Button의 이미지 fill
-(원본 1254×1254를 96×96으로 줄여 16×16으로 표시)이다. 둘 다 WebP로 둔다. 집 그림은 카드 전체 cover·screen·88%로 합성한다.
+(원본 1254×1254를 160×160으로 줄여 16×16으로 표시)이다. 둘 다 무손실 WebP로 둔다. 집 그림은 카드 전체 cover·screen·88%로 합성한다.
 Figma의 필터는 exposure −0.52, contrast 1, highlights +0.18이다.
 컨텍스트 자산을 사용한 실제 screen 합성이 원본 export와 시각적으로 대응함을 확인했다.
 screen 합성이 주변 surface를 읽도록 격리하지 않는다. 카드의 설계 사용처는 흰 surface다.
@@ -203,4 +203,4 @@ visible focus와 native 키보드 활성화를 제공하고 hover는 hover 가�
 | 1.5 | 2026-12-22 | Button `Text` 종류, `VoteProgress`의 조건 이름 표시(`showLabel`) 추가 |
 | 1.6 | 2026-12-24 | 쓰지 않는 `GradeStage`와 `--stage-past` 삭제, `VoteProgress`는 늘 조건 이름 표시(`showLabel` 제거), 급지 카드 순위 글자 `text/primary` |
 | 1.7 | 2026-12-25 | 월드컵 새 창용 Pretendard 800, `Display`·`Title/26·24`·`Body/15·14 Bold` 글자 토큰, `bg/subtle` 추가 |
-| 1.8 | 2026-12-29 | 굵기별 전체 글꼴 5개를 가변 글꼴 조각으로, 왕관·집·월드컵 소개 그림을 WebP로 교체 |
+| 1.8 | 2026-12-29 | 굵기별 전체 글꼴 5개를 가변 글꼴 조각으로, 왕관·집·월드컵 소개 그림을 무손실 WebP로 교체 |
