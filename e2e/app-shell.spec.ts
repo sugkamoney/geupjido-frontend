@@ -449,11 +449,14 @@ test('text enlargement keeps navigation, search and close reachable', async ({
     }
   });
   const close = page.getByRole('button', { name: '권역 상세 닫기' });
-  if (isMobile) {
-    const rect = await close.boundingBox();
-    expect(rect!.width).toBeGreaterThanOrEqual(44);
-    expect(rect!.height).toBeGreaterThanOrEqual(44);
-  }
+  // While the sheet slides in, a side of 44 can measure 43.99997.
+  if (isMobile)
+    await expect
+      .poll(async () => {
+        const rect = (await close.boundingBox())!;
+        return Math.min(rect.width, rect.height);
+      })
+      .toBeGreaterThanOrEqual(44);
   await close.press('Enter');
   await expect(
     page.getByRole('button', { name: '검토 상세 열기' }),
