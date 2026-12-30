@@ -98,13 +98,13 @@ test('desktop geometry follows panel and detail state at 1920', async ({
   await page.getByRole('button', { name: '검토 상세 열기' }).click();
   const detail = page.getByRole('region', { name: '검토용 권역' });
   expect(await detail.boundingBox()).toMatchObject({
-    x: 476,
+    x: 470,
     y: 16,
     width: 360,
     height: 1048,
   });
   expect(await searchBox.boundingBox()).toMatchObject({
-    x: 844,
+    x: 838,
     y: 16,
     width: 340,
     height: 44,

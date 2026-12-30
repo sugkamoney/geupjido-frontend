@@ -8,7 +8,6 @@
   min-height: 0;
   min-width: 0;
   padding-top: var(--space-16);
-  border-right: var(--stroke-1) solid var(--border-default);
   background: var(--bg-surface);
 }
 
@@ -431,7 +430,6 @@
     overscroll-behavior: contain;
     /* What gets the focus stops under the title. */
     scroll-padding-top: 54px;
-    border-right: 0;
   }
 
   /* No box of its own, which would take the title away with it. */

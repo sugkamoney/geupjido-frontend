@@ -159,6 +159,114 @@ test.describe('desktop report panel', () => {
     });
   }
 
+  for (const [width, height] of viewports) {
+    test(`keeps the zone in its place across the panels at ${width}x${height}`, async ({
+      page,
+    }) => {
+      await routes(page);
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      const menu = page.getByRole('navigation', { name: '주 메뉴' });
+      const open = (name: string) =>
+        menu.getByRole('button', { name, exact: true }).click();
+      await open('리포트');
+      await page
+        .getByRole('region', { name: '리포트 패널' })
+        .getByRole('button', { name: /리포트 상승 권역/ })
+        .first()
+        .click();
+      const detail = page.locator('.shell-detail');
+      const search = page.locator('.ui-search-field');
+      const panel = page.locator('.shell-left-panel');
+      await expect(detail).toBeVisible();
+      const places: { name: string; gap: number; search: number }[] = [];
+      for (const name of ['월드컵', '랭킹', '리포트', '내 기록']) {
+        await open(name);
+        await expect(
+          menu.getByRole('button', { name, exact: true }),
+        ).toHaveAttribute('aria-pressed', 'true');
+        const { x, width: size } = (await panel.boundingBox())!;
+        places.push({
+          name,
+          gap: (await detail.boundingBox())!.x - (x + size),
+          search: (await search.boundingBox())!.x,
+        });
+      }
+      expect(places).toEqual(
+        places.map(({ name }) => ({
+          name,
+          gap: 16,
+          search: places[1]!.search,
+        })),
+      );
+    });
+  }
+
+  test('draws the lines of the panels and the zone as in the design', async ({
+    page,
+  }) => {
+    await routes(page);
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto('/');
+    const menu = page.getByRole('navigation', { name: '주 메뉴' });
+    const open = (name: string) =>
+      menu.getByRole('button', { name, exact: true }).click();
+    await open('리포트');
+    const panel = page.locator('.shell-left-panel');
+    await expect(panel.locator('.weekly-report__header')).toHaveCSS(
+      'border-bottom-color',
+      'rgb(230, 232, 236)',
+    );
+    await panel
+      .getByRole('button', { name: /리포트 상승 권역/ })
+      .first()
+      .click();
+
+    // Figma 934:5603
+    const detail = page.locator('.shell-detail');
+    const name = detail.getByRole('heading', { level: 2 });
+    await expect(name).toHaveCSS('font-size', '24px');
+    const title = detail.locator('.shell-list-title');
+    await expect(title).toHaveCSS('border-bottom-width', '0px');
+    const row = detail.locator('.exploration-rank-row').first();
+    await expect(row.locator('.exploration-rank-name')).toHaveCSS(
+      'font-weight',
+      '400',
+    );
+    const zone = (await detail.boundingBox())!;
+    const titleBox = (await title.boundingBox())!;
+    expect((await name.boundingBox())!.y - zone.y).toBe(20);
+    expect(titleBox.height).toBe(60);
+    const place = { x: zone.x + 16, y: titleBox.y + 60, width: 328 };
+    expect(await row.boundingBox()).toMatchObject(place);
+    // A scrollbar that takes room, as on Windows, stands in the 16 at the right.
+    await page.addStyleTag({
+      content: '.shell-panel-list::-webkit-scrollbar { width: 15px }',
+    });
+    expect(
+      await detail
+        .locator('.shell-panel-list')
+        .evaluate((list) => list.clientWidth),
+    ).toBe(345);
+    expect(await row.boundingBox()).toMatchObject(place);
+
+    // One line at the right of every panel, whoever paints it.
+    for (const label of ['월드컵', '랭킹', '리포트', '내 기록']) {
+      await open(label);
+      await expect(
+        menu.getByRole('button', { name: label, exact: true }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      const lines = await panel.evaluate((host) => {
+        const edge = host.getBoundingClientRect().right;
+        return [host, ...Array.from(host.querySelectorAll('*'))]
+          .filter((node) => node.getBoundingClientRect().right > edge - 2)
+          .map((node) => parseFloat(getComputedStyle(node).borderRightWidth))
+          .reduce((sum, width) => sum + width, 0);
+      });
+      expect(lines, label).toBe(1);
+    }
+  });
+
   test('moves from report rows to the map and starts the Worldcup', async ({
     page,
   }) => {

@@ -444,8 +444,14 @@
 }
 .exploration-rank-list {
   margin: 0;
-  padding: 0;
+  padding: 0 var(--space-16);
   list-style: none;
+}
+:where(html[data-layout='tablet'], html[data-layout='desktop']) {
+  /* A scrollbar that takes room stands in the 16 at the right. */
+  .exploration-rank-list {
+    padding-right: max(0px, calc(100% - var(--shell-detail) + 16px));
+  }
 }
 .exploration-rank-row {
   display: flex;
@@ -485,7 +491,7 @@
   min-width: 0;
   flex: 1;
   gap: 2px;
-  font: var(--type-body-15-medium);
+  font: var(--type-body-15-regular);
 }
 .exploration-rank-name > span {
   overflow: hidden;
@@ -597,9 +603,6 @@
   .shell-detail .exploration-data-note {
     color: var(--text-secondary);
     font: var(--type-paragraph-12);
-  }
-  .shell-detail .exploration-rank-list {
-    padding-inline: var(--space-16);
   }
 }
 

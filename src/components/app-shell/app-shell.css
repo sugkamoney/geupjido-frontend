@@ -14,13 +14,9 @@
   background: var(--map-land);
 }
 .app-shell[data-panel-open='true'] {
-  --shell-detail-x: calc(var(--shell-rail) + var(--shell-panel) + 22px);
-  --shell-search-x: calc(var(--shell-rail) + var(--shell-panel) + 16px);
-}
-.app-shell[data-active-panel='ranking'][data-panel-open='true'],
-.app-shell[data-active-panel='report'][data-panel-open='true'],
-.app-shell[data-active-panel='record'][data-panel-open='true'] {
+  /* The same for every panel, so the zone stays in its place between them. */
   --shell-detail-x: calc(var(--shell-rail) + var(--shell-panel) + 16px);
+  --shell-search-x: calc(var(--shell-rail) + var(--shell-panel) + 16px);
 }
 .app-shell[data-detail-open='true'] {
   --shell-search-x: calc(var(--shell-detail-x) + var(--shell-detail) + 8px);
@@ -32,9 +28,6 @@
       --shell-panel: 340px;
       --shell-detail: 320px;
       --shell-search: 300px;
-    }
-    .app-shell[data-panel-open='true'] {
-      --shell-detail-x: calc(var(--shell-rail) + var(--shell-panel) + 16px);
     }
   }
 }
@@ -55,8 +48,7 @@
     --shell-search: 260px;
   }
   .app-shell,
-  .app-shell[data-panel-open='true'],
-  .app-shell[data-active-panel][data-panel-open='true'] {
+  .app-shell[data-panel-open='true'] {
     --shell-detail-x: calc(var(--shell-rail) + 16px);
   }
 }
@@ -287,7 +279,7 @@
   min-width: 0;
 }
 .shell-detail-header h2 {
-  font: var(--type-title-22);
+  font: var(--type-title-24);
 }
 .shell-detail-header p {
   margin-top: var(--space-4);
@@ -332,6 +324,14 @@
 }
 .shell-timeline-title {
   padding: 20px;
+}
+/* Figma 934:5603: no line under it, 8 to the first row. */
+.shell-detail .shell-list-title {
+  padding-bottom: var(--space-8);
+  border-bottom: 0;
+}
+.shell-detail .shell-list-title p {
+  margin-top: 0;
 }
 .shell-panel-list {
   overflow-y: auto;
