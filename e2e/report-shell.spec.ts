@@ -159,6 +159,49 @@ test.describe('desktop report panel', () => {
     });
   }
 
+  for (const [width, height] of viewports) {
+    test(`keeps the zone in its place across the panels at ${width}x${height}`, async ({
+      page,
+    }) => {
+      await routes(page);
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      const menu = page.getByRole('navigation', { name: '주 메뉴' });
+      const open = (name: string) =>
+        menu.getByRole('button', { name, exact: true }).click();
+      await open('리포트');
+      await page
+        .getByRole('region', { name: '리포트 패널' })
+        .getByRole('button', { name: /리포트 상승 권역/ })
+        .first()
+        .click();
+      const detail = page.locator('.shell-detail');
+      const search = page.locator('.ui-search-field');
+      const panel = page.locator('.shell-left-panel');
+      await expect(detail).toBeVisible();
+      const places: { name: string; gap: number; search: number }[] = [];
+      for (const name of ['월드컵', '랭킹', '리포트', '내 기록']) {
+        await open(name);
+        await expect(
+          menu.getByRole('button', { name, exact: true }),
+        ).toHaveAttribute('aria-pressed', 'true');
+        const { x, width: size } = (await panel.boundingBox())!;
+        places.push({
+          name,
+          gap: (await detail.boundingBox())!.x - (x + size),
+          search: (await search.boundingBox())!.x,
+        });
+      }
+      expect(places).toEqual(
+        places.map(({ name }) => ({
+          name,
+          gap: 16,
+          search: places[1]!.search,
+        })),
+      );
+    });
+  }
+
   test('moves from report rows to the map and starts the Worldcup', async ({
     page,
   }) => {
