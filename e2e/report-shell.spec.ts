@@ -202,6 +202,65 @@ test.describe('desktop report panel', () => {
     });
   }
 
+  test('draws the lines of the panels and the zone as in the design', async ({
+    page,
+  }) => {
+    await routes(page);
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto('/');
+    const menu = page.getByRole('navigation', { name: '주 메뉴' });
+    const open = (name: string) =>
+      menu.getByRole('button', { name, exact: true }).click();
+    await open('리포트');
+    const panel = page.locator('.shell-left-panel');
+    await expect(panel.locator('.weekly-report__header')).toHaveCSS(
+      'border-bottom-color',
+      'rgb(230, 232, 236)',
+    );
+    await panel
+      .getByRole('button', { name: /리포트 상승 권역/ })
+      .first()
+      .click();
+
+    // Figma 934:5603
+    const detail = page.locator('.shell-detail');
+    const name = detail.getByRole('heading', { level: 2 });
+    await expect(name).toHaveCSS('font-size', '24px');
+    const title = detail.locator('.shell-list-title');
+    await expect(title).toHaveCSS('border-bottom-width', '0px');
+    const row = detail.locator('.exploration-rank-row').first();
+    await expect(row.locator('.exploration-rank-name')).toHaveCSS(
+      'font-weight',
+      '400',
+    );
+    const zone = (await detail.boundingBox())!;
+    const titleBox = (await title.boundingBox())!;
+    const rowBox = (await row.boundingBox())!;
+    expect((await name.boundingBox())!.y - zone.y).toBe(20);
+    expect(titleBox.height).toBe(60);
+    expect(rowBox).toMatchObject({
+      x: zone.x + 16,
+      y: titleBox.y + 60,
+      width: 328,
+    });
+
+    // One line at the right of every panel, whoever paints it.
+    for (const label of ['월드컵', '랭킹', '리포트', '내 기록']) {
+      await open(label);
+      await expect(
+        menu.getByRole('button', { name: label, exact: true }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      const lines = await panel.evaluate((host) => {
+        const edge = host.getBoundingClientRect().right;
+        return [host, ...Array.from(host.querySelectorAll('*'))]
+          .filter((node) => node.getBoundingClientRect().right > edge - 2)
+          .map((node) => parseFloat(getComputedStyle(node).borderRightWidth))
+          .reduce((sum, width) => sum + width, 0);
+      });
+      expect(lines, label).toBe(1);
+    }
+  });
+
   test('moves from report rows to the map and starts the Worldcup', async ({
     page,
   }) => {

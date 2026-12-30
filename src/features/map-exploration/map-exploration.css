@@ -444,7 +444,7 @@
 }
 .exploration-rank-list {
   margin: 0;
-  padding: 0;
+  padding: 0 var(--space-16);
   list-style: none;
 }
 .exploration-rank-row {
@@ -485,7 +485,7 @@
   min-width: 0;
   flex: 1;
   gap: 2px;
-  font: var(--type-body-15-medium);
+  font: var(--type-body-15-regular);
 }
 .exploration-rank-name > span {
   overflow: hidden;
@@ -597,9 +597,6 @@
   .shell-detail .exploration-data-note {
     color: var(--text-secondary);
     font: var(--type-paragraph-12);
-  }
-  .shell-detail .exploration-rank-list {
-    padding-inline: var(--space-16);
   }
 }
 

@@ -279,7 +279,7 @@
   min-width: 0;
 }
 .shell-detail-header h2 {
-  font: var(--type-title-22);
+  font: var(--type-title-24);
 }
 .shell-detail-header p {
   margin-top: var(--space-4);
@@ -324,6 +324,14 @@
 }
 .shell-timeline-title {
   padding: 20px;
+}
+/* Figma 934:5603: no line under it, 8 to the first row. */
+.shell-detail .shell-list-title {
+  padding-bottom: var(--space-8);
+  border-bottom: 0;
+}
+.shell-detail .shell-list-title p {
+  margin-top: 0;
 }
 .shell-panel-list {
   overflow-y: auto;

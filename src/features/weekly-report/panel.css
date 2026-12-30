@@ -18,7 +18,7 @@
   flex: none;
   gap: var(--space-16);
   padding: var(--space-20);
-  border-bottom: var(--stroke-1) solid var(--border-subtle);
+  border-bottom: var(--stroke-1) solid var(--border-default);
 }
 
 .weekly-report__title,
