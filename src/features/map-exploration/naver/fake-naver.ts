@@ -68,6 +68,8 @@ export type FakeMapsControl = {
   throwOnSetSize: boolean;
   /** true면 projection이 NaN을 돌려준다. */
   brokenProjection: boolean;
+  /** true면 raster 대체 지도처럼 zoom을 정수로 반올림한다. */
+  integerZoom: boolean;
 };
 
 export interface FakeMap {
@@ -95,6 +97,7 @@ export function createFakeMaps(): FakeMapsControl {
   control.throwOnCreate = false;
   control.throwOnSetSize = false;
   control.brokenProjection = false;
+  control.integerZoom = false;
   control.live = () => control.instances.filter((m) => !m.destroyed);
   control.listenerCount = () => registry.size;
 
@@ -151,7 +154,10 @@ export function createFakeMaps(): FakeMapsControl {
     private clampZoom(z: number) {
       return Math.max(
         this.options.minZoom ?? 0,
-        Math.min(this.options.maxZoom ?? 21, z),
+        Math.min(
+          this.options.maxZoom ?? 21,
+          control.integerZoom ? Math.round(z) : z,
+        ),
       );
     }
     private emit(name: string) {
