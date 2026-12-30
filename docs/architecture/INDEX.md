@@ -13,6 +13,7 @@
 - 빌드와 배포
 
 - [프론트엔드 기반 기술 구조](frontend-foundation.md)
+- [배포 구조](deployment.md)
 - [2026-12-19 FE·BE·디자인 현황 점검(현재)](2026-12-19-implementation-review.md)
 - [프론트엔드 기반 구축 현황과 다음 단계(낡음, 2026-11-20 기준)](frontend-implementation-status.md)
 - [2026-11-15 FE·BE·디자인 현황 점검(낡음)](2026-11-15-implementation-review.md)

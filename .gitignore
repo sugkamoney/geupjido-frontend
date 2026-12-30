@@ -13,3 +13,4 @@ test-results/
 qa/report/playwright.json
 qa/report/latest.md
 dist-usecase/
+.vercel/
