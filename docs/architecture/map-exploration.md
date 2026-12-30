@@ -1,6 +1,6 @@
 # 지도 탐색 구조·구현 계획·검증
 
-> 상태: 실제 API 화면 연결 · 실제 SDK 결합·모바일 실기기 검증 별도 · 버전: 0.14 · 갱신: 2026-12-29
+> 상태: 실제 API 화면 연결 · 실제 SDK 결합·모바일 실기기 검증 별도 · 버전: 0.15 · 갱신: 2026-12-30
 
 현재 기본 화면의 실제 API 연결은 [별도 구조 문서](map-api-ui-integration.md)를 따른다.
 아래 과거 fixture·SDK 구축 시점의 API 제공/검증 기록과 현재 상태를 구분한다.
@@ -131,6 +131,7 @@ requesting-code-review 스킬에 따라 독립 읽기 전용 리뷰를 수행했
 - SDK 사용자 조작(`noteUserGesture`)은 anchor와 진행 중 이동을 해제한다. 프로그램 이동의 `center_changed`/`zoom_changed`는 사용자 조작으로 보지 않는다. `noteUserGesture`는 ready 전 no-op이라 로딩 중 드래그가 보관 목적을 지우지 않는다.
 - 지도 생성·init 대기 timeout은 10초다. `destroy()`는 listener·timer·overlay host를 정리하고 StrictMode 이중 mount에서 지도가 하나만 남는다.
 - raster 대체에서 `fromCoordToOffset`은 pane 기준이라 "좌표 offset − 현재 center offset + 화면 중앙"으로 project/unproject를 계산한다. GL에서도 같은 식이 맞다.
+- raster 대체는 zoom을 정수로 반올림한다. 카메라 중심은 zoom에 따라 달라지므로, adapter가 중심을 계산하기 전에 zoom을 먼저 정수로 맞춘다. 그러지 않으면 선택한 권역이 남는 영역 가운데에서 밀려 잘린다. `fit`은 범위가 남는 영역을 넘지 않게 내림하되 최소 zoom을 지킨다. GL은 소수 zoom을 그대로 쓴다.
 
 ### overlay와 입력 관찰 모드
 
@@ -259,6 +260,7 @@ RAF와 같은 window.performance clock을 사용한다. 새 명령은 이전 RAF
 
 | 버전 | 날짜 | 변경 |
 | --- | --- | --- |
+| 0.15 | 2026-12-30 | raster 대체 지도에서 정수 zoom을 먼저 맞춘 뒤 카메라 중심을 계산 |
 | 0.14 | 2026-12-29 | [권역] 기본 위치 좌표와 구 평균 두 자리 확정, 구 평균과 경계까지 거리의 표시 방식을 나눠 적음 |
 | 0.13 | 2026-12-27 | 모바일 지도 줄·상태 칩·급지 칸과 목록 스크롤 요소, `collapsedSelection` 삭제 |
 | 0.12 | 2026-12-24 | 데스크톱 단지 목록은 숨겨졌다 다시 보일 때만 크기 변경에 맞춰 재정렬 |

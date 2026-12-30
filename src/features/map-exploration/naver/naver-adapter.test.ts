@@ -460,6 +460,55 @@ describe('NaverMapAdapter', () => {
       });
     });
 
+    describe('정수 줌만 쓰는 raster 대체 지도', () => {
+      // The detail panel covers the left side, so the frame is off the map center.
+      const SIDE: MapFrame = { x: 600, y: 0, width: 400, height: 800 };
+      const raster = () => {
+        const t = setup({ mount: false });
+        t.fake.integerZoom = true;
+        t.container
+          .appendChild(document.createElement('div'))
+          .appendChild(document.createElement('div'));
+        t.adapter.mount(t.container);
+        t.ready();
+        t.adapter.setViewport(SIZE, SIDE);
+        return t;
+      };
+
+      it.each([false, true])(
+        '소수 줌을 요청해도 frame 중심으로 center (animate=%s)',
+        (animate) => {
+          const { adapter, map } = raster();
+          adapter.center(A, 12.5, animate);
+          map().finishMorph();
+          expect(adapter.getSnapshot().zoom).toBe(13);
+          const p = adapter.project(A);
+          near(p.x, 800);
+          near(p.y, 400);
+        },
+      );
+
+      it('fit은 bounds가 frame 안에 들어가는 정수 줌을 쓴다', () => {
+        const { adapter } = raster();
+        const bounds: GeoBounds = {
+          sw: { lat: 37.55, lng: 126.98 },
+          ne: { lat: 37.56, lng: 127.05 },
+        };
+        adapter.fit(bounds, 48, [9.5, 14]);
+        const sw = adapter.project(bounds.sw),
+          ne = adapter.project(bounds.ne);
+        near((sw.x + ne.x) / 2, 800);
+        expect(sw.x).toBeGreaterThanOrEqual(600 + 48);
+        expect(ne.x).toBeLessThanOrEqual(1000 - 48);
+      });
+
+      it('fit은 정수 줌에서도 최소 줌을 지킨다', () => {
+        const { adapter } = raster();
+        adapter.fit(OVERVIEW, 48, [12.55, 13.5]);
+        expect(adapter.getSnapshot().zoom).toBe(13);
+      });
+    });
+
     it('fit은 frame 변경 때 재적용된다', () => {
       const { adapter, ready } = setup();
       ready();

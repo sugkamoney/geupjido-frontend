@@ -84,6 +84,8 @@ export class NaverMapAdapter implements MapAdapter {
   private frame: MapFrame = { x: 0, y: 0, width: 0, height: 0 };
   private intent: Intent;
   private motion: Motion | undefined;
+  /** GL이 아닌 raster 대체 지도. SDK가 zoom을 정수로 반올림한다. */
+  private raster = false;
 
   constructor(options: {
     loader: NaverLoader;
@@ -174,6 +176,7 @@ export class NaverMapAdapter implements MapAdapter {
         : input instanceof HTMLElement
           ? input
           : container;
+    this.raster = parent !== gl && parent === input;
     const host = container.ownerDocument.createElement('div');
     host.dataset.overlayHost = '';
     host.style.position = 'absolute';
@@ -306,6 +309,7 @@ export class NaverMapAdapter implements MapAdapter {
     this.map = undefined;
     this.maps = undefined;
     this.motion = undefined;
+    this.raster = false;
     this.initSeen = false;
   }
 
@@ -397,6 +401,15 @@ export class NaverMapAdapter implements MapAdapter {
     return this.camera.zoom;
   }
 
+  /**
+   * SDK가 실제로 쓸 zoom. 카메라 중심은 zoom에 따라 달라지므로, raster가 반올림할 값을
+   * 먼저 맞추지 않으면 대상이 frame 가운데에서 밀린다.
+   */
+  private sdkZoom(zoom: number) {
+    const z = clamp(zoom);
+    return this.raster ? Math.round(z) : z;
+  }
+
   private cancelMotion() {
     if (!this.motion) return;
     this.motion = undefined;
@@ -406,7 +419,7 @@ export class NaverMapAdapter implements MapAdapter {
   private move(center: LatLng, zoom: number, animate: boolean) {
     this.cancelMotion();
     if (!this.live || !finite(center.lat, center.lng, zoom)) return;
-    zoom = clamp(zoom);
+    zoom = this.sdkZoom(zoom);
     const reduced =
       typeof window !== 'undefined' &&
       !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
@@ -513,7 +526,7 @@ export class NaverMapAdapter implements MapAdapter {
       this.intent = { kind: 'center', target, zoom };
       return;
     }
-    const z = clamp(zoom ?? this.currentZoom());
+    const z = this.sdkZoom(zoom ?? this.currentZoom());
     this.intent = { kind: 'center', target, zoom: z };
     this.move(this.centerFor(target, this.frameCenter(), z), z, animate);
   }
@@ -536,7 +549,9 @@ export class NaverMapAdapter implements MapAdapter {
       Math.max(1, this.frame.height - padding * 2) /
         Math.max(1e-9, Math.abs(sw.y - ne.y)),
     );
-    const zoom = clamp(this.currentZoom() + Math.log2(scale), ...limits);
+    let zoom = clamp(this.currentZoom() + Math.log2(scale), ...limits);
+    // Rounding up would push the bounds out of the frame.
+    if (this.raster) zoom = Math.max(Math.floor(zoom), Math.ceil(limits[0]));
     const middle = this.unproject({
       x: (sw.x + ne.x) / 2,
       y: (sw.y + ne.y) / 2,
@@ -554,7 +569,7 @@ export class NaverMapAdapter implements MapAdapter {
   zoom(delta: number, around?: Point, animate = false) {
     if (!this.live) return;
     const pixel = around ?? this.frameCenter();
-    const nextZoom = clamp(
+    const nextZoom = this.sdkZoom(
       (animate
         ? (this.motion?.zoom ?? this.currentZoom())
         : this.currentZoom()) + delta,
