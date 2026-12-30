@@ -447,6 +447,12 @@
   padding: 0 var(--space-16);
   list-style: none;
 }
+:where(html[data-layout='tablet'], html[data-layout='desktop']) {
+  /* A scrollbar that takes room stands in the 16 at the right. */
+  .exploration-rank-list {
+    padding-right: max(0px, calc(100% - var(--shell-detail) + 16px));
+  }
+}
 .exploration-rank-row {
   display: flex;
   align-items: center;

@@ -235,14 +235,20 @@ test.describe('desktop report panel', () => {
     );
     const zone = (await detail.boundingBox())!;
     const titleBox = (await title.boundingBox())!;
-    const rowBox = (await row.boundingBox())!;
     expect((await name.boundingBox())!.y - zone.y).toBe(20);
     expect(titleBox.height).toBe(60);
-    expect(rowBox).toMatchObject({
-      x: zone.x + 16,
-      y: titleBox.y + 60,
-      width: 328,
+    const place = { x: zone.x + 16, y: titleBox.y + 60, width: 328 };
+    expect(await row.boundingBox()).toMatchObject(place);
+    // A scrollbar that takes room, as on Windows, stands in the 16 at the right.
+    await page.addStyleTag({
+      content: '.shell-panel-list::-webkit-scrollbar { width: 15px }',
     });
+    expect(
+      await detail
+        .locator('.shell-panel-list')
+        .evaluate((list) => list.clientWidth),
+    ).toBe(345);
+    expect(await row.boundingBox()).toMatchObject(place);
 
     // One line at the right of every panel, whoever paints it.
     for (const label of ['월드컵', '랭킹', '리포트', '내 기록']) {
