@@ -158,6 +158,14 @@ const pin: Parser<MapComplexPin> = (value, path) => {
     households: count(v.households, `${path}.households`),
   };
 };
+const priceSource: Parser<NonNullable<MapComplex['priceSource']>> = (
+  value,
+  path,
+) => {
+  if (value !== 'APARTMENT_SALE' && value !== 'PRESALE_OR_OCCUPANCY_RIGHT')
+    throw new MapContractError(path);
+  return value;
+};
 const complex: Parser<MapComplex> = (value, path) => {
   const v = object(value, path);
   return {
@@ -167,6 +175,7 @@ const complex: Parser<MapComplex> = (value, path) => {
     zoneRank: nullable(v.zoneRank, `${path}.zoneRank`, rank),
     score: nullable(v.score, `${path}.score`, number),
     price: nullable(v.price, `${path}.price`, count),
+    priceSource: nullable(v.priceSource, `${path}.priceSource`, priceSource),
     representativeArea: nullable(
       v.representativeArea,
       `${path}.representativeArea`,

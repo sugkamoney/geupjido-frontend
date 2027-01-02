@@ -98,6 +98,38 @@ describe('live exploration sources', () => {
     expect(result.apartments[1]?.point).toBeUndefined();
     expect(api.complexes).not.toHaveBeenCalled();
   });
+  it('marks only the prices that come from presale or occupancy rights', async () => {
+    const api = backend();
+    api.zone.mockResolvedValue(
+      parseZoneDetail({
+        ...detailRecord,
+        complexes: [
+          {
+            ...complexRecord,
+            id: 'rights',
+            price: 285000,
+            priceSource: 'PRESALE_OR_OCCUPANCY_RIGHT',
+          },
+          {
+            ...complexRecord,
+            id: 'sale',
+            price: 285000,
+            priceSource: 'APARTMENT_SALE',
+          },
+          { ...complexRecord, id: 'none' },
+        ],
+      }),
+    );
+    const result = await createLiveSources(api).source.loadZone(
+      'zone-a',
+      new AbortController().signal,
+    );
+    expect(result.apartments.map((x) => x.rightsPrice)).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
   it('propagates cancellation after detail resolution', async () => {
     const api = backend();
     const controller = new AbortController();

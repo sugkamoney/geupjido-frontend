@@ -50,6 +50,7 @@ export const complexRecord = {
   zoneRank: null,
   score: null,
   price: null,
+  priceSource: null,
   representativeArea: null,
   lastDealDate: null,
   approvalDate: '2001-02-03',
