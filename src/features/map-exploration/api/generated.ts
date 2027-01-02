@@ -1121,6 +1121,8 @@ export interface components {
       score: number | null;
       /** Format: int32 */
       price: number | null;
+      /** @description 일반 아파트 매매 또는 분양권·입주권 전매 출처 */
+      priceSource: ('APARTMENT_SALE' | 'PRESALE_OR_OCCUPANCY_RIGHT') | null;
       representativeArea: number | null;
       /** Format: date */
       lastDealDate: string | null;

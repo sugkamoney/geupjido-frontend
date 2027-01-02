@@ -69,6 +69,7 @@ export function ApartmentList({
                 {item.live ? '' : ' · 예시'}
                 {item.live && !item.point ? ' · 위치 정보 없음' : ''}
               </small>
+              {item.rightsPrice && <small>분양권·입주권 거래 기준</small>}
             </span>
             <span className="exploration-rank-value">
               <span>{formatPrice(item.priceManwon)}</span>

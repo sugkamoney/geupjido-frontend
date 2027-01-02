@@ -183,6 +183,7 @@ export function createLiveSources(api: ReturnType<typeof createMapApi>): {
               point: p ? { lat: p.latitude, lng: p.longitude } : undefined,
               rank: c.zoneRank,
               priceManwon: c.price,
+              rightsPrice: c.priceSource === 'PRESALE_OR_OCCUPANCY_RIGHT',
               areaM2: c.representativeArea,
               year: c.approvalDate
                 ? Number(c.approvalDate.slice(0, 4))

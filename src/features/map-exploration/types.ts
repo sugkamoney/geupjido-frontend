@@ -40,6 +40,8 @@ export type Apartment = {
   households: number;
   year?: number;
   priceManwon?: number | null;
+  /** The price comes from a presale or occupancy right, not a sale. */
+  rightsPrice?: boolean;
   areaM2?: number | null;
   rank?: number | null;
   live?: boolean;

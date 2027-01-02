@@ -58,6 +58,7 @@ describe('map response contracts', () => {
     const complex = {
       ...complexRecord,
       price: 123456,
+      priceSource: 'PRESALE_OR_OCCUPANCY_RIGHT',
       representativeArea: 84.91,
       lastDealDate: '2026-09-14',
       zoneRank: 3,
@@ -202,6 +203,12 @@ describe('map response contracts', () => {
         complexes: [{ ...complexRecord, lastDealDate: '2026-02-30' }],
       }),
     ).toThrow(MapContractError);
+    expect(() =>
+      parseZoneDetail({
+        ...detailRecord,
+        complexes: [{ ...complexRecord, priceSource: 'AUCTION' }],
+      }),
+    ).toThrow(/priceSource/);
     expect(() => parseComplexPins([{ ...pinRecord, location: null }])).toThrow(
       /complexes\[0\]\.location/,
     );

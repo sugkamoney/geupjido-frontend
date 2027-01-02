@@ -82,3 +82,16 @@ describe.each([
     expectScrolls(2);
   });
 });
+
+it('says so only where the price comes from presale or occupancy rights', () => {
+  render(
+    <ApartmentList
+      apartments={[{ ...rows[0]!, rightsPrice: true }, rows[1]!]}
+      onSelect={() => {}}
+    />,
+  );
+  const row = (index: number) =>
+    screen.getByRole('button', { name: `목록 단지 ${rows[index]!.name}` });
+  expect(row(0)).toHaveTextContent('분양권·입주권 거래 기준');
+  expect(row(1)).not.toHaveTextContent('분양권·입주권');
+});
